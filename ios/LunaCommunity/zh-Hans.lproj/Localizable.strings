@@ -5,8 +5,9 @@
 "Audio is unavailable. Check the input and output devices." = "音频不可用，请检查输入和输出设备。";
 "The connection cannot keep up with the microphone." = "连接速度跟不上音频采集。";
 "Simulation" = "模拟体验";
+"Luna Translator" = "Luna 同传";
 "iOS Community Edition" = "iOS 社区版";
-"Connect to a self-hosted Luna Translator workspace." = "连接到你自行部署的 Luna Translator 工作区。";
+"Connect to a self-hosted Luna Translator workspace." = "连接到你自行部署的 Luna 同传工作区。";
 "Workspace address" = "工作区地址";
 "Workspace password" = "工作区密码";
 "Connecting…" = "连接中…";
