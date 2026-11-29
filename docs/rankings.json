@@ -48,9 +48,9 @@
       "source": "trendshift",
       "period": "weekly",
       "scope": "TypeScript",
-      "rank": 22,
+      "rank": 20,
       "url": "https://trendshift.io/weekly?language=TypeScript",
-      "snapshot": "2026-11-28 05:40:20 UTC"
+      "snapshot": "2026-11-28 11:10:18 UTC"
     }
   ],
   "topics": [
@@ -69,8 +69,8 @@
         "zh": "同声传译",
         "en": "Simultaneous Interpretation"
       },
-      "rank": 3,
-      "checkedAt": "2026-11-27"
+      "rank": 2,
+      "checkedAt": "2026-11-29"
     },
     {
       "topic": "simultaneous-translation",
@@ -105,8 +105,8 @@
         "zh": "现场翻译",
         "en": "Live Translation"
       },
-      "rank": 2,
-      "checkedAt": "2026-11-28"
+      "rank": 1,
+      "checkedAt": "2026-11-29"
     },
     {
       "topic": "speech-translation",
@@ -114,8 +114,8 @@
         "zh": "语音翻译",
         "en": "Speech Translation"
       },
-      "rank": 7,
-      "checkedAt": "2026-11-28"
+      "rank": 5,
+      "checkedAt": "2026-11-29"
     }
   ],
   "recordHistory": [
@@ -190,6 +190,77 @@
       "rank": 22,
       "url": "https://trendshift.io/weekly?language=TypeScript",
       "observedAt": "2026-11-28T05:40:20Z"
+    },
+    {
+      "date": "2026-11-28",
+      "source": "trendshift",
+      "period": "weekly",
+      "scope": "TypeScript",
+      "rank": 20,
+      "url": "https://trendshift.io/weekly?language=TypeScript",
+      "observedAt": "2026-11-28T11:10:18Z"
+    },
+    {
+      "date": "2026-11-26",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 7,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars"
+    },
+    {
+      "date": "2026-11-26",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 6,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
+      "observedAt": "2026-11-26T09:02:14Z"
+    },
+    {
+      "date": "2026-11-26",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 5,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
+      "observedAt": "2026-11-26T10:04:39Z"
+    },
+    {
+      "date": "2026-11-27",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 4,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
+      "observedAt": "2026-11-27T13:57:09Z"
+    },
+    {
+      "date": "2026-11-28",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 3,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
+      "observedAt": "2026-11-28T00:05:39Z"
+    },
+    {
+      "date": "2026-11-28",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 2,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
+      "observedAt": "2026-11-28T05:00:58Z"
+    },
+    {
+      "date": "2026-11-29",
+      "source": "topic",
+      "period": "stars",
+      "scope": "live-translation",
+      "rank": 1,
+      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
+      "observedAt": "2026-11-29T00:05:40Z"
     },
     {
       "date": "2026-11-26",
@@ -318,62 +389,18 @@
       "date": "2026-11-26",
       "source": "topic",
       "period": "stars",
-      "scope": "live-translation",
-      "rank": 7,
-      "url": "https://github.com/topics/live-translation?o=desc&s=stars"
-    },
-    {
-      "date": "2026-11-26",
-      "source": "topic",
-      "period": "stars",
-      "scope": "live-translation",
-      "rank": 6,
-      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
-      "observedAt": "2026-11-26T09:02:14Z"
-    },
-    {
-      "date": "2026-11-26",
-      "source": "topic",
-      "period": "stars",
-      "scope": "live-translation",
-      "rank": 5,
-      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
-      "observedAt": "2026-11-26T10:04:39Z"
-    },
-    {
-      "date": "2026-11-27",
-      "source": "topic",
-      "period": "stars",
-      "scope": "live-translation",
-      "rank": 4,
-      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
-      "observedAt": "2026-11-27T13:57:09Z"
-    },
-    {
-      "date": "2026-11-28",
-      "source": "topic",
-      "period": "stars",
-      "scope": "live-translation",
-      "rank": 3,
-      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
-      "observedAt": "2026-11-28T00:05:39Z"
-    },
-    {
-      "date": "2026-11-28",
-      "source": "topic",
-      "period": "stars",
-      "scope": "live-translation",
-      "rank": 2,
-      "url": "https://github.com/topics/live-translation?o=desc&s=stars",
-      "observedAt": "2026-11-28T05:00:58Z"
-    },
-    {
-      "date": "2026-11-26",
-      "source": "topic",
-      "period": "stars",
       "scope": "simultaneous-interpretation",
       "rank": 3,
       "url": "https://github.com/topics/simultaneous-interpretation?o=desc&s=stars"
+    },
+    {
+      "date": "2026-11-29",
+      "source": "topic",
+      "period": "stars",
+      "scope": "simultaneous-interpretation",
+      "rank": 2,
+      "url": "https://github.com/topics/simultaneous-interpretation?o=desc&s=stars",
+      "observedAt": "2026-11-29T00:05:43Z"
     },
     {
       "date": "2026-11-26",
@@ -418,6 +445,24 @@
       "rank": 7,
       "url": "https://github.com/topics/speech-translation?o=desc&s=stars",
       "observedAt": "2026-11-28T05:01:03Z"
+    },
+    {
+      "date": "2026-11-28",
+      "source": "topic",
+      "period": "stars",
+      "scope": "speech-translation",
+      "rank": 6,
+      "url": "https://github.com/topics/speech-translation?o=desc&s=stars",
+      "observedAt": "2026-11-28T10:46:04Z"
+    },
+    {
+      "date": "2026-11-29",
+      "source": "topic",
+      "period": "stars",
+      "scope": "speech-translation",
+      "rank": 5,
+      "url": "https://github.com/topics/speech-translation?o=desc&s=stars",
+      "observedAt": "2026-11-29T00:05:44Z"
     }
   ]
 }
