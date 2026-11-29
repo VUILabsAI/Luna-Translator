@@ -55,6 +55,6 @@
 | 入口 | 地址 |
 |---|---|
 | Welcome 产品介绍与网页版 | [各地区入口](../README.md#官方网页版与产品介绍) |
-| iOS 下载 | [App Store：Luna翻译](https://apps.apple.com/cn/app/id6806330215) |
+| iOS 下载 | [App Store：Luna 同传](https://apps.apple.com/cn/app/id6806330215) |
 
 官方产品与自行部署的社区工作区使用各自的账号、数据与服务配置。欢迎通过 [Issues](https://github.com/VUILabsAI/Luna-Translator/issues) 提出需求。
