@@ -148,7 +148,7 @@ function SharedSessionStatusCard({
 function SharedSessionCta() {
   return (
     <a className="shared-session-cta" href="/">
-      免费体验 Luna翻译 实时同传
+      体验 Luna 同传
     </a>
   )
 }
