@@ -257,6 +257,16 @@ These screenshots show the official iOS and Android apps. The Android screenshot
   <img src="https://img.shields.io/github/languages/top/VUILabsAI/Luna-Translator" alt="Top repository language" />
 </p>
 
+### Official Trendshift achievements
+
+Trendshift updates these badges as it records new achievements. The table below lists Luna's verified live leaderboard peaks and GitHub Topic rankings.
+
+<p>
+  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Official Trendshift achievement: TypeScript daily" width="250" /></a>
+  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Official Trendshift achievement: all languages daily" width="250" /></a>
+  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Official Trendshift achievement: TypeScript weekly" width="250" /></a>
+</p>
+
 ### Rankings
 
 <!-- rankings:records:start -->

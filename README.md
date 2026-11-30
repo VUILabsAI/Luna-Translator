@@ -259,6 +259,16 @@ python3 scripts/check-public-content.py
   <img src="https://img.shields.io/github/languages/top/VUILabsAI/Luna-Translator" alt="仓库主要语言" />
 </p>
 
+### Trendshift 官方成就
+
+徽章随 Trendshift 的成就记录更新。下方榜单记录汇总 Luna 已核验的实时榜单历史最佳名次与 GitHub 主题排名。
+
+<p>
+  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 官方成就：TypeScript 日榜" width="250" /></a>
+  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift 官方成就：全语言日榜" width="250" /></a>
+  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift 官方成就：TypeScript 周榜" width="250" /></a>
+</p>
+
 ### 榜单记录
 
 <!-- rankings:records:start -->
