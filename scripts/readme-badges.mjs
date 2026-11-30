@@ -89,6 +89,7 @@ const BUTTONS = [
 ];
 const PERIOD_ORDER = { monthly: 0, weekly: 1, daily: 2 };
 const PERIOD_WORD = { daily: 'Day', weekly: 'Week', monthly: 'Month' };
+const PEAK_PERIOD = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
 const RECORD_SOURCE_ORDER = ['trendshift', 'github', 'topic'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -164,8 +165,12 @@ function pickTrending(list) {
 function trendingCard(entry) {
   if (!entry) return null;
   const word = PERIOD_WORD[entry.period];
-  const name = entry.scope === 'all' ? `Repository of the ${word}` : `${entry.scope} Repo of the ${word}`;
-  const top = `${entry.source === 'trendshift' ? 'TRENDSHIFT' : 'GITHUB TRENDING'} · ${fmtDate(entry.date)}`;
+  const isTrendshift = entry.source === 'trendshift';
+  const scope = entry.scope === 'all' ? 'All-Language' : entry.scope;
+  const repositoryName = entry.scope === 'all' ? `Repository of the ${word}` : `${entry.scope} Repo of the ${word}`;
+  const name = isTrendshift ? `${scope} ${PEAK_PERIOD[entry.period]} Peak` : repositoryName;
+  const source = isTrendshift ? 'TRENDSHIFT SNAPSHOT' : 'GITHUB TRENDING';
+  const top = `${source} · ${fmtDate(entry.date)}`;
   if (entry.rank === 1) {
     return { ...FIRST_PLACE_MEDAL, top, main: name, title: `${name} · ${top} · #1`, link: () => entry.url };
   }
