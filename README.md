@@ -11,7 +11,7 @@
 <!-- rankings:hero:start -->
 <!-- 由 scripts/readme-badges.mjs 生成，请修改 docs/rankings.json 后重新运行 -->
 <p align="center">
-  <a href="https://trendshift.io/?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/trending-dark.svg" /><img src="docs/assets/badges/trending.svg" alt="TypeScript Repo of the Day · TRENDSHIFT · NOV 27, 2026 · #1" width="320" height="55" /></picture></a>
+  <a href="https://trendshift.io/?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/trending-dark.svg" /><img src="docs/assets/badges/trending.svg" alt="TypeScript Daily Peak · TRENDSHIFT SNAPSHOT · NOV 27, 2026 · #1" width="320" height="55" /></picture></a>
   <a href="#榜单记录"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/topics-dark.svg" /><img src="docs/assets/badges/topics.svg" alt="#1 in 4 GitHub topics by stars" width="320" height="55" /></picture></a>
 </p>
 <!-- rankings:hero:end -->
@@ -277,8 +277,8 @@ python3 scripts/check-public-content.py
 | **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift 周榜 · TypeScript |
 | **#2** | 2026-11-29 00:05:43 | <a href="https://github.com/topics/simultaneous-interpretation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpretation-2-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpretation-2.svg" alt="GitHub topic · simultaneous-interpretation #2" width="255" height="44" /></picture></a> | GitHub 主题 · simultaneous-interpretation |
 | **#2** | 2026-11-28 00:05:40 | <a href="https://github.com/topics/live-captions?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-live-captions-2-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-live-captions-2.svg" alt="GitHub topic · live-captions #2" width="255" height="44" /></picture></a> | GitHub 主题 · live-captions |
+| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 周榜 · 全语言 |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5.svg" alt="GitHub topic · speech-translation #5" width="255" height="44" /></picture></a> | GitHub 主题 · speech-translation |
-| **#9** | 2026-11-30 01:05:11 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-9-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-9.svg" alt="Trendshift weekly · all languages #9" width="255" height="44" /></picture></a> | Trendshift 周榜 · 全语言 |
 
 数据来自 [docs/rankings.json](docs/rankings.json)。[榜单维护](docs/rankings.md)
 <!-- rankings:records:end -->
