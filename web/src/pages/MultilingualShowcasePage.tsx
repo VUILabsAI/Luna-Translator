@@ -42,6 +42,7 @@ import ShowcaseAudioProcessingSettings from '../components/ShowcaseAudioProcessi
 import { ShowcaseLanguageSettings, defaultShowcaseSystemPrompt } from '../components/ShowcaseLanguageSettings'
 import { readShowcaseHotwords, type HotwordMode } from '../lib/showcaseHotwords'
 import { showcaseDemoOutputs } from '../lib/showcaseDemoOutputs'
+import { SHOWCASE_DIALOG_SELECTOR, resolveShowcaseShortcut } from '../lib/showcaseShortcuts'
 import { ShowcaseSettingsInfoButton, ShowcaseSettingsInfoDialog } from '../components/ShowcaseSettingsInfoDialog'
 import { ShowcaseConfirmDialog } from '../components/ShowcaseConfirmDialog'
 import type { ShowcaseSettingsInfoTopic } from '../lib/showcaseSettingsInfo'
@@ -1586,38 +1587,51 @@ export function ShowcaseFrame({
   // Keep keyboard actions in sync with the rendered buttons before the next key press.
   useLayoutEffect(() => {
     const onKeyDown = async (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229
-        || event.ctrlKey || event.altKey || event.metaKey || guest || backHidden
-        || settingsOpen || shareDialogOpen || document.hidden || shortcutStartingRef.current
-        || status === 'connecting' || status === 'processing' || (restoreHeader && busy)) return
-      const target = event.target instanceof Element ? event.target : null
-      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="slider"]')) return
-      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
-      const key = event.key.toLowerCase()
-      // Enter/Space on a focused control retain their native activation behavior.
-      if ((key === 'enter' || key === ' ') && target?.closest('button, a, summary, [role="button"]')) return
-      if (key === 's' && duoEntryAllowed && !homeModes && !busy && !finished) {
-        event.preventDefault()
+      const action = resolveShowcaseShortcut({
+        event,
+        target: event.target instanceof Element ? event.target : null,
+        modalOpen: Boolean(document.querySelector(SHOWCASE_DIALOG_SELECTOR)),
+        guest,
+        backHidden,
+        settingsOpen,
+        shareDialogOpen,
+        documentHidden: document.hidden,
+        starting: shortcutStartingRef.current,
+        state: {
+          status,
+          welcome,
+          finished,
+          terminal: terminalStatus(status),
+          busy,
+          restoreHeader,
+          controlDisabled,
+          pauseDisabled,
+          duoEntryAllowed,
+          homeModes: Boolean(homeModes),
+          mode,
+        },
+      })
+      if (!action) return
+      event.preventDefault()
+      if (action === 'mode') {
         onModeChange(mode === 'solo' ? 'duo' : 'solo')
-      } else if (key === 'enter' && welcome && !finished && !controlDisabled && !busy) {
-        event.preventDefault()
+      } else if (action === 'start') {
         shortcutStartingRef.current = true
         try { await onControl() } finally { shortcutStartingRef.current = false }
-      } else if (key === ' ' && status === 'recording' && !finished && !pauseDisabled) {
-        event.preventDefault()
+      } else if (action === 'mute') {
+        onMute()
+      } else if (action === 'pause') {
         onPause()
-      } else if (key === 'e' && status === 'recording' && !finished) {
-        event.preventDefault()
+      } else if (action === 'complete') {
         onComplete()
-      } else if (key === 'q' && !busy && (finished || terminalStatus(status))) {
-        event.preventDefault()
+      } else if (action === 'leave') {
         clearShowcaseReturnView()
         window.location.assign(backHref || showcaseHomePath(window.location.pathname))
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [guest, backHidden, settingsOpen, shareDialogOpen, status, paused, restoreHeader, busy, welcome, finished, controlDisabled, pauseDisabled, onControl, onPause, onComplete, backHref, mode, onModeChange, duoEntryAllowed, homeModes])
+  }, [guest, backHidden, settingsOpen, shareDialogOpen, status, restoreHeader, busy, welcome, finished, controlDisabled, pauseDisabled, onControl, onMute, onPause, onComplete, backHref, mode, onModeChange, duoEntryAllowed, homeModes])
 
   // 打开设置面板并把麦克风下拉展开，引导用户选择设备。
   const guideToDevices = useCallback(() => {
@@ -1790,24 +1804,24 @@ export function ShowcaseFrame({
 
         {communityLayout && welcome ? <div className="canary-home-dock">
           {homeModes}
-          <button className="canary-quick-start" type="button" disabled={controlDisabled} onClick={onControl}>
+          <button className="canary-quick-start" type="button" disabled={controlDisabled} onClick={onControl} title={`${translate(scene ? startLabel : '快速开始')} (Enter)`} aria-keyshortcuts="Enter">
             <img src="/showcase/canary-figma/quick-start.png" alt="" /><span>{translate(scene ? startLabel : '快速开始')}</span>
           </button>
         </div> : communityLayout && status === 'recording' && scene !== 'conversation' ? (
           <div className={`canary-session-dock${dockLanguages.length ? ' canary-session-dock--with-languages' : ''}`} role="group" aria-label={translate('同传控制')}>
             {dockLanguages}
             <div className="canary-audio-controls">
-              <button type="button" className={`canary-speaker-control ${muted ? 'is-off' : 'is-on'}`} aria-label={translate(muted ? '取消静音' : '静音')} aria-pressed={muted} onClick={onMute}>
+              <button type="button" className={`canary-speaker-control ${muted ? 'is-off' : 'is-on'}`} aria-label={translate(muted ? '取消静音' : '静音')} aria-pressed={muted} onClick={onMute} title={`${translate(muted ? '取消静音' : '静音')} (M)`} aria-keyshortcuts="M">
                 {muted ? <img src="/showcase/canary-figma/speaker-off.svg" alt="" /> : <svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h4l5-4v14l-5-4H3Z" />{muted ? <path d="m17 7 6 6m0-6-6 6" /> : <><path d="M16 6q5 4 0 8" /><path d="M20 3q7 7 0 14" /></>}</svg>}
               </button>
               <span aria-hidden="true" />
               <button type="button" aria-label={translate('字幕旋转90度')} onClick={() => setCaptionRotation(value => (value + 90) % 360)}><img src="/showcase/canary-figma/session-rotate.svg" alt="" /></button>
             </div>
-            <button type="button" className="canary-pause-control" disabled={pauseDisabled} aria-label={paused ? '继续' : '暂停'} aria-pressed={paused} onClick={onPause}>
+            <button type="button" className="canary-pause-control" disabled={pauseDisabled} aria-label={paused ? '继续' : '暂停'} aria-pressed={paused} onClick={onPause} title={`${paused ? '继续' : '暂停'} (Space)`} aria-keyshortcuts="Space">
               <img className="canary-pause-icon" src={paused ? '/showcase/play.svg' : '/showcase/canary-figma/pause.svg'} alt="" />
               <time>{[Math.floor(sessionElapsed / 3600), Math.floor(sessionElapsed / 60) % 60, sessionElapsed % 60].map(value => String(value).padStart(2, '0')).join(':')}</time>
             </button>
-            <button type="button" className="canary-finish-control" aria-label={translate('完成')} onClick={onComplete}><img src="/showcase/canary-figma/finish.svg" alt="" /></button>
+            <button type="button" className="canary-finish-control" aria-label={translate('完成')} onClick={onComplete} title={`${translate('完成')} (E)`} aria-keyshortcuts="E"><img src="/showcase/canary-figma/finish.svg" alt="" /></button>
           </div>
         ) : finished ? null : status === 'recording' ? (
           <div className="showcase-session-actions" role="group" aria-label={translate('同传控制')}>
@@ -1817,6 +1831,8 @@ export function ShowcaseFrame({
               aria-label={translate(guest && !guestListening ? '开始收听译音' : muted ? '取消静音' : '静音')}
               aria-pressed={muted}
               onClick={onMute}
+              title={`${translate(guest && !guestListening ? '开始收听译音' : muted ? '取消静音' : '静音')}${guest ? '' : ' (M)'}`}
+              aria-keyshortcuts={guest ? undefined : 'M'}
             >
               <span className="showcase-session-action-icon showcase-session-action-icon--volume" aria-hidden="true">
                 <img src={muted ? '/showcase/volume-active.svg' : '/showcase/volume.svg'} alt="" />
@@ -1831,12 +1847,14 @@ export function ShowcaseFrame({
               aria-pressed={paused}
               disabled={pauseDisabled}
               onClick={onPause}
+              title={`${translate(paused ? '继续' : '暂停')} (Space)`}
+              aria-keyshortcuts="Space"
             >
               <span className={`showcase-session-action-icon showcase-session-action-icon--${paused ? 'play' : 'pause'}`} aria-hidden="true" />
               <span>{translate(paused ? '继续' : '暂停')}</span>
             </button>
             {guest && <><span className="showcase-session-action showcase-session-action--guest-placeholder" aria-hidden="true" /><span className="showcase-session-action showcase-session-action--guest-placeholder" aria-hidden="true" /></>}
-            <button hidden={guest} type="button" className="showcase-session-action showcase-session-action--complete" aria-label={translate('完成')} onClick={onComplete}>
+            <button hidden={guest} type="button" className="showcase-session-action showcase-session-action--complete" aria-label={translate('完成')} onClick={onComplete} title={`${translate('完成')} (E)`} aria-keyshortcuts="E">
               <span className="showcase-session-action-icon" aria-hidden="true"><img src="/showcase/check-white.svg" alt="" /></span>
               <span>{translate('完成')}</span>
             </button>
@@ -1848,6 +1866,8 @@ export function ShowcaseFrame({
             onClick={onControl}
             disabled={controlDisabled}
             aria-label={translate(startLabel)}
+            title={`${translate(startLabel)} (Enter)`}
+            aria-keyshortcuts="Enter"
           >
             {status === 'connecting' || status === 'processing' ? (
             <span className="realtime-showcase-spinner" aria-hidden="true" />
