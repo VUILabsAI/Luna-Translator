@@ -5,7 +5,7 @@
 <h1 align="center">Luna Translator</h1>
 
 <p align="center">
-  VUI Labs 的开源实时语音同传应用，提供实时字幕和译音，支持 Web、iOS 社区版及 API 接入。
+  <strong>VUI Labs 开源实时语音同传（Luna 同传）</strong>：同时输出<strong>双语字幕 + 实时译音播报</strong>，支持系统声音翻译、Web / iOS / macOS / Android 全平台社区版及 Docker 自托管（BYOK OpenAI Realtime / Luna API）。
 </p>
 
 <!-- rankings:hero:start -->
@@ -53,6 +53,17 @@ cp .env.example .env
 
 Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 BYOK）**、**Luna 公共 API** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
 
+### 核心能力与使用场景速查
+
+| 能力维度 | 实际支持情况 |
+| --- | --- |
+| **双语字幕 + 译音语音播报** | 说话同时实时输出原文字幕、目标语译文与低延迟 TTS 译音（官方 Luna API 另支持原声克隆与热词纠错）。 |
+| **手机与桌面全平台客户端** | **Web 网页端**、**iOS（SwiftUI）**、**macOS（原生客户端 + 悬浮双语字幕条）**、**Android（Kotlin + Compose）** 全源码开放，均支持接入同一工作区。 |
+| **系统声音实时同传（会议/直播/网课）** | macOS 社区版支持 **ScreenCaptureKit** 直接捕获桌面视频/会议系统音频（免虚拟声卡、自动隔离自身译音），适用于 **Zoom、Microsoft Teams、Google Meet、腾讯会议**、YouTube / B 站直播与网课。 |
+| **零 GPU 开源自托管（BYOK）** | 安装 Docker 后 `./start.sh` 60 秒启动，自带 OpenAI Realtime / 阿里云百炼 / Luna API 密钥即可运行，也可免密钥体验 `DEMO_MODE=true` 模拟模式。 |
+
+> **说明**：**Luna 同传（Luna Translator）**由 [VUI Labs](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN) 团队开源维护，专注于**实时语音到语音同声传译**；与社区中用于日文视觉小说 / Galgame 的文本翻译工具 *LunaTranslator* 为不同项目。
+
 ## 边说，边译，边听
 
 *In Real-time, one voice, every language.*
@@ -96,6 +107,9 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 
 ## 最新动态
 
+- **2026-12-10 · main** · 正式开源原生 **macOS**（[`macos/`](macos/README.md)）与 **Android**（[`android/`](android/README.md)）社区版客户端，集齐 Web、iOS、macOS、Android 全平台自托管生态，包含 macOS ScreenCaptureKit 系统声音直采、悬浮双语字幕与 Android 前台麦克风服务。
+- **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · 发布多架构 GHCR 容器镜像（`compose.images.yaml`）与 Web 实时同传快捷键（`M` 静音、`Space` 暂停/继续），由社区开发者 `@JuanMCanchala` 与 `@krsumit193-crypto` 贡献合入。
+- **2026-12-09 · [v0.2.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.0)** · 新增全球通用 **OpenAI Realtime API（BYOK）** 适配器、60 秒快速启动指南与流式架构延迟文档。
 - **v0.1.5** · Web 中英德界面切换、百炼多语种输入，以及 Luna 粤语字幕、译音与回放。[发布说明](docs/release-v0.1.5.md#中文)
 - **2026-12-04 · [v0.1.4](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.4)** · 社区版安全维护更新，升级 WebSocket 依赖和 Go 工具链。[发布说明](docs/release-v0.1.4.md)
 - **2026-12-03 · [v0.1.3](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.3)** · 首次在发行包中提供 [iOS 社区版源码](ios/README.md)。社区 Web 按录音开始时间保存和排序历史记录，支持导出 TXT，并在语音识别中断或上游连接失败时显示提示。[发布说明](docs/release-v0.1.3.md)

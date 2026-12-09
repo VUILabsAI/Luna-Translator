@@ -4,7 +4,7 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">VUI Labs のリアルタイム音声翻訳。ライブ字幕と翻訳音声を利用でき、Web・iOS のコミュニティ版と Go API サンプルを公開しています。</p>
+<p align="center">VUI Labs のリアルタイム音声翻訳（Live Translate / Speech-to-Speech）。ライブ字幕と翻訳音声を利用でき、Web・iOS・macOS・Android のコミュニティ版と Go API サンプルを公開しています。</p>
 
 <!-- rankings:hero:start -->
 <!-- scripts/readme-badges.mjs で生成。更新する場合は docs/rankings.json を編集して再実行してください。 -->
@@ -29,7 +29,7 @@
 
 講義を聴くとき、異なる言語を話す相手に説明するとき、対面で交互に会話するときに使えます。原文字幕、翻訳文、翻訳音声を表示・再生し、セッションを保存して聞き直したり共有したりできます。
 
-このリポジトリには、セルフホスト可能な Web フロントエンドと Go バックエンド、SwiftUI 製の iOS コミュニティ版が含まれます。音声認識と翻訳は設定した外部サービスを利用するため、ローカル GPU は不要です。Web コミュニティ版の表示言語は簡体字中国語・英語・ドイツ語です。
+このリポジトリには、セルフホスト可能な Web フロントエンドと Go バックエンドに加え、SwiftUI 製の iOS / macOS コミュニティ版（macOS 版は ScreenCaptureKit システム音声キャプチャとフローティング二言語字幕に対応）および Jetpack Compose 製 Android コミュニティ版が含まれます。音声認識と翻訳は設定した外部サービス（OpenAI Realtime API BYOK / Luna API / Model Studio）を利用するため、ローカル GPU は不要です。Web コミュニティ版の表示言語は簡体字中国語・英語・ドイツ語です。
 
 ## インストールとクイックスタート
 
@@ -51,7 +51,7 @@ API を直接試す場合は [Go API クイックスタート（英語）](examp
 
 | 項目 | リンク |
 |---|---|
-| コミュニティ版 | [Web 操作デモ（MP4）](docs/assets/community-web-demo.mp4?raw=true) · [iOS ソースとビルド手順（英語）](ios/README.en.md) |
+| コミュニティ版 | [Web 操作デモ（MP4）](docs/assets/community-web-demo.mp4?raw=true) · [iOS ソース（英語）](ios/README.en.md) · [macOS ソース（英語）](macos/README.en.md) · [Android ソース（英語）](android/README.en.md) |
 | 実際の翻訳サンプル | [中国語の原音](solutions/classroom/sample-zh.wav?raw=true) · [英語の翻訳音声](solutions/classroom/translation-en.wav?raw=true) · [英語の翻訳文](solutions/classroom/translation-en.txt) |
 | 公式サービス | [英語の製品サイト](https://simultrans.vuilabs.ai/welcome/en/) · [iOS App Store（米国）](https://apps.apple.com/us/app/luna-translator/id6806330215) · [iPhone 実機デモ（MP4）](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 中国本土向け公式アプリ | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
@@ -60,8 +60,7 @@ API を直接試す場合は [Go API クイックスタート（英語）](examp
 
 | 項目 | 公開状況と今後の予定 |
 |---|---|
-| Web・iOS | コミュニティ版を公開済み。Web では一人での通訳と中英の交互会話を利用でき、iOS では一人でのクイック通訳を利用できます。 |
-| Android・macOS | コミュニティ版のソース公開を予定しています。 |
+| Web・iOS・macOS・Android | 全プラットフォームのコミュニティ版を公開済み。Web は単人通訳・中英交互会話、iOS/Android はモバイル音声通訳、macOS はマイク・システム音声キャプチャ・フローティング二言語字幕に対応しています。 |
 | 対面会話 | Web の中英交互会話をもとに、話者切り替えと二言語字幕・翻訳音声の独立したサンプルを公開予定です。 |
 | [OBS ライブ配信](solutions/livestream/README.en.md)・[会議](solutions/meeting/README.en.md) | 参考構成を公開済み。字幕オーバーレイや参加者ごとの言語配信を含む実装例を追加予定です。 |
 | [授業・講演](solutions/classroom/README.en.md)・[通話](solutions/calls/README.en.md) | 授業用の Go サンプルと通話の参考構成を公開済み。複数の聞き手や双方向通話に向けた実装例を追加予定です。 |

@@ -4,7 +4,7 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">Echtzeit-Sprachübersetzung von VUI Labs mit Live-Untertiteln, übersetzter Sprachausgabe und quelloffenen Community-Clients für Web und iOS.</p>
+<p align="center">Quelloffene Echtzeit-Sprachübersetzung (Live Translate / Speech-to-Speech) von VUI Labs mit Live-Untertiteln, übersetzter Sprachausgabe sowie Community-Clients für Web, iOS, macOS und Android.</p>
 
 <!-- rankings:hero:start -->
 <!-- Mit scripts/readme-badges.mjs generiert. Zum Aktualisieren docs/rankings.json bearbeiten und das Skript erneut ausführen. -->
@@ -29,7 +29,7 @@
 
 Luna Translator unterstützt Vorträge, Präsentationen und persönliche Gespräche über Sprachgrenzen hinweg. Die App zeigt Untertitel in der Originalsprache und den übersetzten Text an, spielt die Übersetzung als Audio ab und speichert Sitzungen zum erneuten Anhören und Teilen.
 
-Das Repository enthält ein selbst hostbares Web-Frontend, ein Go-Backend und einen iOS-Community-Client in SwiftUI. Die Bereitstellung benötigt keine lokale GPU, da konfigurierte externe Dienste die Spracherkennung und Übersetzung übernehmen. Die Web-Oberfläche ist auf vereinfachtem Chinesisch, Englisch und Deutsch verfügbar.
+Das Repository enthält ein selbst hostbares Web-Frontend, ein Go-Backend sowie native Community-Clients für iOS (SwiftUI), macOS (`LunaCommunityMac` mit ScreenCaptureKit-Systemaudio-Aufnahme und schwebenden zweisprachigen Untertiteln) und Android (Kotlin + Jetpack Compose). Die Bereitstellung benötigt keine lokale GPU, da konfigurierte externe Dienste (OpenAI Realtime API BYOK, Luna API oder Model Studio) die Spracherkennung und Übersetzung übernehmen. Die Web-Oberfläche ist auf vereinfachtem Chinesisch, Englisch und Deutsch verfügbar.
 
 ## Installation und Schnellstart
 
@@ -51,7 +51,7 @@ Der [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md) nutzt d
 
 | Angebot | Links |
 |---|---|
-| Community Edition | [Web-Demo (MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS-Quellcode und Build-Anleitung auf Englisch](ios/README.en.md) |
+| Community Edition | [Web-Demo (MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS (EN)](ios/README.en.md) · [macOS (EN)](macos/README.en.md) · [Android (EN)](android/README.en.md) |
 | Echte Übersetzungsprobe | [Chinesisches Original](solutions/classroom/sample-zh.wav?raw=true) · [Englische Sprachausgabe](solutions/classroom/translation-en.wav?raw=true) · [Englischer Übersetzungstext](solutions/classroom/translation-en.txt) |
 | Offizieller Dienst | [Produktwebsite auf Englisch](https://simultrans.vuilabs.ai/welcome/en/) · [iOS App Store (USA)](https://apps.apple.com/us/app/luna-translator/id6806330215) · [Demo auf einem iPhone (MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | Offizielle Apps für das chinesische Festland | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
@@ -60,8 +60,7 @@ Der [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md) nutzt d
 
 | Bereich | Verfügbar und geplant |
 |---|---|
-| Web und iOS | Beide Community-Clients sind quelloffen. Web unterstützt Einzelsitzungen und Gespräche mit Sprecherwechsel auf Chinesisch und Englisch. iOS bietet schnelle Einzelsitzungen. |
-| Android und macOS | Die Veröffentlichung des Quellcodes der Community-Clients ist geplant. |
+| Web, iOS, macOS &amp; Android | Alle Community-Clients sind quelloffen: Web für Einzelsitzungen &amp; Gespräche mit Sprecherwechsel, iOS &amp; Android für mobiles Echtzeit-Dolmetschen und macOS mit Systemaudio-Erfassung sowie schwebenden Untertiteln. |
 | Persönliche Gespräche | Geplant ist ein eigenständiges Beispiel mit Sprecherwechsel, zweisprachigen Untertiteln und übersetztem Audio. Grundlage ist der chinesisch-englische Gesprächsmodus im Web. |
 | [OBS-Livestreams](solutions/livestream/README.en.md) und [Meetings](solutions/meeting/README.en.md) | Referenzanleitungen sind verfügbar. Geplant sind Beispiele für Untertitel-Overlays und die Ausgabe in der von Teilnehmenden gewählten Sprache. |
 | [Unterricht und Vorträge](solutions/classroom/README.en.md) sowie [Telefonate](solutions/calls/README.en.md) | Ein Go-Beispiel für Vorträge und eine Referenzarchitektur für Telefonate sind verfügbar. Beispiele für mehrere Zuhörende und für beidseitige Telefonübersetzung sind geplant. |

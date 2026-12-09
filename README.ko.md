@@ -4,7 +4,7 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">VUI Labs의 실시간 음성 통역 도구입니다. 실시간 자막과 번역 음성을 제공하며 Web·iOS 커뮤니티 에디션과 Go API 예제를 공개합니다.</p>
+<p align="center">VUI Labs의 실시간 음성 통역(Live Translate / Speech-to-Speech) 도구입니다. 실시간 자막과 번역 음성을 제공하며 Web·iOS·macOS·Android 커뮤니티 에디션과 Go API 예제를 공개합니다.</p>
 
 <!-- rankings:hero:start -->
 <!-- scripts/readme-badges.mjs로 생성했습니다. docs/rankings.json을 수정한 뒤 다시 실행하세요. -->
@@ -29,7 +29,7 @@
 
 다른 언어로 진행되는 강의를 듣거나, 여러 언어를 쓰는 청중에게 발표하거나, 대면 대화에서 번갈아 말할 때 쓸 수 있습니다. 원문 자막, 번역문, 번역 음성을 제공하며 세션을 저장해 다시 듣거나 공유할 수 있습니다.
 
-이 저장소에는 자체 호스팅할 수 있는 웹 프런트엔드와 Go 백엔드, SwiftUI로 만든 iOS 커뮤니티 앱이 포함됩니다. 음성 인식과 번역은 설정한 외부 서비스를 사용하므로 로컬 GPU가 필요하지 않습니다. 웹 커뮤니티 에디션의 인터페이스는 중국어 간체, 영어, 독일어를 지원합니다.
+이 저장소에는 자체 호스팅할 수 있는 웹 프런트엔드와 Go 백엔드, SwiftUI 기반 iOS·macOS 커뮤니티 앱(macOS는 ScreenCaptureKit 시스템 오디오 캡처 및 플로팅 이중 언어 자막 지원), Jetpack Compose 기반 Android 커뮤니티 앱이 포함됩니다. 음성 인식과 번역은 설정한 외부 서비스(OpenAI Realtime API BYOK / Luna API / Model Studio)를 사용하므로 로컬 GPU가 필요하지 않습니다. 웹 커뮤니티 에디션의 인터페이스는 중국어 간체, 영어, 독일어를 지원합니다.
 
 ## 설치 및 빠른 시작
 
@@ -51,7 +51,7 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 
 | 항목 | 링크 |
 |---|---|
-| 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스 및 빌드 안내(영어)](ios/README.en.md) |
+| 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스(영어)](ios/README.en.md) · [macOS 소스(영어)](macos/README.en.md) · [Android 소스(영어)](android/README.en.md) |
 | 실제 번역 예제 | [중국어 원본 음성](solutions/classroom/sample-zh.wav?raw=true) · [영어 번역 음성](solutions/classroom/translation-en.wav?raw=true) · [영어 번역문](solutions/classroom/translation-en.txt) |
 | 공식 서비스 | [영문 제품 소개](https://simultrans.vuilabs.ai/welcome/en/) · [iOS App Store(미국)](https://apps.apple.com/us/app/luna-translator/id6806330215) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 중국 본토용 공식 앱 | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
@@ -60,8 +60,7 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 
 | 항목 | 공개 현황과 계획 |
 |---|---|
-| Web·iOS | 커뮤니티 에디션 소스가 공개되어 있습니다. 웹은 1인 통역과 중국어·영어 교대 대화를, iOS는 1인 빠른 통역을 지원합니다. |
-| Android·macOS | 커뮤니티 에디션 소스 공개를 계획하고 있습니다. |
+| Web·iOS·macOS·Android | 전 플랫폼 커뮤니티 에디션 소스가 공개되었습니다. 웹은 1인 통역과 중국어·영어 교대 대화를, iOS·Android는 모바일 음성 통역을, macOS는 마이크·시스템 오디오 캡처·플로팅 이중 자막을 지원합니다. |
 | 대면 대화 | 웹의 중국어·영어 교대 대화를 바탕으로 화자 전환, 이중 언어 자막, 번역 음성을 담은 독립 예제를 공개할 예정입니다. |
 | [OBS 라이브 방송](solutions/livestream/README.en.md)·[회의](solutions/meeting/README.en.md) | 참조 구성을 공개했습니다. 자막 오버레이와 참가자가 선택한 언어로 통역을 전달하는 예제를 추가할 예정입니다. |
 | [수업·강의](solutions/classroom/README.en.md)·[통화](solutions/calls/README.en.md) | 강의용 Go 예제와 통화 참조 구성을 공개했습니다. 여러 청취자와 양방향 통화를 위한 연동 예제를 추가할 예정입니다. |
