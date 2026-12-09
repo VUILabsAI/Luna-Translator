@@ -26,7 +26,7 @@
 <p align="center">
   <strong>Official</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/">Website</a> · <a href="https://apps.apple.com/us/app/luna-translator/id6806330215">iOS (US)</a><br />
   <strong>Mainland China</strong> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a><br />
-  <strong>Community edition</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a> · <a href="#installation-and-quick-start">Docker</a> · <a href="ios/README.en.md">iOS&nbsp;source</a>
+  <strong>Community edition</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a> · <a href="#installation-and-quick-start">Docker</a> · <a href="ios/README.en.md">iOS&nbsp;source</a> · <a href="macos/README.en.md">macOS&nbsp;source</a> · <a href="android/README.en.md">Android&nbsp;source</a>
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@ cp .env.example .env
 ./start.sh
 ```
 
-Supports **OpenAI Realtime API (BYOK)**, **Luna Public API**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for both the Web and iOS clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
+Supports **OpenAI Realtime API (BYOK)**, **Luna Public API**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
 
 ## Speak, translate, listen
 
@@ -57,7 +57,7 @@ Supports **OpenAI Realtime API (BYOK)**, **Luna Public API**, and **Alibaba Mode
 
 Follow a talk in another language, present an idea to listeners who speak different languages, or take turns in a face-to-face conversation. Luna Translator provides source captions, translated text and speech, then saves the session for replay and sharing.
 
-This repository includes a self-hosted **Web frontend, Go backend, and iOS community client**. Both clients can connect to the same workspace. They use external APIs for recognition and translation, so the deployment needs no local GPU.
+This repository includes a self-hosted **Web frontend, Go backend, iOS, macOS, and Android community clients**. All clients connect to the same workspace and use external APIs for recognition and translation, so the deployment needs no local GPU.
 
 ## Repository roadmap
 
@@ -69,10 +69,10 @@ This repository provides open-source clients and a self-hosted backend. We plan 
 |---|---|---|
 | Web | **Open source** | Solo interpreting, Chinese–English turn-taking, history, replay, and sharing. Browse the [Web source](web/) or [self-hosting guide](#installation-and-quick-start). |
 | iOS | **Open source** | The first version supports solo Quick Interpreting with microphone input, live captions, and translated audio. See the [iOS source](ios/) and [Xcode build guide](ios/README.en.md). |
-| Android | **Next** | Start with Quick Interpreting on a self-hosted workspace. Verify capture, captions, and audio playback on the emulator and a physical device. |
-| macOS | **Planned** | Prepare a desktop community client with a standalone build. Verify microphone permissions and audio output before releasing source. |
+| Android | **Open source** | Native Kotlin + Jetpack Compose client reusing Luna's audio core (`AudioRecord` + `LinearResampler` + `AudioTrack` recovery + foreground service) against the self-hosted Go backend. See the [Android source](android/) and [Gradle guide](android/README.en.md). |
+| macOS | **Open source** | Standalone Swift 5.9 package (`LunaCommunityMac` SwiftUI client + `LunaAudioHelper` audio/subtitle engine) with microphone, ScreenCaptureKit system-audio capture, and always-on-top bilingual floating subtitles. See the [macOS source](macos/) and [build guide](macos/README.en.md). |
 
-Web and iOS run in simulation mode without a model API key. Live recognition and translation require a provider configured on the community backend.
+All community clients run in simulation mode without a model API key. Live recognition and translation require a provider configured on the community backend.
 
 ### Simultaneous interpreting solutions
 
@@ -235,7 +235,9 @@ python3 scripts/check-public-content.py
 | Directory | Contents |
 |---|---|
 | `web/` | Web pages, audio interaction, history and sharing. |
-| [`ios/`](ios/README.en.md) | SwiftUI client, native audio, and simulator tests. |
+| [`ios/`](ios/README.en.md) | SwiftUI iOS client, native audio, and simulator tests. |
+| [`macos/`](macos/README.en.md) | SwiftUI macOS client, ScreenCaptureKit system-audio capture, floating subtitles, and native audio helper. |
+| [`android/`](android/README.en.md) | Kotlin + Jetpack Compose Android client and native audio engine. |
 | `packages/core/`, `packages/ui-shared/` | Shared text state, protocols and browser audio logic. |
 | `backend/community/` | Standalone workspace API, session coordination and persistence. |
 | `backend/providers/` | External model-service client adapters. |

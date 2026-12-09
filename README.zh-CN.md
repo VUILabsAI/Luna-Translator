@@ -28,7 +28,7 @@
 <p align="center">
   <strong>官方客户端</strong> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN">官网</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">iOS App Store</a><br />
   <strong>中国大陆下载</strong> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a><br />
-  <strong>开源社区版</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">发行包</a> · <a href="#安装与快速开始">Docker 自托管</a> · <a href="ios/README.md">iOS&nbsp;源码</a>
+  <strong>开源社区版</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">发行包</a> · <a href="#安装与快速开始">Docker 自托管</a> · <a href="ios/README.md">iOS&nbsp;源码</a> · <a href="macos/README.md">macOS&nbsp;源码</a> · <a href="android/README.md">Android&nbsp;源码</a>
 </p>
 
 <p align="center">
@@ -51,7 +51,7 @@ cp .env.example .env
 ./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 BYOK）**、**Luna 公共 API** 与 **阿里云百炼**，Web 与 iOS 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
+Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 BYOK）**、**Luna 公共 API** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
 
 ## 边说，边译，边听
 
@@ -59,7 +59,7 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 
 听一场外语分享，向不同语言的听众介绍想法，或与面前的人轮流交谈——Luna Translator 将输入语音转换为原文字幕、目标语言译文与译音，并保留会话，方便之后回听和分享。
 
-这个仓库提供自托管 **Web 前端、Go 后端和 iOS 社区客户端**。Web 和 iOS 可以连接同一个工作区。应用通过外部 API 完成实际识别与翻译，本机部署无需 GPU。
+这个仓库提供自托管 **Web 前端、Go 后端以及 iOS、macOS、Android 全平台社区客户端**，均可连接同一个自托管工作区。应用通过外部 API 完成实际识别与翻译，本机部署无需 GPU。
 
 ## 仓库规划
 
@@ -71,10 +71,10 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 |---|---|---|
 | Web | **已开源** | 单人同传、中英双向对话、历史、回放与分享。查看 [Web 源码](web/) 或 [自托管指南](#安装与快速开始)。 |
 | iOS | **已开源** | 首批提供单人快速同传、麦克风收音、实时字幕和译音播放。查看 [iOS 源码](ios/) 或 [Xcode 构建指南](ios/README.md)。 |
-| Android | **下一阶段** | 计划先开放快速同传社区版，实现自托管连接，并验证模拟器和真机的录音、字幕与译音。 |
-| macOS | **后续计划** | 计划开放桌面同传社区版，完成独立构建、麦克风权限及音频输出验证后发布源码。 |
+| Android | **已开源** | Kotlin + Jetpack Compose 原生客户端，复用核心音频引擎（`AudioRecord` 重采样、`AudioTrack` 断流恢复与前台麦克风服务），直连自托管工作区。查看 [Android 源码](android/) 或 [构建指南](android/README.md)。 |
+| macOS | **已开源** | 独立 Swift 5.9 工程（`LunaCommunityMac` 原生客户端 + `LunaAudioHelper` 音频与字幕引擎），支持麦克风、ScreenCaptureKit 系统音频直采与桌面置顶双语悬浮字幕。查看 [macOS 源码](macos/) 或 [构建指南](macos/README.md)。 |
 
-Web 和 iOS 都可以在模拟模式下运行。真实识别与翻译需要在社区后端配置模型服务。
+全平台社区客户端都可以在模拟模式下运行。真实识别与翻译需要在社区后端配置模型服务。
 
 ### 同声传译场景规划
 
@@ -237,7 +237,9 @@ python3 scripts/check-public-content.py
 | 目录 | 内容 |
 |---|---|
 | `web/` | Web 页面、音频交互、历史与分享界面。 |
-| [`ios/`](ios/README.md) | SwiftUI 客户端、原生音频和模拟器测试。 |
+| [`ios/`](ios/README.md) | SwiftUI iOS 客户端、原生音频和模拟器测试。 |
+| [`macos/`](macos/README.md) | SwiftUI macOS 客户端、ScreenCaptureKit 系统音频捕获、悬浮双语字幕与原生音频引擎。 |
+| [`android/`](android/README.md) | Kotlin + Jetpack Compose Android 客户端与原生音频核心引擎。 |
 | `packages/core/`、`packages/ui-shared/` | 共享文本状态、协议与浏览器音频逻辑。 |
 | `backend/community/` | 独立工作区 API、会话编排与持久化。 |
 | `backend/providers/` | 外部模型服务客户端适配器。 |

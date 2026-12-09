@@ -16,6 +16,12 @@ playwright-report/
 /ios/build/
 /macos/.build/
 /macos/.swiftpm/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.keystore
+*.jks
 **/xcuserdata/
 *.xcuserstate
 *.mobileprovision

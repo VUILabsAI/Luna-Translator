@@ -48,3 +48,17 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift build --package-path macos
       - run: swift test --package-path macos --filter 'LunaAudioCoreTests|LunaCommunityMacTests'
+
+  android:
+    name: Build & test Android community client
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - working-directory: android
+        run: ./gradlew testDebugUnitTest assembleDebug
