@@ -74,30 +74,33 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 
 ## 仓库规划
 
-仓库提供开源客户端和自托管后端，也将逐步开源面向不同场景的同声传译解决方案，包括接入示例、配置说明和验证方法。
+Luna Translator 正在围绕**模型无关的同传流式内核**（统一 Go 中继 `/ws/translate` + 开放协议），向**全场景开源同声传译解决方案**演进，覆盖跨国会议与双向通话、OBS 直播、1 对 N 听课与峰会、面对面对话及会后知识沉淀。
 
-### 客户端开源
+### 客户端开源（`v0.3.0` 已全端交付）
 
 | 客户端 | 状态 | 社区版范围 |
 |---|---|---|
-| Web | **已开源** | 单人同传、中英双向对话、历史、回放与分享。查看 [Web 源码](web/) 或 [自托管指南](#安装与快速开始)。 |
-| iOS | **已开源** | 首批提供单人快速同传、麦克风收音、实时字幕和译音播放。查看 [iOS 源码](ios/) 或 [Xcode 构建指南](ios/README.md)。 |
+| Web | **已开源** | 单人同传、中英双向对话、快捷键、历史、回放与可撤销分享。查看 [Web 源码](web/) 或 [自托管指南](#安装与快速开始)。 |
+| iOS | **已开源** | 原生 SwiftUI 客户端，支持单人快速同传、麦克风收音、实时字幕和译音播放。查看 [iOS 源码](ios/) 或 [Xcode 构建指南](ios/README.md)。 |
 | Android | **已开源** | Kotlin + Jetpack Compose 原生客户端，复用核心音频引擎（`AudioRecord` 重采样、`AudioTrack` 断流恢复与前台麦克风服务），直连自托管工作区。查看 [Android 源码](android/) 或 [构建指南](android/README.md)。 |
 | macOS | **已开源** | 独立 Swift 5.9 工程（`LunaCommunityMac` 原生客户端 + `LunaAudioHelper` 音频与字幕引擎），支持麦克风、ScreenCaptureKit 系统音频直采与桌面置顶双语悬浮字幕。查看 [macOS 源码](macos/) 或 [构建指南](macos/README.md)。 |
 
 全平台社区客户端都可以在模拟模式下运行。真实识别与翻译需要在社区后端配置模型服务。
 
-### 同声传译场景规划
+### 全场景同声传译路线图
 
-| 场景 | 当前可用范围 | 计划开源内容 |
-|---|---|---|
-| [面对面对话](#从实时交流到回听分享) | Web 支持中英双方在同一设备轮流发言。 | 发布独立的双向对话示例，演示发言方切换、双语字幕与译音播放。 |
-| [直播同传（OBS）](solutions/livestream/README.md) | 提供单路音频同传链路与 OBS 接入参考。 | 发布 OBS 字幕叠加、独立译音轨道的接入示例和配置说明。 |
-| [会议同传](solutions/meeting/README.md) | Web 可处理单路主讲人音轨，仓库提供多人会议参考架构。 | 发布多人会议接入示例，演示音轨接入及按听众语言分发字幕和译音。 |
-| [听课与讲座](solutions/classroom/README.md) | 已有可运行的 Go v3 示例、讲座音频与真实翻译验收记录。 | 补充适用于课堂和讲座的一对多接入示例。 |
-| [通话同传](solutions/calls/README.md) | 已有双路通话接入的参考架构。 | 发布双路音轨的接入示例，演示字幕与译音如何路由至通话双方。 |
+| 优先级 | 场景板块 | 计划开源能力与交付物 | 关联 Issue |
+|---|---|---|---|
+| **P0** | **同传模型与流式引擎底座** | **Gemini Live（BYOK）** 适配、**全本地开源管线**（Whisper/SenseVoice + 本地 LLM + Kokoro/Piper TTS）、可插拔 **TEN/Silero VAD**、防闪烁/防重复字幕、翻译护栏与端到端延迟观测。 | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | **[跨国会议与双向通话同传](solutions/calls/README.md)** | **虚拟麦克风路由**（`BlackHole` / `VB-CABLE` / `PipeWire`），将译音直接注入 Zoom、Teams、Google Meet、腾讯会议与飞书，并提供音频源诊断。 | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49) |
+| **P0** | **[多语直播同传（OBS）](solutions/livestream/README.md)** | 进程外 **OBS Browser Source** 透明双语字幕源（`/overlay`），通过 Go Relay 独立运行，彻底规避原生 C++ OBS 插件崩溃问题。 | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) |
+| **P0** | **桌面覆盖与字幕导出纠错** | **Windows / Linux** 桌面端（WASAPI / PipeWire 系统音频 + 悬浮双语字幕）、**SRT / WebVTT** 标准字幕导出与会中术语表即时纠错。 | [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P1** | **[听课/峰会 1 对 N](solutions/classroom/README.md) 与面对面对话** | **扫码免安装 1 对 N 多语广播房间**（观众浏览器自选语种），以及支持**自动语种检测（Auto-LID）**的移动端/Web 分屏双向对话模式。 | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58) |
+| **P1** | **[多人会议](solutions/meeting/README.md) 与会后知识沉淀** | **实时说话人分离**、混合会议回声去重、**结构化 AI 会议纪要**（双语原话定位 + 逐句录音回放）与会后二阶段字幕校准。 | [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P1** | **声音克隆、OBS 独立音轨与开放分发** | **原声保留 / 零样本声音克隆**适配器、**OBS 独立翻译音轨**、弱网端侧回退字幕，以及 **Homebrew / Release APK / F-Droid** 开放包分发。 | [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P2** | **垂直实时扩展场景** | 会议实时回复提词器、低占用游戏语音悬浮字幕与本地音视频批量转译配音。 | [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
 
-[客户端详细计划](docs/open-source-plan.md#c-端开源计划) · [现有场景指南](solutions/README.md)
+[完整优先级路线图与需求来源](docs/roadmap.zh-CN.md)（[English](docs/roadmap.md)） · [现有场景指南](solutions/README.md) · [开放认领的 `help wanted` Issue](https://github.com/VUILabsAI/Luna-Translator/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
 
 ## 社区版界面模拟演示（无需 API Key）
 
@@ -107,7 +110,7 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 
 ## 最新动态
 
-- **2026-12-10 · main** · 正式开源原生 **macOS**（[`macos/`](macos/README.md)）与 **Android**（[`android/`](android/README.md)）社区版客户端，集齐 Web、iOS、macOS、Android 全平台自托管生态，包含 macOS ScreenCaptureKit 系统声音直采、悬浮双语字幕与 Android 前台麦克风服务。
+- **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · 正式开源原生 **macOS**（[`macos/`](macos/README.md)）与 **Android**（[`android/`](android/README.md)）社区版客户端，公开多架构 GHCR 容器镜像，并发布[全场景同声传译开源路线图](docs/roadmap.zh-CN.md)。
 - **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · 发布多架构 GHCR 容器镜像（`compose.images.yaml`）与 Web 实时同传快捷键（`M` 静音、`Space` 暂停/继续），由社区开发者 `@JuanMCanchala` 与 `@krsumit193-crypto` 贡献合入。
 - **2026-12-09 · [v0.2.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.0)** · 新增全球通用 **OpenAI Realtime API（BYOK）** 适配器、60 秒快速启动指南与流式架构延迟文档。
 - **v0.1.5** · Web 中英德界面切换、百炼多语种输入，以及 Luna 粤语字幕、译音与回放。[发布说明](docs/release-v0.1.5.md#中文)
@@ -267,7 +270,7 @@ python3 scripts/check-public-content.py
 
 已完成真实合成语音的中译英 / 英译中、浏览器历史与分享、容器启动和公开 CI 验证。真人麦克风、耳机 / 回声、Safari / Edge、Windows 实机及长会话负载尚未完成验收，具体记录见 [验证说明](docs/validation.md)。
 
-后续继续验证 iOS 实机录音、译音和真实模型，并改进 Web 兼容性、可访问性与模型适配。客户端与同传场景的开源安排见 [仓库规划](#仓库规划)。
+后续核心优先级聚焦多模型 BYOK 与全本地管线（`#41`、`#46`）、流式稳定性与 VAD（`#55`）、虚拟麦双向通话同传（`#49`）、进程外 OBS 字幕源（`#45`）、Windows/Linux 桌面端（`#56`）与 1 对 N 扫码旁听（`#57`）。完整优先级、需求来源与可认领 Issue 见[全场景同声传译路线图](docs/roadmap.zh-CN.md)。
 
 ## 官方网页版与产品介绍
 

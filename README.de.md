@@ -58,12 +58,14 @@ Der [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md) nutzt d
 
 ## Roadmap
 
-| Bereich | Verfügbar und geplant |
-|---|---|
-| Web, iOS, macOS &amp; Android | Alle Community-Clients sind quelloffen: Web für Einzelsitzungen &amp; Gespräche mit Sprecherwechsel, iOS &amp; Android für mobiles Echtzeit-Dolmetschen und macOS mit Systemaudio-Erfassung sowie schwebenden Untertiteln. |
-| Persönliche Gespräche | Geplant ist ein eigenständiges Beispiel mit Sprecherwechsel, zweisprachigen Untertiteln und übersetztem Audio. Grundlage ist der chinesisch-englische Gesprächsmodus im Web. |
-| [OBS-Livestreams](solutions/livestream/README.en.md) und [Meetings](solutions/meeting/README.en.md) | Referenzanleitungen sind verfügbar. Geplant sind Beispiele für Untertitel-Overlays und die Ausgabe in der von Teilnehmenden gewählten Sprache. |
-| [Unterricht und Vorträge](solutions/classroom/README.en.md) sowie [Telefonate](solutions/calls/README.en.md) | Ein Go-Beispiel für Vorträge und eine Referenzarchitektur für Telefonate sind verfügbar. Beispiele für mehrere Zuhörende und für beidseitige Telefonübersetzung sind geplant. |
+Luna Translator entwickelt sich rund um einen modellunabhängigen Go-Streaming-Kern (`/ws/translate`) zu einer **Quelloffenen Komplettlösung für Simultandolmetschen** über alle Einsatzszenarien hinweg. Prioritäten, Bedarfsquellen und alle Issues stehen in der [Full-Scenario Roadmap (EN)](docs/roadmap.md).
+
+| Priorität | Szenario / Bereich | Verfügbar und geplant | Issues |
+|---|---|---|---|
+| **Veröffentlicht** | Web, iOS, macOS, Android &amp; GHCR | Alle vier Community-Clients (inkl. macOS ScreenCaptureKit-Systemaudio &amp; schwebende Untertitel sowie Android Compose) und öffentliche Multi-Arch-Docker-Images ab `v0.3.0`. | — |
+| **P0** | Modell- &amp; Streaming-Kern | **Gemini Live (BYOK)**, **vollständig lokale Pipeline** (Whisper/SenseVoice + lokales LLM + Kokoro/Piper TTS), TEN/Silero-VAD, flimmerfreie Untertitel &amp; Latenz-Telemetrie. | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | [Meetings, Anrufe](solutions/calls/README.en.md) &amp; [OBS-Streams](solutions/livestream/README.en.md) | Virtuelles Mikrofon (BlackHole / VB-CABLE / PipeWire), absturzsicheres **OBS-Browser-Source-Overlay** (`/overlay`), Windows-/Linux-Desktop-Clients und SRT/VTT-Export. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
+| **P1** | [Vorträge (1-zu-N)](solutions/classroom/README.en.md), Gespräche, Notizen &amp; Voice Cloning | QR-Code-Broadcast für Zuhörende im Browser, Split-Screen-Gesprächsmodus mit Auto-LID, Sprechertrennung &amp; KI-Sitzungsnotizen, Stimmerhaltung/Voice-Cloning, separate OBS-Audiospur sowie Homebrew-/F-Droid-Pakete. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
 ## Offizielle Trendshift-Auszeichnungen
 

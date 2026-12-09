@@ -72,30 +72,33 @@ This repository includes a self-hosted **Web frontend, Go backend, iOS, macOS, a
 
 ## Repository roadmap
 
-This repository provides open-source clients and a self-hosted backend. We plan to open-source more simultaneous interpreting solutions with integration examples, configuration guides, and validation steps.
+Luna Translator is evolving around a **model-agnostic simultaneous interpreting core** (one Go streaming relay `/ws/translate` + unified protocol) into a **full-scenario open-source solution** covering meetings, calls, OBS livestreams, 1-to-N lectures, face-to-face conversations, and post-session workflows.
 
-### Open-source clients
+### Open-source clients (`v0.3.0` shipped)
 
 | Client | Status | Community edition scope |
 |---|---|---|
-| Web | **Open source** | Solo interpreting, Chinese–English turn-taking, history, replay, and sharing. Browse the [Web source](web/) or [self-hosting guide](#installation-and-quick-start). |
-| iOS | **Open source** | The first version supports solo Quick Interpreting with microphone input, live captions, and translated audio. See the [iOS source](ios/) and [Xcode build guide](ios/README.en.md). |
+| Web | **Open source** | Solo interpreting, Chinese–English turn-taking, keyboard shortcuts, history, replay, and revocable sharing. Browse the [Web source](web/) or [self-hosting guide](#installation-and-quick-start). |
+| iOS | **Open source** | Native SwiftUI client for solo Quick Interpreting with microphone input, live captions, and translated audio. See the [iOS source](ios/) and [Xcode build guide](ios/README.en.md). |
 | Android | **Open source** | Native Kotlin + Jetpack Compose client reusing Luna's audio core (`AudioRecord` + `LinearResampler` + `AudioTrack` recovery + foreground service) against the self-hosted Go backend. See the [Android source](android/) and [Gradle guide](android/README.en.md). |
 | macOS | **Open source** | Standalone Swift 5.9 package (`LunaCommunityMac` SwiftUI client + `LunaAudioHelper` audio/subtitle engine) with microphone, ScreenCaptureKit system-audio capture, and always-on-top bilingual floating subtitles. See the [macOS source](macos/) and [build guide](macos/README.en.md). |
 
 All community clients run in simulation mode without a model API key. Live recognition and translation require a provider configured on the community backend.
 
-### Simultaneous interpreting solutions
+### Full-scenario simultaneous interpreting roadmap
 
-| Scenario | Available today | Planned open-source work |
-|---|---|---|
-| [Face-to-face conversation](#from-live-conversation-to-replay) | Web supports Chinese–English turn-taking on one device. | Publish a standalone two-way conversation example with speaker switching, bilingual captions, and translated audio. |
-| [Livestream interpreting (OBS)](solutions/livestream/README.en.md) | The guide covers a single-stream interpreting workflow and a reference OBS integration. | Publish examples and configuration for OBS caption overlays and a separate translated audio track. |
-| [Meeting interpreting](solutions/meeting/README.en.md) | Web handles one presenter audio stream. A multiparty reference architecture is available. | Publish a multiparty integration example showing audio inputs and delivery of captions and translated audio in each listener’s selected language. |
-| [Classes and lectures](solutions/classroom/README.en.md) | A runnable Go v3 example includes sample audio and live translation validation. | Add an integration example for distributing captions and audio to multiple classroom or lecture listeners. |
-| [Call interpreting](solutions/calls/README.en.md) | A reference architecture covers two-way call integration. | Publish a two-stream integration example that routes captions and translated audio to each caller. |
+| Priority | Scenario track | Planned open-source capabilities | Tracking issues |
+|---|---|---|---|
+| **P0** | **Model & streaming core** | **Gemini Live (BYOK)** adapter, **fully local pipeline** (Whisper/SenseVoice + local LLM + Kokoro/Piper TTS), pluggable **TEN/Silero VAD**, anti-flicker/anti-repeat captions, translation guardrails & latency telemetry. | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | **[Meetings & call interpreting](solutions/calls/README.en.md)** | **Virtual microphone routing** (`BlackHole` / `VB-CABLE` / `PipeWire`) for bidirectional interpreting in Zoom, Teams, Meet, Tencent Meeting & Feishu, plus audio-source diagnostics. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49) |
+| **P0** | **[OBS livestreaming](solutions/livestream/README.en.md)** | Crash-free **out-of-process OBS Browser Source** bilingual caption overlay (`/overlay`) running via the Go relay instead of unstable native C++ OBS plugins. | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) |
+| **P0** | **Desktop reach & subtitle export** | **Windows & Linux** desktop clients (WASAPI / PipeWire system audio + floating bilingual subtitles), one-click **SRT / WebVTT** export, and in-session glossary / live term correction. | [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P1** | **[Lectures, 1-to-N conferences](solutions/classroom/README.en.md) & face-to-face** | **1-to-N QR-code room broadcast** (browser zero-install multi-language listeners) and **split-screen face-to-face turn-taking** with automatic language detection (**Auto-LID**). | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58) |
+| **P1** | **[Multi-speaker meetings](solutions/meeting/README.en.md) & post-session notes** | **Speaker diarization**, hybrid-meeting echo dedup, **structured AI meeting notes** with bilingual quote linking & sentence audio playback, and 2nd-pass subtitle refinement. | [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P1** | **Voice cloning, OBS audio tracks & distribution** | **Speaker voice preservation / zero-shot TTS** adapters, **OBS independent translated audio track**, weak-network on-device fallback captions, and **Homebrew / Release APK / F-Droid** packaging. | [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P2** | **Vertical real-time scenarios** | In-meeting reply teleprompter, low-overhead game voice overlay, and local audio/video batch dubbing & bilingual captioning. | [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
 
-[Detailed client plan (Chinese)](docs/open-source-plan.md#c-端开源计划) · [Current solution guides](solutions/README.en.md)
+[Full prioritized roadmap with demand sources](docs/roadmap.md) ([简体中文](docs/roadmap.zh-CN.md)) · [Current solution guides](solutions/README.en.md) · [Open `help wanted` issues](https://github.com/VUILabsAI/Luna-Translator/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
 
 ## Simulated Web UI walkthrough (no API key required)
 
@@ -105,7 +108,7 @@ All community clients run in simulation mode without a model API key. Live recog
 
 ## News
 
-- **2026-12-10 · main** · Open-sourced native **macOS** ([`macos/`](macos/README.en.md)) and **Android** ([`android/`](android/README.en.md)) community clients alongside Web and iOS, bringing full-platform self-hosted support with macOS ScreenCaptureKit system-audio capture, floating bilingual subtitles, and Android foreground audio service.
+- **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · Open-sourced native **macOS** ([`macos/`](macos/README.en.md)) and **Android** ([`android/`](android/README.en.md)) community clients alongside Web and iOS, published public multi-arch GHCR images, and launched the [Full-Scenario Simultaneous Interpreting Roadmap](docs/roadmap.md).
 - **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · Published multi-arch GHCR container images (`compose.images.yaml`) and Web showcase keyboard shortcuts (`M` mute, `Space` pause/resume), contributed by `@JuanMCanchala` and `@krsumit193-crypto`.
 - **2026-12-09 · [v0.2.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.0)** · Added global **OpenAI Realtime API (BYOK)** support (`backend/providers/openai/`), 60-second Docker quick start, and streaming architecture docs.
 - **v0.1.5** · Chinese, English, and German Web interface, more Model Studio input languages, and Cantonese captions and speech with Luna. [Release notes](docs/release-v0.1.5.md#english)
@@ -265,7 +268,7 @@ The community edition is a **single-workspace deployment**. Everyone with its pa
 
 Validation covers synthetic-speech Chinese–English translation in both directions, browser history and sharing, container startup and public CI. Physical microphone capture, headphones / echo behavior, Safari / Edge, Windows hardware and long-session load have not completed acceptance testing. See the [validation record](docs/validation.md).
 
-Next priorities include physical-device iOS audio and live provider validation, along with Web compatibility, accessibility, and provider adapters. See the [repository roadmap](#repository-roadmap) for client and solution plans.
+Next priorities focus on multi-model BYOK & local pipelines (`#41`, `#46`), streaming stability & VAD (`#55`), virtual-microphone call interpreting (`#49`), crash-free OBS overlays (`#45`), Windows/Linux desktop clients (`#56`), and 1-to-N room broadcast (`#57`). See the [full-scenario roadmap](docs/roadmap.md) for priorities, demand sources, and open `help wanted` issues.
 
 ## Official Web app and product pages
 

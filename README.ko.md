@@ -58,12 +58,14 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 
 ## 로드맵
 
-| 항목 | 공개 현황과 계획 |
-|---|---|
-| Web·iOS·macOS·Android | 전 플랫폼 커뮤니티 에디션 소스가 공개되었습니다. 웹은 1인 통역과 중국어·영어 교대 대화를, iOS·Android는 모바일 음성 통역을, macOS는 마이크·시스템 오디오 캡처·플로팅 이중 자막을 지원합니다. |
-| 대면 대화 | 웹의 중국어·영어 교대 대화를 바탕으로 화자 전환, 이중 언어 자막, 번역 음성을 담은 독립 예제를 공개할 예정입니다. |
-| [OBS 라이브 방송](solutions/livestream/README.en.md)·[회의](solutions/meeting/README.en.md) | 참조 구성을 공개했습니다. 자막 오버레이와 참가자가 선택한 언어로 통역을 전달하는 예제를 추가할 예정입니다. |
-| [수업·강의](solutions/classroom/README.en.md)·[통화](solutions/calls/README.en.md) | 강의용 Go 예제와 통화 참조 구성을 공개했습니다. 여러 청취자와 양방향 통화를 위한 연동 예제를 추가할 예정입니다. |
+동시통역 모델과 Go 스트리밍 릴레이(`/ws/translate`)를 중심으로 전 시나리오 오픈소스 동시통역 플랫폼으로 확장하고 있습니다. 우선순위·수요 근거·전체 추적 이슈는 [Full-Scenario Roadmap(영어)](docs/roadmap.md)을 참고하세요.
+
+| 우선순위 | 시나리오 / 영역 | 현황 및 계획 | 추적 이슈 |
+|---|---|---|---|
+| **출시됨** | Web·iOS·macOS·Android &amp; GHCR | 전 플랫폼 커뮤니티 에디션(macOS 시스템 오디오 캡처·플로팅 자막, Android Compose 앱 포함)과 공개 멀티아키텍처 Docker 이미지를 `v0.3.0`에서 제공합니다. | — |
+| **P0** | 모델 및 스트리밍 코어 | **Gemini Live(BYOK)**, **완전 로컬 파이프라인**(Whisper/SenseVoice + 로컬 LLM + Kokoro/Piper TTS), TEN/Silero VAD, 자막 깜빡임 방지 및 지연 시간 측정. | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | [회의·양방향 통화](solutions/calls/README.en.md) 및 [OBS 방송](solutions/livestream/README.en.md) | 가상 마이크 라우팅(BlackHole / VB-CABLE / PipeWire), OBS 충돌 없는 외부 프로세스 자막 오버레이(`/overlay`), Windows/Linux 데스크톱 클라이언트, SRT/VTT 내보내기. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
+| **P1** | [강의 1:N](solutions/classroom/README.en.md)·대면 대화·회의록·음성 복제 | QR 코드 다국어 룸 브로드캐스트, 자동 언어 감지(Auto-LID) 분할 대면 모드, 화자 분리 및 AI 회의록, 화자 음색 보존/음성 복제, OBS 독립 번역 오디오 트랙, Homebrew / F-Droid 배포. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
 ## Trendshift 공식 기록
 
