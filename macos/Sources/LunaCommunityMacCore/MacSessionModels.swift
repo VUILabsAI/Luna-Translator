@@ -94,6 +94,7 @@ public struct MacWorkspaceConfig: Decodable, Equatable, Sendable {
             case "demo": "Simulation"
             case "luna": "Luna"
             case "openai": "OpenAI Realtime"
+            case "gemini": "Gemini Live"
             case "aliyun": "Qwen LiveTranslate"
             default: id
             }

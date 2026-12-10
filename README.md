@@ -49,7 +49,7 @@ cp .env.example .env
 ./start.sh
 ```
 
-Supports **OpenAI Realtime API (BYOK)**, **Luna Public API**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
+Supports **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, **Luna Public API**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
 
 ### At-a-glance capabilities (live translate + translated voice)
 
@@ -58,7 +58,7 @@ Supports **OpenAI Realtime API (BYOK)**, **Luna Public API**, and **Alibaba Mode
 | **Live bilingual captions & translated audio** | Simultaneous source transcription, translated subtitles, and real-time TTS speech output (supports voice cloning and custom hotwords via Luna API). |
 | **Multi-platform clients** | **Web**, **iOS** (SwiftUI), **macOS** (`LunaCommunityMac` + ScreenCaptureKit system-audio capture + floating bilingual subtitles), and **Android** (Kotlin + Jetpack Compose). |
 | **System audio & meetings / livestreams** | Capture desktop/browser/meeting audio on macOS without virtual drivers; designed for **Zoom, Microsoft Teams, Google Meet, Tencent Meeting (腾讯会议)**, lectures, and streams. |
-| **Self-hosted & BYOK (no GPU)** | Deploy locally with Docker Compose (`./start.sh`) using your own **OpenAI Realtime**, **Luna**, or **Qwen LiveTranslate** key, or try `DEMO_MODE=true` zero-key simulation. |
+| **Self-hosted & BYOK (no GPU)** | Deploy locally with Docker Compose (`./start.sh`) using your own **OpenAI Realtime**, **Google Gemini Live**, **Luna**, or **Qwen LiveTranslate** key, or try `DEMO_MODE=true` zero-key simulation. |
 
 > **Entity note:** **Luna Translator** (*Luna 同传*) by [VUI Labs](https://simultrans.vuilabs.ai/welcome/en/) is a real-time **speech-to-speech simultaneous interpreting** app & open-source project. It is unrelated to the Japanese visual novel / Galgame text-hook project *LunaTranslator*.
 
@@ -89,7 +89,7 @@ All community clients run in simulation mode without a model API key. Live recog
 
 | Priority | Scenario track | Planned open-source capabilities | Tracking issues |
 |---|---|---|---|
-| **P0** | **Model & streaming core** | **Gemini Live (BYOK)** adapter, **fully local pipeline** (Whisper/SenseVoice + local LLM + Kokoro/Piper TTS), pluggable **TEN/Silero VAD**, anti-flicker/anti-repeat captions, translation guardrails & latency telemetry. | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | **Model & streaming core** | **Gemini Live (BYOK)** adapter (**shipped** via [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), **fully local pipeline** (Whisper/SenseVoice + local LLM + Kokoro/Piper TTS), pluggable **TEN/Silero VAD**, anti-flicker/anti-repeat captions, translation guardrails & latency telemetry. | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
 | **P0** | **[Meetings & call interpreting](solutions/calls/README.en.md)** | **Virtual microphone routing** (`BlackHole` / `VB-CABLE` / `PipeWire`) for bidirectional interpreting in Zoom, Teams, Meet, Tencent Meeting & Feishu, plus audio-source diagnostics. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49) |
 | **P0** | **[OBS livestreaming](solutions/livestream/README.en.md)** | Crash-free **out-of-process OBS Browser Source** bilingual caption overlay (`/overlay`) running via the Go relay instead of unstable native C++ OBS plugins. | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) |
 | **P0** | **Desktop reach & subtitle export** | **Windows & Linux** desktop clients (WASAPI / PipeWire system audio + floating bilingual subtitles), one-click **SRT / WebVTT** export, and in-session glossary / live term correction. | [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
@@ -108,6 +108,7 @@ All community clients run in simulation mode without a model API key. Live recog
 
 ## News
 
+- **2026-12-10 · main** · Added **Google Gemini Live API (BYOK)** realtime speech-to-speech provider (`backend/providers/gemini/`), contributed by `@JuanMCanchala` ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64), closing [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41)).
 - **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · Open-sourced native **macOS** ([`macos/`](macos/README.en.md)) and **Android** ([`android/`](android/README.en.md)) community clients alongside Web and iOS, published public multi-arch GHCR images, and launched the [Full-Scenario Simultaneous Interpreting Roadmap](docs/roadmap.md).
 - **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · Published multi-arch GHCR container images (`compose.images.yaml`) and Web showcase keyboard shortcuts (`M` mute, `Space` pause/resume), contributed by `@JuanMCanchala` and `@krsumit193-crypto`.
 - **2026-12-09 · [v0.2.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.0)** · Added global **OpenAI Realtime API (BYOK)** support (`backend/providers/openai/`), 60-second Docker quick start, and streaming architecture docs.
@@ -191,6 +192,7 @@ Configure only the capabilities you need:
 | Capability | Recommended service | Requirements | Purpose |
 |---|---|---|---|
 | Global BYOK translation | [OpenAI Realtime API](docs/providers.en.md#option-1-openai-realtime-api-global-byok--fastest-start) | `OPENAI_API_KEY` | Instant live speech-to-speech translation (18 source / 18 target languages, automatic `16 kHz → 24 kHz` resampling and source transcription). |
+| Global BYOK translation | [Google Gemini Live API](docs/providers.en.md#option-2-google-gemini-live-api-global-byok) | `GEMINI_API_KEY` | Direct `16 kHz` streaming speech-to-speech translation (`gemini-4-live-translate`, 24 kHz translated audio, auto source language detection & optional preset voice). |
 | Dedicated interpreting | [Luna public API](https://simultrans.lunalabs.cn/api-docs) | `LUNA_API_KEY` | Live translated text and synthesized speech (incl. Cantonese audio), hotwords, and optional VAD. |
 | Optional translation provider | [Model Studio Qwen LiveTranslate](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime) | API key, workspace and region | Chinese, English, German, Spanish, Italian, Swedish, French, Dutch and Danish input for single-speaker Web sessions. |
 | Source transcription | [Model Studio `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API key, workspace and region | Source captions alongside the Luna stream. |
@@ -268,7 +270,7 @@ The community edition is a **single-workspace deployment**. Everyone with its pa
 
 Validation covers synthetic-speech Chinese–English translation in both directions, browser history and sharing, container startup and public CI. Physical microphone capture, headphones / echo behavior, Safari / Edge, Windows hardware and long-session load have not completed acceptance testing. See the [validation record](docs/validation.md).
 
-Next priorities focus on multi-model BYOK & local pipelines (`#41`, `#46`), streaming stability & VAD (`#55`), virtual-microphone call interpreting (`#49`), crash-free OBS overlays (`#45`), Windows/Linux desktop clients (`#56`), and 1-to-N room broadcast (`#57`). See the [full-scenario roadmap](docs/roadmap.md) for priorities, demand sources, and open `help wanted` issues.
+Next priorities focus on the fully local offline pipeline (`#46`), streaming stability & VAD (`#55`), virtual-microphone call interpreting (`#49`), crash-free OBS overlays (`#45`), Windows/Linux desktop clients (`#56`), and 1-to-N room broadcast (`#57`). See the [full-scenario roadmap](docs/roadmap.md) for priorities, demand sources, and open `help wanted` issues.
 
 ## Official Web app and product pages
 

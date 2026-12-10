@@ -16,7 +16,7 @@
 
 | 模块 | 已开源能力 |
 | --- | --- |
-| **流式同传内核与自托管部署** | Go WebSocket 中继（`/ws/translate`），支持 OpenAI Realtime API（BYOK）、Luna 公共 API 与阿里云百炼；60 秒 Docker Compose 启动（`./start.sh`）及公开多架构（`linux/amd64` / `linux/arm64`）GHCR 容器镜像（`compose.images.yaml`）。 |
+| **流式同传内核与自托管部署** | Go WebSocket 中继（`/ws/translate`），支持 **OpenAI Realtime API（BYOK）**、**Google Gemini Live API（BYOK）**（[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）、Luna 公共 API 与阿里云百炼；60 秒 Docker Compose 启动（`./start.sh`）及公开多架构（`linux/amd64` / `linux/arm64`）GHCR 容器镜像（`compose.images.yaml`）。 |
 | **四端开源社区客户端** | **Web**（单人同传、中英轮流对话、快捷键、历史回放与可撤销分享）、**iOS**（SwiftUI）、**macOS**（`LunaCommunityMac` + ScreenCaptureKit 免虚拟声卡系统音直采 + 置顶双语悬浮字幕）、**Android**（Kotlin + Jetpack Compose + 前台音频服务）。 |
 
 ---
@@ -25,7 +25,7 @@
 
 | 优先级 | 场景 / 模块 | 核心能力与开源交付物 | 需求来源 | 关联 Issue | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
-| **P0** | **多模型 BYOK 适配器** | 新增 **Google Gemini Live API** 实时同传适配，抽象统一 `ModelProvider` 接口与自定义 API Base 配置。 | 社区 BYOK 呼声及开发者对“不锁定单一厂商、支持自定义实时网关”的高频诉求。 | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41) | 规划中（开放 PR） |
+| **P0** | **多模型 BYOK 适配器** | 已合入 **Google Gemini Live API** 实时同传适配器（`backend/providers/gemini/`，[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）；持续完善统一 `ModelProvider` 接口与自定义 API Base 配置。 | 社区 BYOK 呼声及开发者对“不锁定单一厂商、支持自定义实时网关”的高频诉求。 | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41) | **已交付**（[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)） |
 | **P0** | **全本地开源同传管线** | 插件化离线管线：**Whisper / SenseVoice（ASR）→ 本地 LLM / NMT（Ollama / vLLM）→ Kokoro / Piper（TTS）**，满足隐私敏感与零云端依赖部署。 | 开源同传与实时字幕社区最高频诉求之一（零 API 费用与内网离线部署）。 | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46) | 社区推进中 |
 | **P0** | **流式同传稳定性、VAD 与延迟观测** | 可插拔 **TEN VAD / Silero VAD**（解决短句漏检）、防字幕闪烁与防重复刷屏机制、严格翻译指令护栏（防止 LLM 把原话当提问回答）及端到端首字/首音延迟埋点（支持 OpenTelemetry）。 | 实时同传高频工程痛点：短句截断、字幕频繁跳动/重复、LLM 偏航回复与链路排障。 | [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) | 规划中（开放 PR） |
 | **P1** | **语种扩展与自动语种检测（Auto-LID）** | 扩展粤语、东南亚语种与更多欧洲语种支持；双语场景支持免手动切换的自动语种识别。 | 社区语种需求（`#3`、`#25`）及双向会议交互易用性反馈。 | [#3](https://github.com/VUILabsAI/Luna-Translator/issues/3), [#25](https://github.com/VUILabsAI/Luna-Translator/issues/25), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58) | 规划中 |

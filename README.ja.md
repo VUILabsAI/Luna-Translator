@@ -29,7 +29,7 @@
 
 講義を聴くとき、異なる言語を話す相手に説明するとき、対面で交互に会話するときに使えます。原文字幕、翻訳文、翻訳音声を表示・再生し、セッションを保存して聞き直したり共有したりできます。
 
-このリポジトリには、セルフホスト可能な Web フロントエンドと Go バックエンドに加え、SwiftUI 製の iOS / macOS コミュニティ版（macOS 版は ScreenCaptureKit システム音声キャプチャとフローティング二言語字幕に対応）および Jetpack Compose 製 Android コミュニティ版が含まれます。音声認識と翻訳は設定した外部サービス（OpenAI Realtime API BYOK / Luna API / Model Studio）を利用するため、ローカル GPU は不要です。Web コミュニティ版の表示言語は簡体字中国語・英語・ドイツ語です。
+このリポジトリには、セルフホスト可能な Web フロントエンドと Go バックエンドに加え、SwiftUI 製の iOS / macOS コミュニティ版（macOS 版は ScreenCaptureKit システム音声キャプチャとフローティング二言語字幕に対応）および Jetpack Compose 製 Android コミュニティ版が含まれます。音声認識と翻訳は設定した外部サービス（OpenAI Realtime API BYOK / Google Gemini Live API BYOK / Luna API / Model Studio）を利用するため、ローカル GPU は不要です。Web コミュニティ版の表示言語は簡体字中国語・英語・ドイツ語です。
 
 ## インストールとクイックスタート
 
@@ -63,7 +63,7 @@ API を直接試す場合は [Go API クイックスタート（英語）](examp
 | 優先度 | シーン・領域 | 公開状況と今後の予定 | 関連 Issue |
 |---|---|---|---|
 | **公開済み** | Web・iOS・macOS・Android &amp; GHCR | 全プラットフォームのコミュニティ版（macOS システム音声キャプチャ＆フローティング字幕、Android Compose 版を含む）と公開マルチアーキテクチャ Docker イメージを `v0.3.0` で提供済み。 | — |
-| **P0** | モデル＆ストリーミング基盤 | **Gemini Live（BYOK）**、**完全ローカル構成**（Whisper/SenseVoice + ローカル LLM + Kokoro/Piper TTS）、TEN/Silero VAD、字幕ちらつき防止・遅延計測。 | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | モデル＆ストリーミング基盤 | **Gemini Live（BYOK）**（**公開済み** [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）、**完全ローカル構成**（Whisper/SenseVoice + ローカル LLM + Kokoro/Piper TTS）、TEN/Silero VAD、字幕ちらつき防止・遅延計測。 | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
 | **P0** | [会議・双方向通話](solutions/calls/README.en.md)＆[OBS 配信](solutions/livestream/README.en.md) | 仮想マイク連携（BlackHole / VB-CABLE / PipeWire）、OBS をクラッシュさせない外部プロセス字幕オーバーレイ（`/overlay`）、Windows/Linux デスクトップ版、SRT/VTT 出力。 | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
 | **P1** | [講義 1対N](solutions/classroom/README.en.md)・対面会話・議事録・声質保持 | QR コード参加の多言語ルーム配信、自動言語判定（Auto-LID）付き対面分割画面、話者分離＆AI 議事録、声質保持/ゼロショット音声クローン、OBS 独立翻訳音声トラック、Homebrew / F-Droid 配布。 | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 

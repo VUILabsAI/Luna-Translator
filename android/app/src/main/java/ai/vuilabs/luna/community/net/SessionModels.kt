@@ -11,6 +11,7 @@ data class ProviderInfo(
             "demo" -> "Simulation"
             "luna" -> "Luna"
             "openai" -> "OpenAI Realtime"
+            "gemini" -> "Gemini Live"
             "aliyun" -> "Qwen LiveTranslate"
             else -> id
         }

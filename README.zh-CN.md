@@ -51,7 +51,7 @@ cp .env.example .env
 ./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 BYOK）**、**Luna 公共 API** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
+Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）**、**Luna 公共 API** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
 
 ### 核心能力与使用场景速查
 
@@ -60,7 +60,7 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 | **双语字幕 + 译音语音播报** | 说话同时实时输出原文字幕、目标语译文与低延迟 TTS 译音（官方 Luna API 另支持原声克隆与热词纠错）。 |
 | **手机与桌面全平台客户端** | **Web 网页端**、**iOS（SwiftUI）**、**macOS（原生客户端 + 悬浮双语字幕条）**、**Android（Kotlin + Compose）** 全源码开放，均支持接入同一工作区。 |
 | **系统声音实时同传（会议/直播/网课）** | macOS 社区版支持 **ScreenCaptureKit** 直接捕获桌面视频/会议系统音频（免虚拟声卡、自动隔离自身译音），适用于 **Zoom、Microsoft Teams、Google Meet、腾讯会议**、YouTube / B 站直播与网课。 |
-| **零 GPU 开源自托管（BYOK）** | 安装 Docker 后 `./start.sh` 60 秒启动，自带 OpenAI Realtime / 阿里云百炼 / Luna API 密钥即可运行，也可免密钥体验 `DEMO_MODE=true` 模拟模式。 |
+| **零 GPU 开源自托管（BYOK）** | 安装 Docker 后 `./start.sh` 60 秒启动，自带 OpenAI Realtime / Google Gemini Live / 阿里云百炼 / Luna API 密钥即可运行，也可免密钥体验 `DEMO_MODE=true` 模拟模式。 |
 
 > **说明**：**Luna 同传（Luna Translator）**由 [VUI Labs](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN) 团队开源维护，专注于**实时语音到语音同声传译**；与社区中用于日文视觉小说 / Galgame 的文本翻译工具 *LunaTranslator* 为不同项目。
 
@@ -91,7 +91,7 @@ Luna Translator 正在围绕**模型无关的同传流式内核**（统一 Go �
 
 | 优先级 | 场景板块 | 计划开源能力与交付物 | 关联 Issue |
 |---|---|---|---|
-| **P0** | **同传模型与流式引擎底座** | **Gemini Live（BYOK）** 适配、**全本地开源管线**（Whisper/SenseVoice + 本地 LLM + Kokoro/Piper TTS）、可插拔 **TEN/Silero VAD**、防闪烁/防重复字幕、翻译护栏与端到端延迟观测。 | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41), [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | **同传模型与流式引擎底座** | **Gemini Live（BYOK）** 适配（**已交付** [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）、**全本地开源管线**（Whisper/SenseVoice + 本地 LLM + Kokoro/Piper TTS）、可插拔 **TEN/Silero VAD**、防闪烁/防重复字幕、翻译护栏与端到端延迟观测。 | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
 | **P0** | **[跨国会议与双向通话同传](solutions/calls/README.md)** | **虚拟麦克风路由**（`BlackHole` / `VB-CABLE` / `PipeWire`），将译音直接注入 Zoom、Teams、Google Meet、腾讯会议与飞书，并提供音频源诊断。 | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49) |
 | **P0** | **[多语直播同传（OBS）](solutions/livestream/README.md)** | 进程外 **OBS Browser Source** 透明双语字幕源（`/overlay`），通过 Go Relay 独立运行，彻底规避原生 C++ OBS 插件崩溃问题。 | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) |
 | **P0** | **桌面覆盖与字幕导出纠错** | **Windows / Linux** 桌面端（WASAPI / PipeWire 系统音频 + 悬浮双语字幕）、**SRT / WebVTT** 标准字幕导出与会中术语表即时纠错。 | [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
@@ -110,6 +110,7 @@ Luna Translator 正在围绕**模型无关的同传流式内核**（统一 Go �
 
 ## 最新动态
 
+- **2026-12-10 · main** · 新增 **Google Gemini Live API（BYOK）** 实时语音同传适配器（`backend/providers/gemini/`），由社区开发者 `@JuanMCanchala` 贡献合入（[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)，关闭 [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41)）。
 - **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · 正式开源原生 **macOS**（[`macos/`](macos/README.md)）与 **Android**（[`android/`](android/README.md)）社区版客户端，公开多架构 GHCR 容器镜像，并发布[全场景同声传译开源路线图](docs/roadmap.zh-CN.md)。
 - **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · 发布多架构 GHCR 容器镜像（`compose.images.yaml`）与 Web 实时同传快捷键（`M` 静音、`Space` 暂停/继续），由社区开发者 `@JuanMCanchala` 与 `@krsumit193-crypto` 贡献合入。
 - **2026-12-09 · [v0.2.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.0)** · 新增全球通用 **OpenAI Realtime API（BYOK）** 适配器、60 秒快速启动指南与流式架构延迟文档。
@@ -193,6 +194,7 @@ Windows PowerShell：
 | 能力 | 推荐服务 | 接入准备 | 在社区版中的用途 |
 |---|---|---|---|
 | 全球通用 BYOK 同传 | [OpenAI Realtime API](docs/providers.md#openai-realtime-api全球通用-byok) | `OPENAI_API_KEY` | 18 种输入/输出语言实时语音同传，服务端自动完成 `16 kHz → 24 kHz` 重采样与并行原文转写。 |
+| 全球通用 BYOK 同传 | [Google Gemini Live API](docs/providers.md#google-gemini-live-api全球通用-byok) | `GEMINI_API_KEY` | 直接推流 `16 kHz` PCM16（`gemini-4-live-translate`），输出 24 kHz 译音，支持源语种自动识别与可选预设音色。 |
 | 专用同传 | [Luna 公共 API](https://simultrans.lunalabs.cn/api-docs) | `LUNA_API_KEY` | 实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
 | 原文识别 | [百炼 `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API Key、工作空间与地域 | 为 Luna 链路补充原文字幕。 |
 | 可选翻译服务 | [百炼 Qwen LiveTranslate](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime) | API Key、工作空间与地域 | Web 单人同传支持中、英、德、西、意、瑞典、法、荷兰和丹麦语输入。 |
@@ -270,7 +272,7 @@ python3 scripts/check-public-content.py
 
 已完成真实合成语音的中译英 / 英译中、浏览器历史与分享、容器启动和公开 CI 验证。真人麦克风、耳机 / 回声、Safari / Edge、Windows 实机及长会话负载尚未完成验收，具体记录见 [验证说明](docs/validation.md)。
 
-后续核心优先级聚焦多模型 BYOK 与全本地管线（`#41`、`#46`）、流式稳定性与 VAD（`#55`）、虚拟麦双向通话同传（`#49`）、进程外 OBS 字幕源（`#45`）、Windows/Linux 桌面端（`#56`）与 1 对 N 扫码旁听（`#57`）。完整优先级、需求来源与可认领 Issue 见[全场景同声传译路线图](docs/roadmap.zh-CN.md)。
+后续核心优先级聚焦全本地开源管线（`#46`）、流式稳定性与 VAD（`#55`）、虚拟麦双向通话同传（`#49`）、进程外 OBS 字幕源（`#45`）、Windows/Linux 桌面端（`#56`）与 1 对 N 扫码旁听（`#57`）。完整优先级、需求来源与可认领 Issue 见[全场景同声传译路线图](docs/roadmap.zh-CN.md)。
 
 ## 官方网页版与产品介绍
 
