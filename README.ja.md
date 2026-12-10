@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 公式実績 · TypeScript 日間ランキング" width="260" /></a>
   <br />
-  <sub><a href="#ランキング">9 件の GitHub トピックランキングで第1位 · ランキング一覧を見る →</a></sub>
+  <sub><a href="#ランキング">16 件の GitHub トピックランキングで第1位 · ランキング一覧を見る →</a></sub>
 </p>
 <!-- rankings:hero:end -->
 
@@ -38,12 +38,14 @@
 ```sh
 git clone https://github.com/VUILabsAI/Luna-Translator.git
 cd Luna-Translator
-sh ./start.sh
+# 事前ビルド済み GHCR マルチアーキテクチャイメージで高速起動：
+docker compose -f compose.yaml -f compose.images.yaml up -d
+# またはソースからビルド起動：sh ./start.sh
 ```
 
 Windows の PowerShell では、リポジトリのルートで `./start.ps1` を実行します。起動後、<http://localhost:8088> を開き、起動時に表示されたワークスペースのパスワードでログインします。
 
-初期状態はシミュレーションモードです。API キーなしで固定のサンプル字幕、履歴、共有の操作を確認できます。実際に翻訳するには `.env.example` を `.env` にコピーし、`DEMO_MODE=false` と有効な `LUNA_API_KEY` を設定して再起動してください。原文字幕には Model Studio の音声認識サービスを追加できます。詳細は [デプロイ手順](docs/deployment.md) と [プロバイダー設定](docs/providers.md) を参照してください。
+初期状態はシミュレーションモードです。API キーなしで固定のサンプル字幕、履歴、共有の操作を確認できます。実際に翻訳するには `.env.example` を `.env` にコピーし、`DEMO_MODE=false` と有効な `OPENAI_API_KEY`、`GEMINI_API_KEY`、または `LUNA_API_KEY` を設定して再起動してください。詳細は [デプロイ手順](docs/deployment.md) と [プロバイダー設定（英語）](docs/providers.en.md) を参照してください。
 
 API を直接試す場合は [Go API クイックスタート（英語）](examples/quickstart/README.en.md) を参照してください。中国本土向け v3 API のサンプルは `X-API-Key` を使います。セルフホスト版の Luna 接続は Bearer 認証です。
 
@@ -92,6 +94,13 @@ Trendshift の公式実績を先頭に掲載しています。 各ランキン�
 | 順位 | 記録日時（UTC） | バッジ | ランキング |
 |---:|---|---|---|
 | **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 公式実績 · TypeScript 日間ランキング" width="230" /></a> | Trendshift 日間 · TypeScript · 公式実績 |
+| **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1-ja.svg" alt="#1 Repository Of AI 翻訳 · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · ai-translator |
+| **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1-ja.svg" alt="#1 Repository Of 音声翻訳ツール · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · voice-translator |
+| **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ja.svg" alt="#1 Repository Of 同時通訳 · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · simultaneous-interpreting |
+| **#1** | 2026-12-09 18:30:48 | <a href="https://github.com/topics/openai-realtime?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-openai-realtime-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-openai-realtime-1-ja.svg" alt="#1 Repository Of OpenAI Realtime · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · openai-realtime |
+| **#1** | 2026-12-09 18:30:47 | <a href="https://github.com/topics/meeting-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-meeting-translator-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-meeting-translator-1-ja.svg" alt="#1 Repository Of 会議翻訳 · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · meeting-translator |
+| **#1** | 2026-12-09 18:30:45 | <a href="https://github.com/topics/live-translate?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-live-translate-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-live-translate-1-ja.svg" alt="#1 Repository Of ライブ翻訳 · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · live-translate |
+| **#1** | 2026-12-09 18:30:44 | <a href="https://github.com/topics/audio-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-audio-translation-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-audio-translation-1-ja.svg" alt="#1 Repository Of オーディオ翻訳 · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · audio-translation |
 | **#1** | 2026-12-09 09:26:11 | <a href="https://github.com/topics/speech-to-speech?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-ja.svg" alt="#1 Repository Of 音声から音声へ · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · speech-to-speech |
 | **#1** | 2026-12-06 14:35:57 | <a href="https://github.com/topics/translation-api?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-translation-api-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-translation-api-1-ja.svg" alt="#1 Repository Of 翻訳 API · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · translation-api |
 | **#1** | 2026-12-06 14:35:56 | <a href="https://github.com/topics/voice-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translation-1-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translation-1-ja.svg" alt="#1 Repository Of 音声翻訳 · GitHub トピックランキング · スター数順" width="255" height="60" /></picture></a> | GitHub トピック · voice-translation |
@@ -107,6 +116,7 @@ Trendshift の公式実績を先頭に掲載しています。 各ランキン�
 | **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift 週間 · TypeScript |
 | **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 週間 · 全言語 |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5-ja.svg" alt="#5 Repository Of 音声翻訳 · GitHub トピックランキング · スター数順" width="255" height="44" /></picture></a> | GitHub トピック · speech-translation |
+| **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ja-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ja.svg" alt="#13 Repository Of 音声クローン · GitHub トピックランキング · スター数順" width="255" height="44" /></picture></a> | GitHub トピック · voice-cloning |
 
 データは [docs/rankings.json](docs/rankings.json) を参照してください。[ランキングの更新方法（中国語）](docs/rankings.md)
 <!-- rankings:records:end -->

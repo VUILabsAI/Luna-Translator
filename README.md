@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Official Trendshift achievement · TypeScript daily" width="260" /></a>
   <br />
-  <sub><a href="#rankings">#1 across 9 GitHub topics for speech translation · View all rankings →</a></sub>
+  <sub><a href="#rankings">#1 across 16 GitHub topics for speech translation · View all rankings →</a></sub>
 </p>
 <!-- rankings:hero:end -->
 
@@ -45,8 +45,10 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 ```sh
 cp .env.example .env
-# Set DEMO_MODE=false and add OPENAI_API_KEY=sk-... (or LUNA_API_KEY) in .env
-./start.sh
+# Set DEMO_MODE=false and add OPENAI_API_KEY, GEMINI_API_KEY, or LUNA_API_KEY in .env
+# Fastest start (pre-built multi-arch GHCR images, linux/amd64 + linux/arm64):
+docker compose -f compose.yaml -f compose.images.yaml up -d
+# Or build locally from source: ./start.sh
 ```
 
 Supports **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, **Luna Public API**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
@@ -100,18 +102,25 @@ All community clients run in simulation mode without a model API key. Live recog
 
 [Full prioritized roadmap with demand sources](docs/roadmap.md) ([简体中文](docs/roadmap.zh-CN.md)) · [Current solution guides](solutions/README.en.md) · [Open `help wanted` issues](https://github.com/VUILabsAI/Luna-Translator/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
 
-## Simulated Web UI walkthrough (no API key required)
+<details>
+<summary><strong>Simulated Web UI walkthrough (no API key required)</strong></summary>
 
 [![Saved community Web session with simulated Chinese and English captions and audio replay controls](docs/assets/community-web-demo.jpg)](docs/assets/community-web-demo.mp4)
 
 [Watch the simulated Web UI walkthrough (MP4)](docs/assets/community-web-demo.mp4): starts a local session from a WAV file in `DEMO_MODE=true` to verify captions, history, and replay without configuring an upstream API key. For real translation output, see [Live demo](#live-demo) above.
 
+</details>
+
 ## News
 
-- **2026-12-10 · main** · Added **Google Gemini Live API (BYOK)** realtime speech-to-speech provider (`backend/providers/gemini/`), contributed by `@JuanMCanchala` ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64), closing [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41)).
+- **2026-12-10 · [v0.3.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.1)** · Added **Google Gemini Live API (BYOK)** realtime speech-to-speech provider (`backend/providers/gemini/`), contributed by `@JuanMCanchala` ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64), closing [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41)), synced `Gemini Live` labels across all 4 clients ([#65](https://github.com/VUILabsAI/Luna-Translator/pull/65)), and published multi-arch `:0.3.1` GHCR images.
 - **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · Open-sourced native **macOS** ([`macos/`](macos/README.en.md)) and **Android** ([`android/`](android/README.en.md)) community clients alongside Web and iOS, published public multi-arch GHCR images, and launched the [Full-Scenario Simultaneous Interpreting Roadmap](docs/roadmap.md).
 - **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · Published multi-arch GHCR container images (`compose.images.yaml`) and Web showcase keyboard shortcuts (`M` mute, `Space` pause/resume), contributed by `@JuanMCanchala` and `@krsumit193-crypto`.
 - **2026-12-09 · [v0.2.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.0)** · Added global **OpenAI Realtime API (BYOK)** support (`backend/providers/openai/`), 60-second Docker quick start, and streaming architecture docs.
+
+<details>
+<summary>Earlier releases (v0.1.0–v0.1.5)</summary>
+
 - **v0.1.5** · Chinese, English, and German Web interface, more Model Studio input languages, and Cantonese captions and speech with Luna. [Release notes](docs/release-v0.1.5.md#english)
 - **2026-12-04 · [v0.1.4](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.4)** · Community security maintenance release with updated WebSocket dependencies and Go toolchain. [Release notes](docs/release-v0.1.4.md)
 - **2026-12-03 · [v0.1.3](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.3)** · The release package now includes the [iOS community source](ios/README.en.md). Community Web saves and sorts history by recording start time, exports transcripts as TXT, and shows notices for speech recognition interruptions and upstream connection failures. [Release notes](docs/release-v0.1.3.md)
@@ -120,6 +129,8 @@ All community clients run in simulation mode without a model API key. Live recog
 - **2026-11-24 · [v0.1.2](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.2)** · Based on the history-loading improvements in iOS 1.0.11 (131) and Android build 87, the community Web app shows saved history while retrying pending browser checkpoints in the background. History details can retry missing audio tracks and keep playable tracks available. Late checkpoints no longer replace finalized records. The community Web app follows the iOS 1.0.11 (128) design.
 - **2026-11-23 · [v0.1.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.1)** · Four bilingual solution guides and a Go Quickstart. The classroom example includes real Chinese-to-English text and speech. The published package passed a clean Docker Compose startup, WAV input, and browser playback. [Validation record](docs/validation.md#v011)
 - **2026-10-30 · [v0.1.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.0)**: First Web + Go community release with Docker Compose startup, Luna / Model Studio adapters, persistent history and audio, revocable sharing, and public CI.
+
+</details>
 
 ## From live conversation to replay
 
@@ -163,6 +174,14 @@ Alternatively, download and extract a ZIP or tar.gz from [Releases](https://gith
 
 ### 2. Start with one command
 
+**Fastest option (pre-built multi-arch GHCR images — `linux/amd64` + `linux/arm64`, no local build):**
+
+```sh
+docker compose -f compose.yaml -f compose.images.yaml up -d
+```
+
+**Or build locally from source** (prints the generated workspace password automatically):
+
 macOS / Linux:
 
 ```sh
@@ -175,9 +194,9 @@ Windows PowerShell:
 ./start.ps1
 ```
 
-The script builds the Web and backend images, waits for health checks, and prints the workspace password. Open <http://localhost:8088> and sign in.
+Open <http://localhost:8088> and sign in (with `compose.images.yaml`, retrieve the generated workspace password via `docker compose exec backend cat /data/admin-password`).
 
-The first build needs access to public container images and npm / Go dependency registries. Docker deployment does not require Node.js or Go on the host. For ports, remote HTTPS, backups and upgrades, see the [deployment guide](docs/deployment.md).
+Docker deployment does not require Node.js or Go on the host. For ports, remote HTTPS, backups and upgrades, see the [deployment guide](docs/deployment.md).
 
 > **Default simulation** produces fixed sample captions and a tone. It does not recognize or translate your speech. Simulated audio goes to your local backend; real mode sends audio to the configured providers.
 
@@ -208,10 +227,15 @@ OPENAI_API_KEY=your-openai-api-key
 # OPENAI_REALTIME_MODEL=gpt-realtime
 # OPENAI_REALTIME_VOICE=alloy
 
-# Option 2: Luna public API (translated text and speech).
+# Option 2 (Global BYOK): Google Gemini Live API — only GEMINI_API_KEY is required.
+# GEMINI_API_KEY=your-gemini-api-key
+# GEMINI_LIVE_MODEL=gemini-4-live-translate
+# GEMINI_LIVE_VOICE=
+
+# Option 3: Luna public API (translated text and speech).
 LUNA_API_KEY=
 
-# Option 3: Optional Model Studio source transcription. Set true to enable LiveTranslate too.
+# Option 4: Optional Model Studio source transcription. Set true to enable LiveTranslate too.
 ENABLE_BAILIAN_TRANSLATE=false
 DASHSCOPE_API_KEY=
 DASHSCOPE_WORKSPACE_ID=
@@ -264,13 +288,11 @@ python3 scripts/check-public-content.py
 | [`examples/quickstart/`](examples/quickstart/README.en.md) | Runnable Go example for the mainland China interpretation v3 API. |
 | `docs/` | Architecture, deployment, provider setup, validation and roadmap. |
 
-## Release scope and roadmap
+## Deployment scope & validation
 
 The community edition is a **single-workspace deployment**. Everyone with its password shares history and model quota. Use separate deployments for separate users. Remote microphone access requires valid HTTPS.
 
-Validation covers synthetic-speech Chinese–English translation in both directions, browser history and sharing, container startup and public CI. Physical microphone capture, headphones / echo behavior, Safari / Edge, Windows hardware and long-session load have not completed acceptance testing. See the [validation record](docs/validation.md).
-
-Next priorities focus on the fully local offline pipeline (`#46`), streaming stability & VAD (`#55`), virtual-microphone call interpreting (`#49`), crash-free OBS overlays (`#45`), Windows/Linux desktop clients (`#56`), and 1-to-N room broadcast (`#57`). See the [full-scenario roadmap](docs/roadmap.md) for priorities, demand sources, and open `help wanted` issues.
+Validation covers synthetic-speech Chinese–English translation in both directions, browser history and sharing, container startup and public CI. Physical microphone capture, headphones / echo behavior, Safari / Edge, Windows hardware and long-session load have not completed acceptance testing. See the [validation record](docs/validation.md) and the [full-scenario roadmap](docs/roadmap.md).
 
 ## Official Web app and product pages
 
@@ -336,6 +358,13 @@ The official Trendshift achievement appears first. Each leaderboard shows its be
 | Rank | Achieved (UTC) | Badge | Notes |
 |---:|---|---|---|
 | **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Official Trendshift achievement · TypeScript daily" width="230" /></a> | Trendshift daily · TypeScript · Official achievement |
+| **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1.svg" alt="#1 Repository Of AI Translator · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · ai-translator |
+| **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1.svg" alt="#1 Repository Of Voice Translator · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · voice-translator |
+| **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1.svg" alt="#1 Repository Of Simultaneous Interpreting · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · simultaneous-interpreting |
+| **#1** | 2026-12-09 18:30:48 | <a href="https://github.com/topics/openai-realtime?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-openai-realtime-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-openai-realtime-1.svg" alt="#1 Repository Of OpenAI Realtime · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · openai-realtime |
+| **#1** | 2026-12-09 18:30:47 | <a href="https://github.com/topics/meeting-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-meeting-translator-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-meeting-translator-1.svg" alt="#1 Repository Of Meeting Translator · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · meeting-translator |
+| **#1** | 2026-12-09 18:30:45 | <a href="https://github.com/topics/live-translate?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-live-translate-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-live-translate-1.svg" alt="#1 Repository Of Live Translate · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · live-translate |
+| **#1** | 2026-12-09 18:30:44 | <a href="https://github.com/topics/audio-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-audio-translation-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-audio-translation-1.svg" alt="#1 Repository Of Audio Translation · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · audio-translation |
 | **#1** | 2026-12-09 09:26:11 | <a href="https://github.com/topics/speech-to-speech?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-1.svg" alt="#1 Repository Of Speech-to-Speech · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · speech-to-speech |
 | **#1** | 2026-12-06 14:35:57 | <a href="https://github.com/topics/translation-api?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-translation-api-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-translation-api-1.svg" alt="#1 Repository Of Translation API · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · translation-api |
 | **#1** | 2026-12-06 14:35:56 | <a href="https://github.com/topics/voice-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translation-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translation-1.svg" alt="#1 Repository Of Voice Translation · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · voice-translation |
@@ -351,17 +380,24 @@ The official Trendshift achievement appears first. Each leaderboard shows its be
 | **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift weekly · TypeScript |
 | **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift weekly · all languages |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5.svg" alt="#5 Repository Of Speech Translation · GitHub Topics · Ranked by stars" width="255" height="44" /></picture></a> | GitHub topic · speech-translation |
+| **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13.svg" alt="#13 Repository Of Voice Cloning · GitHub Topics · Ranked by stars" width="255" height="44" /></picture></a> | GitHub topic · voice-cloning |
 
 Source data in [docs/rankings.json](docs/rankings.json). [Ranking maintenance](docs/rankings.md) (Chinese)
 <!-- rankings:records:end -->
 
 ## Community and contributions
 
-Use [Issues](https://github.com/VUILabsAI/Luna-Translator/issues) to report problems, discuss use cases and suggest features. Pull requests are welcome, especially for browser compatibility, accessibility, provider adapters, documentation and alignment strategies.
+Use [Issues](https://github.com/VUILabsAI/Luna-Translator/issues) to report problems, discuss use cases and suggest features. Pull requests are welcome — browse our open [`help wanted`](https://github.com/VUILabsAI/Luna-Translator/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) roadmap issues to jump in.
 
 - [Contributing](CONTRIBUTING.md): Development checks and submission guidelines.
 - [Security](SECURITY.md): Private reporting for credentials, recordings and vulnerabilities.
 - [Third-party notices](THIRD_PARTY_NOTICES.md): Dependency, font and asset licenses.
+
+### Contributors
+
+<a href="https://github.com/VUILabsAI/Luna-Translator/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=VUILabsAI/Luna-Translator" alt="Luna Translator contributors" />
+</a>
 
 ## License
 

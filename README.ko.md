@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 공식 기록 · TypeScript 일간 순위" width="260" /></a>
   <br />
-  <sub><a href="#순위-기록">9개 GitHub 토픽 순위 1위 · 전체 순위 기록 보기 →</a></sub>
+  <sub><a href="#순위-기록">16개 GitHub 토픽 순위 1위 · 전체 순위 기록 보기 →</a></sub>
 </p>
 <!-- rankings:hero:end -->
 
@@ -38,12 +38,14 @@
 ```sh
 git clone https://github.com/VUILabsAI/Luna-Translator.git
 cd Luna-Translator
-sh ./start.sh
+# 사전 빌드된 다중 아키텍처 GHCR 이미지로 빠르게 시작:
+docker compose -f compose.yaml -f compose.images.yaml up -d
+# 또는 소스에서 직접 빌드: sh ./start.sh
 ```
 
 Windows PowerShell에서는 저장소 루트에서 `./start.ps1`을 실행하세요. 시작이 끝나면 <http://localhost:8088>을 열고 시작 시 출력된 워크스페이스 비밀번호로 로그인합니다.
 
-기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 유효한 `LUNA_API_KEY`를 설정한 뒤 다시 시작하세요. 원문 자막에는 Model Studio 음성 인식 서비스를 추가할 수 있습니다. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정](docs/providers.md)을 참고하세요.
+기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 유효한 `OPENAI_API_KEY`, `GEMINI_API_KEY` 또는 `LUNA_API_KEY`를 설정한 뒤 다시 시작하세요. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정(영어)](docs/providers.en.md)을 참고하세요.
 
 API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/README.en.md)을 참고하세요. 이 예제는 중국 본토 v3 API에 `X-API-Key`로 연결합니다. 자체 호스팅 에디션의 Luna 연결에는 Bearer 인증을 사용합니다.
 
@@ -92,6 +94,13 @@ Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확�
 | 순위 | 기록 시각(UTC) | 배지 | 순위표 |
 |---:|---|---|---|
 | **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 공식 기록 · TypeScript 일간 순위" width="230" /></a> | Trendshift 일간 · TypeScript · 공식 기록 |
+| **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1-ko.svg" alt="#1 Repository Of AI 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · ai-translator |
+| **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1-ko.svg" alt="#1 Repository Of 음성 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · voice-translator |
+| **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ko.svg" alt="#1 Repository Of 동시 통역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · simultaneous-interpreting |
+| **#1** | 2026-12-09 18:30:48 | <a href="https://github.com/topics/openai-realtime?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-openai-realtime-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-openai-realtime-1-ko.svg" alt="#1 Repository Of OpenAI Realtime · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · openai-realtime |
+| **#1** | 2026-12-09 18:30:47 | <a href="https://github.com/topics/meeting-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-meeting-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-meeting-translator-1-ko.svg" alt="#1 Repository Of 회의 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · meeting-translator |
+| **#1** | 2026-12-09 18:30:45 | <a href="https://github.com/topics/live-translate?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-live-translate-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-live-translate-1-ko.svg" alt="#1 Repository Of 실시간 통역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · live-translate |
+| **#1** | 2026-12-09 18:30:44 | <a href="https://github.com/topics/audio-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-audio-translation-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-audio-translation-1-ko.svg" alt="#1 Repository Of 오디오 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · audio-translation |
 | **#1** | 2026-12-09 09:26:11 | <a href="https://github.com/topics/speech-to-speech?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-ko.svg" alt="#1 Repository Of 음성 간 변환 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · speech-to-speech |
 | **#1** | 2026-12-06 14:35:57 | <a href="https://github.com/topics/translation-api?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-translation-api-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-translation-api-1-ko.svg" alt="#1 Repository Of 번역 API · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · translation-api |
 | **#1** | 2026-12-06 14:35:56 | <a href="https://github.com/topics/voice-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translation-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translation-1-ko.svg" alt="#1 Repository Of 음성 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · voice-translation |
@@ -107,6 +116,7 @@ Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확�
 | **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift 주간 · TypeScript |
 | **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 주간 · 전체 언어 |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5-ko.svg" alt="#5 Repository Of 음성 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · speech-translation |
+| **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ko.svg" alt="#13 Repository Of 음성 복제 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · voice-cloning |
 
 데이터는 [docs/rankings.json](docs/rankings.json)을 참고하세요. [순위 갱신 방법(중국어)](docs/rankings.md)
 <!-- rankings:records:end -->
