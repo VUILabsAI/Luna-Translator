@@ -130,6 +130,95 @@ export function consumerHistoryTranscript(record: Pick<ConsumerHistoryRecord, 's
   return { source, translations }
 }
 
+export type SubtitleFormat = 'srt' | 'vtt'
+/** source = original speech only; translation = one target language only; bilingual = source line stacked above the translation line. */
+export type SubtitleContent = 'source' | 'translation' | 'bilingual'
+
+export type ConsumerSubtitleCue = { startMs: number; endMs: number; text: string }
+
+/** The last cue has no next sentence to end it, so it is never shorter than this (even if the saved duration ends right after it). */
+export const SUBTITLE_MIN_CUE_MS = 1_000
+/** Units only carry a start time. When the next sentence starts much later (a pause), the cue is cut off here instead of hanging on screen. */
+export const SUBTITLE_MAX_CUE_MS = 10_000
+
+const pad = (value: number, width: number) => String(value).padStart(width, '0')
+
+/** SRT: `HH:MM:SS,mmm`; WebVTT: `HH:MM:SS.mmm`. Negative / non-finite input becomes 0; milliseconds are rounded. */
+export function formatSubtitleTimestamp(ms: number, format: SubtitleFormat): string {
+  const total = Number.isFinite(ms) && ms > 0 ? Math.round(ms) : 0
+  const hours = Math.floor(total / 3_600_000)
+  const minutes = Math.floor(total / 60_000) % 60
+  const seconds = Math.floor(total / 1_000) % 60
+  return `${pad(hours, 2)}:${pad(minutes, 2)}:${pad(seconds, 2)}${format === 'srt' ? ',' : '.'}${pad(total % 1_000, 3)}`
+}
+
+/** A blank line ends a cue in both formats, so a cue's text is collapsed to non-empty, trimmed lines. */
+function cueLines(text: string | undefined): string[] {
+  return (text ?? '').split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean)
+}
+
+function escapeVttText(text: string) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/**
+ * Build timed cues from the saved units. `language` picks which translation (and which layout, for records that
+ * were saved with one layout per target language) is used; it defaults to the record's primary target language.
+ * Units without a usable start time (older records) or without any text for the chosen content are left out.
+ */
+export function consumerHistorySubtitleCues(
+  record: Pick<ConsumerHistoryRecord, 'targetLanguage' | 'durationMs' | 'units'>,
+  options: { content: SubtitleContent; language?: string },
+): ConsumerSubtitleCue[] {
+  const language = options.language || record.targetLanguage
+  const wantSource = options.content !== 'translation'
+  const wantTranslation = options.content !== 'source'
+  const cues: Array<{ startMs: number; lines: string[] }> = []
+  for (const unit of record.units || []) {
+    if (unit.layoutLanguage && unit.layoutLanguage !== language) continue
+    if (typeof unit.startMs !== 'number' || !Number.isFinite(unit.startMs) || unit.startMs < 0) continue
+    const translated = unit.translations?.[language]
+    const translation = translated?.trim()
+      ? translated
+      : language === record.targetLanguage && !Object.values(unit.translations || {}).some(value => value?.trim()) ? unit.text : undefined
+    const lines = [
+      ...(wantSource ? cueLines(unit.source) : []),
+      ...(wantTranslation ? cueLines(translation) : []),
+    ]
+    if (lines.length > 0) cues.push({ startMs: Math.round(unit.startMs), lines })
+  }
+  // Array.prototype.sort is stable, so units that share a start time keep their saved order.
+  cues.sort((a, b) => a.startMs - b.startMs)
+  const durationMs = Number.isFinite(record.durationMs) ? record.durationMs : 0
+  return cues.map((cue, index) => {
+    const next = cues.slice(index + 1).find(candidate => candidate.startMs > cue.startMs)
+    const cap = cue.startMs + SUBTITLE_MAX_CUE_MS
+    // A cue ends where the next sentence starts, so cues never overlap; only the last one falls back to the session duration.
+    const endMs = next
+      ? Math.min(next.startMs, cap)
+      : Math.max(cue.startMs + SUBTITLE_MIN_CUE_MS, Math.min(durationMs > cue.startMs ? durationMs : Infinity, cap))
+    return { startMs: cue.startMs, endMs, text: cue.lines.join('\n') }
+  })
+}
+
+/** Serialize cues as a complete .srt / .vtt file body. Returns '' when there is nothing to show. */
+export function serializeSubtitleCues(cues: ConsumerSubtitleCue[], format: SubtitleFormat): string {
+  if (cues.length === 0) return ''
+  const body = cues.map((cue, index) => {
+    const range = `${formatSubtitleTimestamp(cue.startMs, format)} --> ${formatSubtitleTimestamp(cue.endMs, format)}`
+    if (format === 'srt') return `${index + 1}\n${range}\n${cue.text}`
+    return `${range}\n${escapeVttText(cue.text)}`
+  }).join('\n\n')
+  return format === 'srt' ? `${body}\n` : `WEBVTT\n\n${body}\n`
+}
+
+export function consumerHistorySubtitles(
+  record: Pick<ConsumerHistoryRecord, 'targetLanguage' | 'durationMs' | 'units'>,
+  options: { format: SubtitleFormat; content: SubtitleContent; language?: string },
+): string {
+  return serializeSubtitleCues(consumerHistorySubtitleCues(record, options), options.format)
+}
+
 const CONSUMER_HISTORY_CHECKPOINT_KEY = 'simultrans.consumerHistoryCheckpoints.v2'
 let checkpointRetry: Promise<boolean> | null = null
 

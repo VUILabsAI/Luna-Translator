@@ -20,6 +20,8 @@ import {
   ACTIVE_MEETING_TAB_GRACE_MS,
   activeConsumerHistoryShare,
   consumerHistoryCheckpointOwner,
+  consumerHistorySubtitleCues,
+  consumerHistorySubtitles,
   consumerHistoryTranscript,
   copySnapshotLink,
   deleteConsumerHistory,
@@ -32,6 +34,8 @@ import {
   type ActiveMeetingLookup,
   type ConsumerHistoryRecord,
   type ConsumerHistorySummary,
+  type SubtitleContent,
+  type SubtitleFormat,
 } from '../lib/consumerHistory'
 import {
   sessionSettingsAudioLabel,
@@ -145,25 +149,45 @@ function ConsumerHistoryFrame({ children, detailId }: { children: ReactNode; det
   )
 }
 
+function saveTextFile(text: string, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const SUBTITLE_CONTENT_OPTIONS: Array<[SubtitleContent, string]> = [['translation', '译文'], ['source', '原文'], ['bilingual', '双语（原文在上）']]
+const SUBTITLE_MIME: Record<SubtitleFormat, string> = { srt: 'application/x-subrip;charset=utf-8', vtt: 'text/vtt;charset=utf-8' }
+
 function ConsumerHistoryTranscriptDownload({ record }: { record: ConsumerHistoryRecord }) {
   const transcript = useMemo(() => consumerHistoryTranscript(record), [record])
   const [selectedLanguage, setSelectedLanguage] = useState(record.targetLanguage)
+  const [subtitleContent, setSubtitleContent] = useState<SubtitleContent>('translation')
   const language = transcript.translations.has(selectedLanguage) ? selectedLanguage : transcript.translations.keys().next().value
   const translation = language ? transcript.translations.get(language) : undefined
+  // Older records have no per-sentence start times, so there is nothing to time a subtitle against.
+  const subtitleCueCount = useMemo(
+    () => consumerHistorySubtitleCues(record, { content: subtitleContent, language }).length,
+    [record, subtitleContent, language],
+  )
 
   function download() {
     const text = [
       transcript.source && `原文\n${transcript.source}`,
       translation && language && `译文（${historyLanguageName(language, true)}）\n${translation}`,
     ].filter(Boolean).join('\n\n')
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `luna-transcript-${record.id}.txt`
-    document.body.append(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    saveTextFile(text, `luna-transcript-${record.id}.txt`, 'text/plain;charset=utf-8')
+  }
+
+  function downloadSubtitles(format: SubtitleFormat) {
+    const text = consumerHistorySubtitles(record, { format, content: subtitleContent, language })
+    if (!text) return
+    const suffix = subtitleContent === 'source' || !language ? subtitleContent : `${subtitleContent}-${language}`
+    saveTextFile(text, `luna-subtitles-${record.id}-${suffix}.${format}`, SUBTITLE_MIME[format])
   }
 
   if (!transcript.source && !translation) return null
@@ -178,6 +202,14 @@ function ConsumerHistoryTranscriptDownload({ record }: { record: ConsumerHistory
         </label>
       )}
       <button type="button" className="consumer-history-retry" onClick={download}>下载会话文本</button>
+      <label>
+        字幕内容
+        <select value={subtitleContent} onChange={event => setSubtitleContent(event.target.value as SubtitleContent)}>
+          {SUBTITLE_CONTENT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <button type="button" className="consumer-history-retry" disabled={subtitleCueCount === 0} onClick={() => downloadSubtitles('srt')}>下载 .srt 字幕</button>
+      <button type="button" className="consumer-history-retry" disabled={subtitleCueCount === 0} onClick={() => downloadSubtitles('vtt')}>下载 .vtt 字幕</button>
     </div>
   )
 }

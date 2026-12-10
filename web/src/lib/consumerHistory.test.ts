@@ -6,8 +6,12 @@ import {
   clearConsumerHistoryCheckpoint,
   consumerHistoryAudioRange,
   consumerHistoryCheckpointOwner,
+  consumerHistorySubtitleCues,
+  consumerHistorySubtitles,
   consumerHistoryTranscript,
   createConsumerShareLink,
+  formatSubtitleTimestamp,
+  serializeSubtitleCues,
   activeConsumerHistoryShare,
   revokeConsumerShareLink,
   deleteConsumerHistory,
@@ -17,6 +21,8 @@ import {
   lookupConsumerHistoryId,
   retryConsumerHistoryCheckpoints,
   saveConsumerHistory,
+  SUBTITLE_MAX_CUE_MS,
+  SUBTITLE_MIN_CUE_MS,
   type ConsumerFetcher,
 } from './consumerHistory'
 
@@ -319,5 +325,149 @@ describe('consumer history snapshots', () => {
 
     await expect(loadConsumerHistoryAudio('history-1', 'cs-1', 'output-en', fetcher)).resolves.toBe(blob)
     expect(fetcher.mock.calls[0][0]).toBe('/api/consumer/history/history-1/audio/output-en?sessionId=cs-1')
+  })
+})
+
+describe('subtitle export (.srt / .vtt)', () => {
+  const record = {
+    targetLanguage: 'en',
+    durationMs: 9_000,
+    units: [
+      { id: 'u1', text: 'Hello everyone.', source: '大家好。', translations: { en: 'Hello everyone.' }, startMs: 0 },
+      { id: 'u2', text: 'Today we talk about AI.', source: '今天我们谈谈人工智能。', translations: { en: 'Today we talk about AI.' }, startMs: 4_000 },
+      { id: 'u3', text: 'Thank you.', source: '谢谢。', translations: { en: 'Thank you.' }, startMs: 7_500 },
+    ],
+  }
+
+  it('formats SRT with a comma and WebVTT with a dot, padding every field', () => {
+    expect(formatSubtitleTimestamp(0, 'srt')).toBe('00:00:00,000')
+    expect(formatSubtitleTimestamp(0, 'vtt')).toBe('00:00:00.000')
+    expect(formatSubtitleTimestamp(3_661_001, 'srt')).toBe('01:01:01,001')
+    expect(formatSubtitleTimestamp(3_661_001, 'vtt')).toBe('01:01:01.001')
+    expect(formatSubtitleTimestamp(59_999.6, 'srt')).toBe('00:01:00,000')
+    expect(formatSubtitleTimestamp(360_000_000, 'vtt')).toBe('100:00:00.000')
+  })
+
+  it('clamps negative and non-finite timestamps to zero', () => {
+    expect(formatSubtitleTimestamp(-5, 'srt')).toBe('00:00:00,000')
+    expect(formatSubtitleTimestamp(Number.NaN, 'vtt')).toBe('00:00:00.000')
+    expect(formatSubtitleTimestamp(Number.POSITIVE_INFINITY, 'srt')).toBe('00:00:00,000')
+  })
+
+  it('writes a numbered, blank-line separated SRT of the translation', () => {
+    expect(consumerHistorySubtitles(record, { format: 'srt', content: 'translation' })).toBe([
+      '1',
+      '00:00:00,000 --> 00:00:04,000',
+      'Hello everyone.',
+      '',
+      '2',
+      '00:00:04,000 --> 00:00:07,500',
+      'Today we talk about AI.',
+      '',
+      '3',
+      '00:00:07,500 --> 00:00:09,000',
+      'Thank you.',
+      '',
+    ].join('\n'))
+  })
+
+  it('writes WebVTT with the WEBVTT header and no cue numbers', () => {
+    const vtt = consumerHistorySubtitles(record, { format: 'vtt', content: 'source' })
+    expect(vtt.startsWith('WEBVTT\n\n00:00:00.000 --> 00:00:04.000\n大家好。\n\n')).toBe(true)
+    expect(vtt).not.toMatch(/^\d+$/m)
+    expect(vtt.endsWith('谢谢。\n')).toBe(true)
+  })
+
+  it('stacks the source above the translation for bilingual cues', () => {
+    expect(consumerHistorySubtitleCues(record, { content: 'bilingual' })[0]).toEqual({
+      startMs: 0,
+      endMs: 4_000,
+      text: '大家好。\nHello everyone.',
+    })
+  })
+
+  it('picks the requested translation language and its layout only', () => {
+    const multi = {
+      targetLanguage: 'ja',
+      durationMs: 3_000,
+      units: [
+        { id: 'en-1', text: 'First.', source: '第一句。', translations: { en: 'First.' }, layoutLanguage: 'en', startMs: 0 },
+        { id: 'ja-1', text: '第一文。', source: '第一句。', translations: { ja: '第一文。' }, layoutLanguage: 'ja', startMs: 0 },
+        { id: 'en-2', text: 'Second.', source: '第二句。', translations: { en: 'Second.' }, layoutLanguage: 'en', startMs: 1_500 },
+      ],
+    }
+    expect(consumerHistorySubtitleCues(multi, { content: 'translation', language: 'en' }).map(cue => cue.text)).toEqual(['First.', 'Second.'])
+    expect(consumerHistorySubtitleCues(multi, { content: 'translation' }).map(cue => cue.text)).toEqual(['第一文。'])
+    expect(consumerHistorySubtitleCues(multi, { content: 'bilingual', language: 'en' })[1].text).toBe('第二句。\nSecond.')
+  })
+
+  it('falls back to the unit text for older records without a translations map', () => {
+    const older = { targetLanguage: 'en', durationMs: 2_000, units: [{ id: 'o1', text: 'Older text.', source: '以前の文。', startMs: 0 }] }
+    expect(consumerHistorySubtitleCues(older, { content: 'translation' })[0].text).toBe('Older text.')
+    expect(consumerHistorySubtitleCues(older, { content: 'translation', language: 'ja' })).toEqual([])
+  })
+
+  it('returns an empty file for empty, untimed or text-less units', () => {
+    expect(consumerHistorySubtitles({ targetLanguage: 'en', durationMs: 0, units: [] }, { format: 'srt', content: 'bilingual' })).toBe('')
+    expect(consumerHistorySubtitles({ targetLanguage: 'en', durationMs: 0, units: [] }, { format: 'vtt', content: 'bilingual' })).toBe('')
+    expect(serializeSubtitleCues([], 'vtt')).toBe('')
+    // No startMs (older records) or a negative / NaN one: not timeable, so skipped.
+    expect(consumerHistorySubtitleCues({
+      targetLanguage: 'en',
+      durationMs: 5_000,
+      units: [
+        { id: 'a', text: 'No timing.', source: 'x' },
+        { id: 'b', text: 'Negative.', source: 'y', startMs: -1 },
+        { id: 'c', text: 'Not a number.', source: 'z', startMs: Number.NaN },
+      ],
+    }, { content: 'translation' })).toEqual([])
+    // Whitespace-only text does not make a cue; a source-only cue survives in bilingual mode.
+    const sparse = {
+      targetLanguage: 'en',
+      durationMs: 4_000,
+      units: [
+        { id: 'blank', text: '  ', source: ' \n ', translations: { en: '  ' }, startMs: 0 },
+        { id: 'src', text: '', source: 'Only source.', translations: {}, startMs: 1_000 },
+      ],
+    }
+    expect(consumerHistorySubtitleCues(sparse, { content: 'bilingual' })).toEqual([{ startMs: 1_000, endMs: 4_000, text: 'Only source.' }])
+    expect(consumerHistorySubtitleCues(sparse, { content: 'translation' })).toEqual([])
+  })
+
+  it('keeps cue times ordered, never overlapping, and caps long pauses', () => {
+    const cues = consumerHistorySubtitleCues({
+      targetLanguage: 'en',
+      durationMs: 60_000,
+      units: [
+        { id: 'late', text: 'Third.', translations: { en: 'Third.' }, startMs: 40_000 },
+        { id: 'first', text: 'First.', translations: { en: 'First.' }, startMs: 0 },
+        { id: 'quick', text: 'Second.', translations: { en: 'Second.' }, startMs: 200 },
+      ],
+    }, { content: 'translation' })
+    expect(cues.map(cue => cue.text)).toEqual(['First.', 'Second.', 'Third.'])
+    // A cue ends where the next sentence starts, even when that is shorter than SUBTITLE_MIN_CUE_MS.
+    expect(cues[0]).toEqual({ startMs: 0, endMs: 200, text: 'First.' })
+    // A pause longer than SUBTITLE_MAX_CUE_MS is cut off instead of keeping the cue on screen.
+    expect(cues[1].endMs).toBe(200 + SUBTITLE_MAX_CUE_MS)
+    expect(cues[2].endMs).toBe(40_000 + SUBTITLE_MAX_CUE_MS)
+    expect(cues.every((cue, index) => index === 0 || cue.startMs >= cues[index - 1].endMs)).toBe(true)
+    // The last cue is never shorter than SUBTITLE_MIN_CUE_MS, even when the saved duration ends right after it.
+    expect(consumerHistorySubtitleCues({ targetLanguage: 'en', durationMs: 5_200, units: [{ id: 'y', text: 'Tail.', startMs: 5_000 }] }, { content: 'translation' })[0].endMs)
+      .toBe(5_000 + SUBTITLE_MIN_CUE_MS)
+    // The last cue with no known duration still gets a visible length.
+    expect(consumerHistorySubtitleCues({ targetLanguage: 'en', durationMs: 0, units: [{ id: 'x', text: 'Tail.', startMs: 5_000 }] }, { content: 'translation' })[0])
+      .toEqual({ startMs: 5_000, endMs: 5_000 + SUBTITLE_MAX_CUE_MS, text: 'Tail.' })
+  })
+
+  it('keeps blank lines out of cue text and escapes markup only in WebVTT', () => {
+    const risky = {
+      targetLanguage: 'en',
+      durationMs: 3_000,
+      units: [{ id: 'r', text: 'x', source: 'A & B', translations: { en: 'one\r\n\r\n  two <b> --> three' }, startMs: 0 }],
+    }
+    const srt = consumerHistorySubtitles(risky, { format: 'srt', content: 'bilingual' })
+    expect(srt).toBe('1\n00:00:00,000 --> 00:00:03,000\nA & B\none\ntwo <b> --> three\n')
+    const vtt = consumerHistorySubtitles(risky, { format: 'vtt', content: 'bilingual' })
+    expect(vtt).toBe('WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nA &amp; B\none\ntwo &lt;b&gt; --&gt; three\n')
   })
 })
