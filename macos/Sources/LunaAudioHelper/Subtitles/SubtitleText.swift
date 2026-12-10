@@ -1,5 +1,5 @@
-// Outlined subtitle text (CoreText, two passes: black round-join stroke with a
-// soft shadow, then the white fill) and the shared measurer. The measurer is
+// Outlined subtitle text (CoreText, two passes: a contrast stroke with a
+// soft shadow, then the fill) and the shared measurer. The measurer is
 // the single source of truth for text sizes: the view draws with it and the
 // controller uses it to compute the hover / hit rects synchronously.
 // 第8条: a caption longer than maxLines shows its newest whole wrapped lines (no "…"): appending text only
@@ -9,6 +9,28 @@ import AppKit
 import CoreText
 import LunaAudioCore
 import SwiftUI
+
+struct CaptionTextAppearance {
+    static let defaultOutline = NSColor.black.withAlphaComponent(0.88)
+
+    let fill: NSColor
+    let outline: NSColor
+
+    init?(_ color: SubtitleTextColor) {
+        guard case let .rgb(red, green, blue) = color else { return nil }
+        let r = CGFloat(red) / 255
+        let g = CGFloat(green) / 255
+        let b = CGFloat(blue) / 255
+        fill = NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+        let luminance = 0.2126 * Self.linear(r) + 0.7152 * Self.linear(g) + 0.0722 * Self.linear(b)
+        // Around 0.18 the contrast ratios against black and white cross.
+        outline = luminance < 0.18 ? NSColor.white.withAlphaComponent(0.88) : Self.defaultOutline
+    }
+
+    private static func linear(_ component: CGFloat) -> CGFloat {
+        component <= 0.04045 ? component / 12.92 : pow((component + 0.055) / 1.055, 2.4)
+    }
+}
 
 /// Default line cap per caption line (the newest whole lines are kept); the style's
 /// maxLines (1…3, SubtitleMetrics.maxLines) replaces it.
@@ -248,15 +270,16 @@ enum SubtitleTextMeasurer {
                 if lines.secondary != nil { height += metrics.lineGap }
                 height += primaryHeight
             }
-            // 多语言字幕: the extras that fit (metrics.extraLines), one line each; a pending one keeps its line.
-            for extra in lines.extras.prefix(metrics.extraLines) {
+            // A pending translation keeps one line in a content-sized plate.
+            for (index, extra) in lines.extras.prefix(metrics.extraLines).enumerated() {
                 if height > 0 { height += metrics.lineGap }
                 if extra.isEmpty {
                     height += metrics.extraLineHeight
                     continue
                 }
                 let font = extraFont(metrics)
-                let fit = fitted(extra, font: font, lineHeight: metrics.extraLineHeight, width: textWidth, maxLines: 1)
+                let fit = fitted(extra, font: font, lineHeight: metrics.extraLineHeight, width: textWidth,
+                                 maxLines: metrics.maxLines(forExtraAt: index))
                 let size = textSize(fit, font: font, lineHeight: metrics.extraLineHeight, width: textWidth)
                 width = max(width, size.width)
                 height += size.height
@@ -291,6 +314,7 @@ final class OutlinedTextNSView: NSView {
     private(set) var text = ""
     private(set) var font = NSFont.systemFont(ofSize: 30)
     private(set) var fillColor = NSColor.white
+    private(set) var strokeColor = CaptionTextAppearance.defaultOutline
     private(set) var strokeWidth: CGFloat = 2.7
     private(set) var lineHeight: CGFloat = 39
     private(set) var maxWidth: CGFloat = 600
@@ -314,7 +338,8 @@ final class OutlinedTextNSView: NSView {
     override func accessibilityValue() -> Any? { text }
 
     func configure(text: String, font: NSFont, fillColor: NSColor, strokeWidth: CGFloat, lineHeight: CGFloat,
-                   maxWidth: CGFloat, maxLines: Int, alignment: SubtitleAlignment) {
+                   maxWidth: CGFloat, maxLines: Int, alignment: SubtitleAlignment,
+                   strokeColor: NSColor = CaptionTextAppearance.defaultOutline) {
         let sameLayout = font == self.font && abs(lineHeight - self.lineHeight) < 0.01 && abs(maxWidth - self.maxWidth) < 0.01
             && maxLines == self.maxLines
         let previousText = self.text
@@ -323,6 +348,7 @@ final class OutlinedTextNSView: NSView {
         self.text = text
         self.font = font
         self.fillColor = fillColor
+        self.strokeColor = strokeColor
         self.strokeWidth = strokeWidth
         self.lineHeight = lineHeight
         self.maxWidth = maxWidth
@@ -446,7 +472,7 @@ final class OutlinedTextNSView: NSView {
         context.setLineWidth(strokeWidth)
         context.setLineJoin(.round)
         context.setLineCap(.round)
-        context.setStrokeColor(NSColor.black.withAlphaComponent(0.88).cgColor)
+        context.setStrokeColor(strokeColor.cgColor)
         CTFrameDraw(frame, context)
         context.restoreGState()
 
@@ -497,6 +523,7 @@ struct OutlinedText: NSViewRepresentable {
     let maxWidth: CGFloat
     var maxLines = subtitleMaxLines
     var alignment = SubtitleAlignment.center
+    var textColor: SubtitleTextColor = .automatic
 
     func makeNSView(context: Context) -> OutlinedTextNSView {
         let view = OutlinedTextNSView()
@@ -508,8 +535,10 @@ struct OutlinedText: NSViewRepresentable {
     }
 
     func updateNSView(_ view: OutlinedTextNSView, context: Context) {
-        view.configure(text: text, font: font, fillColor: fillColor, strokeWidth: strokeWidth, lineHeight: lineHeight,
-                       maxWidth: maxWidth, maxLines: maxLines, alignment: alignment)
+        let appearance = CaptionTextAppearance(textColor)
+        view.configure(text: text, font: font, fillColor: appearance?.fill ?? fillColor, strokeWidth: strokeWidth,
+                       lineHeight: lineHeight, maxWidth: maxWidth, maxLines: maxLines, alignment: alignment,
+                       strokeColor: appearance?.outline ?? CaptionTextAppearance.defaultOutline)
         view.invalidateIntrinsicContentSize()
         view.needsDisplay = true
     }

@@ -235,6 +235,11 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		if e.Type == "translation_complete" || (e.Type == "state" && e.State == "finished") {
 			return true
 		}
+		if strings.HasPrefix(e.Type, "source_") {
+			e.Text = core.StripASRReplacementRunes(e.Text)
+			e.SegmentText = core.StripASRReplacementRunes(e.SegmentText)
+			e.EpochText = core.StripASRReplacementRunes(e.EpochText)
+		}
 		if e.Type == "audio_config" {
 			outputRates[e.TargetLanguage] = e.SampleRate
 		}

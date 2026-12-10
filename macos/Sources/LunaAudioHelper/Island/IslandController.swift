@@ -67,6 +67,7 @@ final class IslandViewModel: ObservableObject {
     @Published private(set) var isOpen = false
     @Published var fontScale: CGFloat = 1
     @Published var equalTranslationSize = false
+    @Published var textColor: SubtitleTextColor = .automatic
     @Published var clickThrough = false
     @Published private(set) var highlighted: Set<String> = []
     @Published var geometry: IslandGeometry

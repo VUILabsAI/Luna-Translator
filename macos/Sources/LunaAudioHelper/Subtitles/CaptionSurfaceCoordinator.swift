@@ -127,6 +127,9 @@ final class CaptionSurfaceCoordinator {
         if let equal = config.subtitles?.equalTranslationSize, island.model.equalTranslationSize != equal {
             island.model.equalTranslationSize = equal
         }
+        if let color = config.subtitles?.textColor, island.model.textColor != color {
+            island.model.textColor = color
+        }
         if let incoming = config.locale, incoming != locale {
             locale = incoming
             for copy in subtitleCopies { copy.setLocale(incoming) }
@@ -302,7 +305,8 @@ final class CaptionSurfaceCoordinator {
                 var content = projected
                 content.display = island.model.display
                 panel.update(content, locale: locale, screenFrame: screen.frame,
-                             equalTranslationSize: lastSubtitleConfig?.equalTranslationSize == true)
+                             equalTranslationSize: lastSubtitleConfig?.equalTranslationSize == true,
+                             textColor: lastSubtitleConfig?.textColor ?? .automatic)
                 wanted.insert(uuid)
                 fullscreen = true
             }
@@ -452,6 +456,9 @@ final class CaptionSurfaceCoordinator {
         if let value = incoming.fontScale { merged.fontScale = value }
         if let value = incoming.alignment { merged.alignment = value }
         if let value = incoming.maxLines { merged.maxLines = value }
+        if let value = incoming.secondTranslationMaxLines { merged.secondTranslationMaxLines = value }
+        if let value = incoming.thirdTranslationMaxLines { merged.thirdTranslationMaxLines = value }
+        if let value = incoming.textColor { merged.textColor = value }
         if let value = incoming.width { merged.width = value }
         if let value = incoming.backdropOpacity { merged.backdropOpacity = value }
         if let value = incoming.opacity { merged.opacity = value }

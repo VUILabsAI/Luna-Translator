@@ -186,6 +186,28 @@ public enum SubtitleWidth: String, Equatable, Sendable, CaseIterable {
     }
 }
 
+public enum SubtitleTextColor: Equatable, Sendable {
+    case automatic
+    case rgb(red: UInt8, green: UInt8, blue: UInt8)
+
+    init?(wire: Any?) {
+        guard let wire = wire as? String else { return nil }
+        if wire == "auto" {
+            self = .automatic
+            return
+        }
+        let hex = wire.utf8.dropFirst()
+        let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
+        let letters = UInt8(ascii: "A")...UInt8(ascii: "F")
+        guard wire.utf8.first == UInt8(ascii: "#"), hex.count == 6,
+              hex.allSatisfy({ digits.contains($0) || letters.contains($0) }),
+              let value = UInt32(wire.dropFirst(), radix: 16) else { return nil }
+        self = .rgb(red: UInt8(truncatingIfNeeded: value >> 16),
+                    green: UInt8(truncatingIfNeeded: value >> 8),
+                    blue: UInt8(truncatingIfNeeded: value))
+    }
+}
+
 /// `island.config.subtitles`: every field optional (absent / invalid keeps the
 /// current value). `preview` is a one-shot request (D16).
 public struct SubtitleConfig: Equatable, Sendable {
@@ -195,6 +217,8 @@ public struct SubtitleConfig: Equatable, Sendable {
     public static let defaultLineScale = 1.0
     public static let maxLinesRange: ClosedRange<Int> = 1 ... 3
     public static let defaultMaxLines = 2
+    public static let extraMaxLinesRange: ClosedRange<Int> = 1 ... 2
+    public static let defaultExtraMaxLines = 1
     public static let backdropOpacityRange: ClosedRange<Double> = 0.2 ... 0.85
     public static let defaultBackdropOpacity = 0.45
     /// #10 (capability `subtitleOpacity`): opacity of the whole subtitle (text, outline, plate, 已暂停 pill),
@@ -208,6 +232,9 @@ public struct SubtitleConfig: Equatable, Sendable {
     /// Style (capability `subtitleStyle`).
     public var alignment: SubtitleAlignment?
     public var maxLines: Int?
+    public var secondTranslationMaxLines: Int?
+    public var thirdTranslationMaxLines: Int?
+    public var textColor: SubtitleTextColor?
     public var width: SubtitleWidth?
     public var backdropOpacity: Double?
     /// Whole-subtitle opacity 0.3…1.0 (capability `subtitleOpacity`); nil keeps the current value.
@@ -242,12 +269,17 @@ public struct SubtitleConfig: Equatable, Sendable {
                 screens: SubtitleScreens? = nil, equalTranslationSize: Bool? = nil,
                 backdropSizing: SubtitleBackdropSizing? = nil, screenOverrides: [String: SubtitleScreenOverride]? = nil,
                 fullscreenExit: FullscreenCaptionExit? = nil,
-                sourceScale: Double? = nil, primaryScale: Double? = nil, extraScale: Double? = nil, sameSize: Bool? = nil) {
+                sourceScale: Double? = nil, primaryScale: Double? = nil, extraScale: Double? = nil, sameSize: Bool? = nil,
+                secondTranslationMaxLines: Int? = nil, thirdTranslationMaxLines: Int? = nil,
+                textColor: SubtitleTextColor? = nil) {
         self.backdrop = backdrop
         self.locked = locked
         self.fontScale = fontScale.map(Self.clampFontScale)
         self.alignment = alignment
         self.maxLines = maxLines.flatMap { Self.maxLinesRange.contains($0) ? $0 : nil }
+        self.secondTranslationMaxLines = secondTranslationMaxLines.flatMap { Self.extraMaxLinesRange.contains($0) ? $0 : nil }
+        self.thirdTranslationMaxLines = thirdTranslationMaxLines.flatMap { Self.extraMaxLinesRange.contains($0) ? $0 : nil }
+        self.textColor = textColor
         self.width = width
         self.backdropOpacity = backdropOpacity.map(Self.clampBackdropOpacity)
         self.opacity = opacity.map(Self.clampOpacity)
@@ -302,7 +334,10 @@ public struct SubtitleConfig: Equatable, Sendable {
             sourceScale: parseFiniteNumber(dict["sourceScale"]),
             primaryScale: parseFiniteNumber(dict["primaryScale"]),
             extraScale: parseFiniteNumber(dict["extraScale"]),
-            sameSize: parseBool(dict["sameSize"])
+            sameSize: parseBool(dict["sameSize"]),
+            secondTranslationMaxLines: parseFiniteNumber(dict["secondTranslationMaxLines"]).flatMap(Int.init(exactly:)),
+            thirdTranslationMaxLines: parseFiniteNumber(dict["thirdTranslationMaxLines"]).flatMap(Int.init(exactly:)),
+            textColor: SubtitleTextColor(wire: dict["textColor"])
         )
     }
 
@@ -351,7 +386,7 @@ public struct SubtitleLines: Equatable, Sendable {
     /// (desktop 1.0.10(11)) no 「AI 合成声音」 tag is drawn for it.
     public var synthetic: Bool
     /// 多语言字幕 (capability `captionLanguages`): the extra languages' lines under the primary, in the order the user
-    /// picked them, each drawn at 0.73 × the primary size on one line (its newest characters). "" = still coming:
+    /// picked them. Each shows the newest lines allowed by its slot. "" = still coming:
     /// the line keeps its height (like reservePrimary). [] = one language.
     public var extras: [String]
 
@@ -702,9 +737,11 @@ public struct SubtitleMetrics: Equatable, Sendable {
     public var primaryLineHeight: CGFloat
     public var secondaryLineHeight: CGFloat
     public let display: IslandDisplay
-    /// 多语言字幕: extra-language lines the window keeps room for (one line each; SubtitleLayout.effectiveLayout may
+    /// 多语言字幕: extra-language slots the window keeps room for (SubtitleLayout.effectiveLayout may
     /// show fewer than the snapshot carries). 0 = one language, the layout of before.
     public var extraLines: Int
+    public fileprivate(set) var secondTranslationMaxLines: Int
+    public fileprivate(set) var thirdTranslationMaxLines: Int
     public var equalTranslationSize: Bool
     public let sourceScale: Double
     public let primaryScale: Double
@@ -720,12 +757,19 @@ public struct SubtitleMetrics: Equatable, Sendable {
                 primaryBase: CGFloat = SubtitleMetrics.defaultPrimaryBase, extraLines: Int = 0, equalTranslationSize: Bool = false,
                 sourceScale: Double = SubtitleConfig.defaultLineScale, primaryScale: Double = SubtitleConfig.defaultLineScale,
                 extraScale: Double = SubtitleConfig.defaultLineScale, sameSize: Bool = false,
-                display: IslandDisplay = .bilingual) {
+                display: IslandDisplay = .bilingual,
+                secondTranslationMaxLines: Int = SubtitleConfig.defaultExtraMaxLines,
+                thirdTranslationMaxLines: Int = SubtitleConfig.defaultExtraMaxLines) {
         self.fontScale = fontScale
         self.display = display
         self.maxLines = min(SubtitleConfig.maxLinesRange.upperBound, max(SubtitleConfig.maxLinesRange.lowerBound, maxLines))
         self.primaryBase = primaryBase
         self.extraLines = min(CaptionTranslation.maxEntries - 1, max(0, extraLines))
+        let extraRange = SubtitleConfig.extraMaxLinesRange
+        self.secondTranslationMaxLines = extraRange.contains(secondTranslationMaxLines)
+            ? secondTranslationMaxLines : SubtitleConfig.defaultExtraMaxLines
+        self.thirdTranslationMaxLines = extraRange.contains(thirdTranslationMaxLines)
+            ? thirdTranslationMaxLines : SubtitleConfig.defaultExtraMaxLines
         self.sourceScale = SubtitleConfig.clampLineScale(sourceScale)
         self.primaryScale = SubtitleConfig.clampLineScale(primaryScale)
         self.extraScale = SubtitleConfig.clampLineScale(extraScale)
@@ -745,14 +789,24 @@ public struct SubtitleMetrics: Equatable, Sendable {
     public func withMaxLines(_ lines: Int) -> SubtitleMetrics {
         SubtitleMetrics(fontScale: fontScale, maxLines: lines, primaryBase: primaryBase, extraLines: extraLines,
                         equalTranslationSize: equalTranslationSize, sourceScale: sourceScale, primaryScale: primaryScale,
-                        extraScale: extraScale, sameSize: sameSize, display: display)
+                        extraScale: extraScale, sameSize: sameSize, display: display,
+                        secondTranslationMaxLines: secondTranslationMaxLines, thirdTranslationMaxLines: thirdTranslationMaxLines)
     }
 
     /// The same metrics with room for another number of extra-language lines (SubtitleLayout.effectiveLayout).
     public func withExtraLines(_ extras: Int) -> SubtitleMetrics {
         SubtitleMetrics(fontScale: fontScale, maxLines: maxLines, primaryBase: primaryBase, extraLines: extras,
                         equalTranslationSize: equalTranslationSize, sourceScale: sourceScale, primaryScale: primaryScale,
-                        extraScale: extraScale, sameSize: sameSize, display: display)
+                        extraScale: extraScale, sameSize: sameSize, display: display,
+                        secondTranslationMaxLines: secondTranslationMaxLines, thirdTranslationMaxLines: thirdTranslationMaxLines)
+    }
+
+    public func maxLines(forExtraAt index: Int) -> Int {
+        index == 0 ? secondTranslationMaxLines : thirdTranslationMaxLines
+    }
+
+    public func extraSlotHeight(at index: Int) -> CGFloat {
+        CGFloat(maxLines(forExtraAt: index)) * extraLineHeight
     }
 
     public var primaryStrokeWidth: CGFloat { max(2, primaryFontSize * 0.09) }
@@ -778,7 +832,9 @@ public struct SubtitleMetrics: Equatable, Sendable {
     public func fixedPlateSize(textWidth: CGFloat, display: IslandDisplay) -> CGSize {
         let lineGap = lineGap(for: display)
         let primary = CGFloat(maxLines) * (display == .source ? sourceOnlyLineHeight : primaryLineHeight) + 2 * Self.platePadV
-        let extras = display == .source ? 0 : CGFloat(extraLines) * (lineGap + extraLineHeight)
+        let extras = display == .source ? 0 : (0..<extraLines).reduce(CGFloat.zero) { height, index in
+            height + lineGap + extraSlotHeight(at: index)
+        }
         let secondary = display == .bilingual ? CGFloat(maxLines) * secondaryLineHeight + lineGap : 0
         return CGSize(width: textWidth, height: primary + secondary + extras)
     }
@@ -914,16 +970,30 @@ public enum SubtitleLayout {
         effectiveLayout(metrics: metrics, in: screen).maxLines
     }
 
-    /// 多语言字幕 (display only): what fits in half of the visible frame's height for the active display mode. Extra languages go first (from
-    /// the last one picked; the subtitles show 「+N」 for them), then the primary loses lines (never below 1).
-    /// Without extras this is effectiveMaxLines as before.
-    public static func effectiveLayout(metrics: SubtitleMetrics, in screen: SubtitleScreen) -> (maxLines: Int, extraLines: Int) {
+    /// Fit half of the visible frame. Shorten extra slots before dropping a language (last selected
+    /// first), then reduce the primary/source line count. The saved settings stay untouched.
+    public static func effectiveLayout(metrics: SubtitleMetrics, in screen: SubtitleScreen) -> SubtitleMetrics {
         let limit = 0.5 * screen.visibleFrame.height
-        var extras = metrics.display == .source ? 0 : metrics.extraLines
-        while extras > 0, metrics.withExtraLines(extras).windowHeight > limit { extras -= 1 }
-        var lines = metrics.maxLines
-        while lines > 1, metrics.withExtraLines(extras).withMaxLines(lines).windowHeight > limit { lines -= 1 }
-        return (lines, extras)
+        var fit = metrics
+        if fit.display == .source { fit.extraLines = 0 }
+        if fit.extraLines > 1, fit.windowHeight > limit {
+            fit.thirdTranslationMaxLines = SubtitleConfig.defaultExtraMaxLines
+        }
+        if fit.extraLines > 0, fit.windowHeight > limit {
+            fit.secondTranslationMaxLines = SubtitleConfig.defaultExtraMaxLines
+        }
+        while fit.extraLines > 0, fit.windowHeight > limit {
+            fit.extraLines -= 1
+            if fit.extraLines == 1 {
+                // Removing the third slot also frees its gap. The second slot may now wrap again.
+                fit.secondTranslationMaxLines = metrics.secondTranslationMaxLines
+                if fit.windowHeight > limit {
+                    fit.secondTranslationMaxLines = SubtitleConfig.defaultExtraMaxLines
+                }
+            }
+        }
+        while fit.maxLines > 1, fit.windowHeight > limit { fit.maxLines -= 1 }
+        return fit
     }
 
     /// How close (pt) a drop must come to an edge-pinned column's anchor to stay pinned (drag jitter).

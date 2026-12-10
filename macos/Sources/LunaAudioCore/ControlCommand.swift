@@ -197,7 +197,7 @@ public enum HelperCapability {
     public static let islandScreen = "islandScreen"
     /// 多语言字幕: `island.update` rows may carry `translations` (the primary translation first, then up to 2 extra
     /// languages, each with the page's short label). The island strip and cards stack one line per language with its
-    /// label; the bottom subtitles add the extras under the primary at 0.73 × its size, one line each.
+    /// label; the bottom subtitles add the extras under the primary at 0.73 × its size.
     public static let captionLanguages = "captionLanguages"
     /// 会后确认 (batch 2 F2): `terms.analyze` tags personal, place and organization names in finished source texts
     /// with NLTagger on this Mac and replies them per row (with their category and, for Chinese names, pinyin).
@@ -208,6 +208,8 @@ public enum HelperCapability {
     public static let subtitleScreens = "subtitleScreens"
     public static let captionEqualTranslationSize = "captionEqualTranslationSize"
     public static let captionLineScales = "captionLineScales"
+    public static let captionExtraMaxLines = "captionExtraMaxLines"
+    public static let captionTextColor = "captionTextColor"
     public static let subtitleBackdropSizing = "subtitleBackdropSizing"
     public static let subtitleScreenLanguages = "subtitleScreenLanguages"
     public static let subtitleScreenFullscreen = "subtitleScreenFullscreen"

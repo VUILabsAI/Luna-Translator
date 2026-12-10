@@ -93,6 +93,9 @@ final class SubtitleViewModel: ObservableObject {
     @Published var fontScale: Double = 1
     @Published var alignment: SubtitleAlignment = .center
     @Published var maxLines: Int = SubtitleConfig.defaultMaxLines
+    @Published var secondTranslationMaxLines = SubtitleConfig.defaultExtraMaxLines
+    @Published var thirdTranslationMaxLines = SubtitleConfig.defaultExtraMaxLines
+    @Published private(set) var textColor: SubtitleTextColor = .automatic
     @Published var width: SubtitleWidth = .standard
     @Published var backdropOpacity: Double = SubtitleConfig.defaultBackdropOpacity
     /// #10: opacity of the whole subtitle (text, outline, plate, 已暂停); never of the bar or the toast.
@@ -164,16 +167,15 @@ final class SubtitleViewModel: ObservableObject {
     }
 
     /// The saved 行数 trimmed to the screen (SubtitleLayout.effectiveLayout; display only) at the screen's font base,
-    /// with room for the extra languages that fit (extras go before the primary's lines).
+    /// with room for the extra languages and wrapped lines that fit.
     var metrics: SubtitleMetrics {
         let full = SubtitleMetrics(fontScale: fontScale, maxLines: maxLines, primaryBase: screenFontBase,
                                    extraLines: requestedExtraLines, equalTranslationSize: equalTranslationSize,
                                    sourceScale: sourceScale, primaryScale: primaryScale, extraScale: extraScale, sameSize: sameSize,
-                                   display: display)
+                                   display: display, secondTranslationMaxLines: secondTranslationMaxLines,
+                                   thirdTranslationMaxLines: thirdTranslationMaxLines)
         guard let layoutScreen else { return full }
-        let fit = SubtitleLayout.effectiveLayout(metrics: full, in: layoutScreen)
-        if fit.maxLines == full.maxLines, fit.extraLines == full.extraLines { return full }
-        return full.withExtraLines(fit.extraLines).withMaxLines(fit.maxLines)
+        return SubtitleLayout.effectiveLayout(metrics: full, in: layoutScreen)
     }
 
     /// The drawn alignment: 居中 pinned to an edge hugs that corner (display only; 左 / 右 picked by the user win).
@@ -258,6 +260,15 @@ final class SubtitleViewModel: ObservableObject {
         if let value = config.sameSize, value != sameSize { sameSize = value; delta.typography = true }
         if let value = config.backdropSizing, value != backdropSizing { backdropSizing = value; delta.backdrop = true }
         if let value = config.maxLines, value != maxLines { maxLines = value; delta.maxLines = true }
+        if let value = config.secondTranslationMaxLines, value != secondTranslationMaxLines {
+            secondTranslationMaxLines = value
+            delta.maxLines = true
+        }
+        if let value = config.thirdTranslationMaxLines, value != thirdTranslationMaxLines {
+            thirdTranslationMaxLines = value
+            delta.maxLines = true
+        }
+        if let value = config.textColor, value != textColor { textColor = value }
         if let value = config.width, value != width { width = value; delta.width = true }
         if let value = config.backdropOpacity, abs(value - backdropOpacity) > 0.001 { backdropOpacity = value; delta.backdropOpacity = true }
         if let value = config.opacity.map(SubtitleConfig.clampOpacity), opacityGuard.observe(value, current: opacity, now: t, dropped: &dropped) {

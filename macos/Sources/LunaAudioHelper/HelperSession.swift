@@ -119,6 +119,8 @@ final class HelperSession: @unchecked Sendable {
         names.append(HelperCapability.subtitleScreens)
         names.append(HelperCapability.captionEqualTranslationSize)
         names.append(HelperCapability.captionLineScales)
+        names.append(HelperCapability.captionExtraMaxLines)
+        names.append(HelperCapability.captionTextColor)
         names.append(HelperCapability.subtitleBackdropSizing)
         names.append(HelperCapability.subtitleScreenLanguages)
         names.append(HelperCapability.subtitleScreenFullscreen)

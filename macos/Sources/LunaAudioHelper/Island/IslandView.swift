@@ -53,7 +53,7 @@ struct IslandView: View {
                     ))
             } else {
                 CaptionStrip(lines: model.stripLines, fontScale: model.fontScale, locale: model.locale,
-                             equalTranslationSize: model.equalTranslationSize)
+                             equalTranslationSize: model.equalTranslationSize, textColor: model.textColor)
                     .padding(.top, 2)
                     .transition(.opacity)
             }
@@ -203,6 +203,7 @@ private struct CaptionStrip: View {
     let fontScale: CGFloat
     let locale: UILocale
     let equalTranslationSize: Bool
+    let textColor: SubtitleTextColor
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -214,6 +215,7 @@ private struct CaptionStrip: View {
                     .frame(height: 17 * fontScale)
             } else {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    let appearance = line.role == .pending ? nil : CaptionTextAppearance(textColor)
                     HStack(spacing: 5 * fontScale) {
                         // 多语言字幕: each language's line starts with its tag.
                         if let label = line.label {
@@ -222,7 +224,8 @@ private struct CaptionStrip: View {
                         TailText(
                             text: line.text,
                             font: stripFont(line),
-                            color: stripColor(line)
+                            color: stripColor(line),
+                            appearance: appearance
                         )
                     }
                     .frame(height: CaptionPresentation.stripLineHeight(line, equalTranslationSize: equalTranslationSize) * fontScale)
@@ -274,24 +277,39 @@ private struct TailText: View {
     let text: String
     let font: Font
     let color: Color
+    let appearance: CaptionTextAppearance?
     @State private var textWidth: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
             Text(text)
                 .font(font)
-                .foregroundColor(color)
+                .foregroundColor(appearance.map { Color(nsColor: $0.fill) } ?? color)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .background(GeometryReader { inner in
                     Color.clear.preference(key: TailWidthKey.self, value: inner.size.width)
                 })
+                .captionContrastShadow(appearance)
                 .offset(x: -max(0, textWidth - geo.size.width))
                 .animation(.linear(duration: 0.12), value: textWidth)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
                 .clipped()
         }
         .onPreferenceChange(TailWidthKey.self) { textWidth = $0 }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func captionContrastShadow(_ appearance: CaptionTextAppearance?) -> some View {
+        if let appearance {
+            let outline = Color(nsColor: appearance.outline)
+            self.shadow(color: outline, radius: 0.8, x: 0, y: -0.5)
+                .shadow(color: outline, radius: 0.8, x: 0, y: 0.5)
+        } else {
+            self
+        }
     }
 }
 
@@ -448,6 +466,7 @@ struct IslandOpenedContent: View {
                                 CaptionCard(
                                     row: row, display: model.display, fontScale: model.fontScale, locale: model.locale,
                                     equalTranslationSize: model.equalTranslationSize,
+                                    textColor: model.textColor,
                                     highlighted: model.highlighted.contains(row.id),
                                     onStar: { model.toggleHighlight(row.id) }
                                 )
@@ -478,6 +497,7 @@ private struct CaptionCard: View {
     let fontScale: CGFloat
     let locale: UILocale
     let equalTranslationSize: Bool
+    let textColor: SubtitleTextColor
     let highlighted: Bool
     let onStar: () -> Void
 
@@ -501,6 +521,7 @@ private struct CaptionCard: View {
                 .help(Strings.text(highlighted ? "取消重点关注" : "重点关注", locale))
             }
             ForEach(Array(CaptionPresentation.cardLines(row, display: display, locale: locale).enumerated()), id: \.offset) { _, line in
+                let appearance = line.role == .pending ? nil : CaptionTextAppearance(textColor)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     // 多语言字幕: each language's line starts with its tag.
                     if let label = line.label {
@@ -508,10 +529,11 @@ private struct CaptionCard: View {
                     }
                     Text(line.text)
                         .font(font(for: line))
-                        .foregroundColor(color(for: line))
+                        .foregroundColor(appearance.map { Color(nsColor: $0.fill) } ?? color(for: line))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                        .captionContrastShadow(appearance)
                 }
             }
         }

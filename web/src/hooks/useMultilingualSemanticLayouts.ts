@@ -3,10 +3,12 @@ import type { VadTranscriptPair } from '@simultrans/ui-shared/src/lib/vadTranscr
 import type { MultilingualOutput } from '@simultrans/ui-shared/src/hooks/useMultilingualRealtimeSession'
 import { useSemanticShowcaseRows } from './useSemanticShowcaseRows'
 import type { MultilingualSemanticLayouts } from '../lib/multilingualShowcase'
-import type { ShowcaseSettledPlaybackStatus } from '@simultrans/ui-shared/src/lib/showcaseRows'
+import type { ShowcaseRowsInput, ShowcaseSettledPlaybackStatus } from '@simultrans/ui-shared/src/lib/showcaseRows'
 import { indexedPlaybackText } from '@simultrans/ui-shared/src/lib/playbackText'
 
 const languagePrefix = (language: string) => `${language}\u001f`
+const emptySourceSegments: ShowcaseRowsInput['sourceSegments'] = []
+const emptyTranslationDisplayUnits: ShowcaseRowsInput['translationDisplayUnits'] = []
 
 export function joinInterruptedTranslationPairs(pairs: VadTranscriptPair[]): VadTranscriptPair[] {
   const result: VadTranscriptPair[] = []
@@ -114,8 +116,8 @@ export function useMultilingualSemanticLayouts(
     sourceText: '',
     translation: '',
     modelOutputTranslation: '',
-    sourceSegments: [],
-    translationDisplayUnits: [],
+    sourceSegments: emptySourceSegments,
+    translationDisplayUnits: emptyTranslationDisplayUnits,
     vadTranscriptPairs: pairs,
     playingTranslationSegmentId: playingTranslationSegmentIds,
     settledTranslationSegments,

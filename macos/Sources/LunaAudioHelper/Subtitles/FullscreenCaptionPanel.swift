@@ -42,12 +42,13 @@ final class FullscreenCaptionPanel: NSPanel {
         super.sendEvent(event)
     }
 
-    func update(_ snapshot: CaptionSnapshot, locale: UILocale, screenFrame: CGRect, equalTranslationSize: Bool) {
+    func update(_ snapshot: CaptionSnapshot, locale: UILocale, screenFrame: CGRect, equalTranslationSize: Bool,
+                textColor: SubtitleTextColor) {
         let layout = FullscreenCaptionLayout(screenFrame: screenFrame)
         if frame != screenFrame { setFrame(screenFrame, display: true) }
         let content = FullscreenCaptionModel.Content(rows: FullscreenCaptionLayout.recent(snapshot),
                                                      display: snapshot.display, layout: layout, locale: locale,
-                                                     equalTranslationSize: equalTranslationSize)
+                                                     equalTranslationSize: equalTranslationSize, textColor: textColor)
         if model.content != content { model.content = content }
         if !isVisible { orderFrontRegardless() }
     }
@@ -65,6 +66,7 @@ private final class FullscreenCaptionModel: ObservableObject {
         var layout = FullscreenCaptionLayout(screenFrame: .zero)
         var locale: UILocale = .zhHans
         var equalTranslationSize = false
+        var textColor: SubtitleTextColor = .automatic
     }
     @Published var content = Content()
 }
@@ -106,13 +108,14 @@ private struct FullscreenCaptionView: View {
                     if content.display != .translation, !row.source.isEmpty {
                         let sourceOnly = content.display == .source
                         caption(row.source, size: sourceOnly ? size : size * 0.58, width: width,
-                                color: sourceOnly ? .white : NSColor(white: 0.78, alpha: 1), maxLines: sourceOnly ? 2 : 1)
+                                color: sourceOnly ? .white : NSColor(white: 0.78, alpha: 1), maxLines: sourceOnly ? 2 : 1,
+                                textColor: content.textColor)
                     }
                     if content.display != .source, !row.translation.isEmpty {
-                        caption(row.translation, size: size, width: width, color: .white, maxLines: 2)
+                        caption(row.translation, size: size, width: width, color: .white, maxLines: 2, textColor: content.textColor)
                     }
                     ForEach(Array(FullscreenCaptionLayout.extraLines(for: row, display: content.display).enumerated()), id: \.offset) { _, text in
-                        caption(text, size: extraSize, width: width, color: .white, maxLines: 1)
+                        caption(text, size: extraSize, width: width, color: .white, maxLines: 1, textColor: content.textColor)
                     }
                 }
             }
@@ -120,9 +123,11 @@ private struct FullscreenCaptionView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func caption(_ text: String, size: CGFloat, width: CGFloat, color: NSColor, maxLines: Int) -> some View {
-        OutlinedText(text: text, font: .systemFont(ofSize: size, weight: .medium), fillColor: color, strokeWidth: 0,
+    private func caption(_ text: String, size: CGFloat, width: CGFloat, color: NSColor, maxLines: Int,
+                         textColor: SubtitleTextColor) -> some View {
+        let outlineWidth = textColor == .automatic ? 0 : size * 0.09
+        return OutlinedText(text: text, font: .systemFont(ofSize: size, weight: .medium), fillColor: color, strokeWidth: outlineWidth,
                      lineHeight: FullscreenCaptionLayout.lineHeight(for: size), maxWidth: max(1, width),
-                     maxLines: maxLines, alignment: .center).laidOut
+                     maxLines: maxLines, alignment: .center, textColor: textColor).laidOut
     }
 }

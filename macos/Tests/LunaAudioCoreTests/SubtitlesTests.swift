@@ -537,3 +537,83 @@ final class SubtitleLineScaleTests: XCTestCase {
         XCTAssertEqual(metrics.textBlockMaxHeight, source.height)
     }
 }
+
+final class SubtitleTextColorTests: XCTestCase {
+    func testSubtitleTextColorAcceptsExplicitResetAndCanonicalRGB() throws {
+        XCTAssertEqual(try XCTUnwrap(SubtitleConfig(json: ["textColor": "auto"])).textColor, .automatic)
+        XCTAssertEqual(try XCTUnwrap(SubtitleConfig(json: ["textColor": "#000000"])).textColor,
+                       .rgb(red: 0, green: 0, blue: 0))
+        XCTAssertEqual(try XCTUnwrap(SubtitleConfig(json: ["textColor": "#FFFFFF"])).textColor,
+                       .rgb(red: 255, green: 255, blue: 255))
+        XCTAssertEqual(try XCTUnwrap(SubtitleConfig(json: ["textColor": "#3B82F6"])).textColor,
+                       .rgb(red: 59, green: 130, blue: 246))
+    }
+
+    func testSubtitleTextColorIgnoresInvalidAndMissingValues() throws {
+        XCTAssertNil(try XCTUnwrap(SubtitleConfig(json: [:])).textColor)
+        for invalid: Any in [NSNull(), 123_456, true, "AUTO", "white", "FFFFFF", "#fff", "#ffffff",
+                             "#FFFFFF00", "#+AB012", "#GG0000", " #FFFFFF", "#FFFFFF\n"] {
+            let config = try XCTUnwrap(SubtitleConfig(json: ["textColor": invalid, "backdrop": true]))
+            XCTAssertNil(config.textColor, "\(invalid)")
+            XCTAssertEqual(config.backdrop, true)
+        }
+    }
+}
+
+final class SubtitleExtraMaxLinesTests: XCTestCase {
+    func testExtraSlotLineCountsDecodeIndependently() throws {
+        let second = try XCTUnwrap(SubtitleConfig(json: ["secondTranslationMaxLines": 2]))
+        XCTAssertEqual(second.secondTranslationMaxLines, 2)
+        XCTAssertNil(second.thirdTranslationMaxLines)
+
+        let third = try XCTUnwrap(SubtitleConfig(json: ["secondTranslationMaxLines": true, "thirdTranslationMaxLines": 2]))
+        XCTAssertNil(third.secondTranslationMaxLines)
+        XCTAssertEqual(third.thirdTranslationMaxLines, 2)
+
+        for invalid: Any in [0, 3, 1.5, "2", Double.greatestFiniteMagnitude] {
+            let parsed = try XCTUnwrap(SubtitleConfig(json: [
+                "secondTranslationMaxLines": invalid, "thirdTranslationMaxLines": invalid,
+            ]))
+            XCTAssertEqual(parsed, SubtitleConfig())
+        }
+    }
+
+    func testExtraSlotsShortenBeforeAnExtraLanguageIsHidden() {
+        let full = SubtitleMetrics(fontScale: 1, extraLines: 2, secondTranslationMaxLines: 2, thirdTranslationMaxLines: 2)
+        let defaults = SubtitleMetrics(fontScale: 1, extraLines: 2)
+        func fit(withHalfScreenHeight height: CGFloat) -> SubtitleMetrics {
+            let frame = CGRect(x: 0, y: 0, width: 1_280, height: 2 * height)
+            return SubtitleLayout.effectiveLayout(metrics: full, in: SubtitleScreen(id: 1, frame: frame, visibleFrame: frame))
+        }
+
+        XCTAssertEqual(full.textBlockMaxHeight, defaults.textBlockMaxHeight + 2 * full.extraLineHeight)
+        let spacious = fit(withHalfScreenHeight: full.windowHeight)
+        XCTAssertEqual(spacious.secondTranslationMaxLines, 2)
+        XCTAssertEqual(spacious.thirdTranslationMaxLines, 2)
+
+        let narrower = fit(withHalfScreenHeight: full.windowHeight - full.extraLineHeight + 1)
+        XCTAssertEqual(narrower.extraLines, 2)
+        XCTAssertEqual(narrower.secondTranslationMaxLines, 2)
+        XCTAssertEqual(narrower.thirdTranslationMaxLines, 1)
+        XCTAssertEqual(narrower.windowHeight, full.windowHeight - full.extraLineHeight)
+
+        let tight = fit(withHalfScreenHeight: defaults.windowHeight)
+        XCTAssertEqual(tight.extraLines, 2)
+        XCTAssertEqual(tight.secondTranslationMaxLines, 1)
+        XCTAssertEqual(tight.thirdTranslationMaxLines, 1)
+        XCTAssertEqual(tight.maxLines, full.maxLines)
+
+        let crampedLimit = defaults.windowHeight - 1
+        let cramped = fit(withHalfScreenHeight: crampedLimit)
+        XCTAssertEqual(cramped.extraLines, 1)
+        XCTAssertEqual(cramped.secondTranslationMaxLines, 2)
+        XCTAssertEqual(cramped.maxLines, full.maxLines)
+        XCTAssertLessThanOrEqual(cramped.windowHeight, crampedLimit)
+
+        let narrowerLimit = defaults.windowHeight - defaults.lineGap - 1
+        let singleLine = fit(withHalfScreenHeight: narrowerLimit)
+        XCTAssertEqual(singleLine.extraLines, 1)
+        XCTAssertEqual(singleLine.secondTranslationMaxLines, 1)
+        XCTAssertLessThanOrEqual(singleLine.windowHeight, narrowerLimit)
+    }
+}

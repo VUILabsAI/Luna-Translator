@@ -792,7 +792,7 @@ on top; `canJoinAllSpaces`, `fullScreenAuxiliary`, `stationary`,
 window cycling. `sharingType` is left at the default (D6): the subtitles
 appear in screen shares and recordings.
 
-### Mac caption preferences for line sizing, fixed backgrounds, and display presentation
+### Mac caption preferences for typography, backgrounds, and display presentation
 
 The helper advertises the capabilities below in `ready.capabilities`. Electron mirrors the
 supported flags in `getCaptionPreferences` and `setCaptionLayout`. It gates the corresponding wire
@@ -802,6 +802,8 @@ fields on the helper's capabilities. Old helpers and saved preferences retain th
 | --- | --- | --- |
 | `captionEqualTranslationSize` | `equalTranslationSize`, default `false` | Boolean. Also applies to the island. |
 | `captionLineScales` | `sourceScale`, `primaryScale`, `extraScale` (default `1`); `sameSize` (default `false`) | Bottom panels only. Finite numeric scales are clamped to `0.6…2.0` and rounded to `0.1`; `sameSize` is a boolean. Omitted or invalid fields keep their current value. |
+| `captionExtraMaxLines` | `secondTranslationMaxLines`, `thirdTranslationMaxLines` (default `1` each) | Bottom panels only. Each accepts the integer `1` or `2`. Omitted or invalid fields keep their current value. |
+| `captionTextColor` | `textColor`, default `"auto"` | `"auto"` restores the default colors. An uppercase six-digit `"#RRGGBB"` applies a solid color to the transcription and translations across bottom, fullscreen, and top island captions. Omitted or invalid values keep the current color. |
 | `subtitleBackdropSizing` | `backdropSizing`, default `"content"` | `"content"` or `"fixed"`. Fixed sizing applies when `backdrop` is true. |
 | `subtitleScreenLanguages` | `screenOverrides[displayUuid].language`, default absent (follow primary) | Same UUID-keyed field, alongside the existing `screens` selection. |
 | `subtitleScreenFullscreen` | `screenOverrides[displayUuid].mode`, default absent (`"bottom"`) | Same UUID-keyed field. `"fullscreen"` requires an explicitly selected, connected display during a live caption session. |

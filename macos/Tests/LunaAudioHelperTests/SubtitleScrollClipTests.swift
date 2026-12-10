@@ -99,6 +99,27 @@ final class SubtitleScrollClipTests: XCTestCase {
         CFTimeInterval(1 - (1 - p).squareRoot()) * OutlinedTextNSView.slideDuration
     }
 
+    func testSubtitleTextColorDrawsBlackFillWithLightOutline() throws {
+        let appearance = try XCTUnwrap(CaptionTextAppearance(.rgb(red: 0, green: 0, blue: 0)))
+        let text = "Caption"
+        let font = NSFont.systemFont(ofSize: 40, weight: .semibold)
+        let width: CGFloat = 230
+        let lineHeight: CGFloat = 52
+        let stroke: CGFloat = 3.6
+        let size = SubtitleTextMeasurer.size(text, font: font, lineHeight: lineHeight, width: width, stroke: stroke)
+        let view = OutlinedTextNSView(frame: CGRect(origin: .zero, size: size))
+        view.configure(text: text, font: font, fillColor: appearance.fill, strokeWidth: stroke, lineHeight: lineHeight,
+                       maxWidth: width, maxLines: 1, alignment: .center, strokeColor: appearance.outline)
+        let bitmap = render(view, margin: 4)
+        let pixels = bitmap.pixels
+        let starts = stride(from: 0, to: pixels.count, by: 4)
+        XCTAssertTrue(starts.contains { pixels[$0 + 3] >= 240 && pixels[$0] < 15 })
+        XCTAssertTrue(starts.contains { pixels[$0 + 3] >= 120 && pixels[$0] > 100 })
+        XCTAssertNil(CaptionTextAppearance(.automatic))
+        XCTAssertEqual(CaptionTextAppearance(.rgb(red: 255, green: 255, blue: 255))?.outline,
+                       CaptionTextAppearance.defaultOutline)
+    }
+
     func testRollingBlockNeverInksOutsideItsSlotAndHasNoSeam() throws {
         let began: CFTimeInterval = 500
         // p = 0 / 0.5 / 0.9 (eased progress), half the duration in time, and at rest after the slide.

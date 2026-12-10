@@ -1171,7 +1171,7 @@ function useMutedMotion() {
   return motionRef
 }
 
-export function useTranscriptFollow(revision: unknown, enabled = true) {
+export function useTranscriptFollow(revision: unknown, enabled = true, instantFollow = false) {
   const transcriptRef = useRef<HTMLDivElement>(null)
   const motion = useRef<ReturnType<typeof createTranscriptMotion> | null>(null)
   const attached = useRef<HTMLElement | null>(null)
@@ -1181,13 +1181,13 @@ export function useTranscriptFollow(revision: unknown, enabled = true) {
     if (element !== attached.current) {
       motion.current?.destroy()
       attached.current = element
-      motion.current = element ? createTranscriptMotion(element) : null
+      motion.current = element ? createTranscriptMotion(element, { instantFollow }) : null
       motion.current?.setEnabled(enabled)
       if (enabled) motion.current?.jump()
     }
     motion.current?.setEnabled(enabled)
     motion.current?.update()
-  }, [revision, enabled])
+  }, [revision, enabled, instantFollow])
   useLayoutEffect(() => () => {
     motion.current?.destroy()
     motion.current = null
@@ -2558,7 +2558,9 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const feedback = useSentenceFeedback(visibleSessionId)
   const terminal = completionRequested || terminalStatus(session.status) || Boolean(returnView && session.status === 'idle')
   useModelInputArchive([visibleSessionId], terminal && sessionMode === 'consumer', playback.capture)
-  const follow = useTranscriptFollow(visibleRows.map((row) => [row.source, row.translations]), !terminal)
+  // Quick captions already arrive incrementally. Showing each revision immediately keeps long bursts from queuing.
+  const immediateQuickCaptions = sessionMode !== 'eval'
+  const follow = useTranscriptFollow(visibleRows.map((row) => [row.source, row.translations]), !terminal, immediateQuickCaptions)
   // 需要补译：当前页签语言的会话输出没有内容（勾选新语言时 hook 只建了空占位），
   // 且实际显示的行里也没有它的译文（从历史页返回时输出为空、行来自 returnView）。
   const backfillPendingLanguages = useMemo(() => new Set(
@@ -2570,7 +2572,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const displayedRows = useSegmentedShowcaseTypewriter(
     visibleRows,
     primaryLanguage,
-    session.status === 'recording' && !completionRequested,
+    !immediateQuickCaptions && session.status === 'recording' && !completionRequested,
     follow.onTextProgress,
   )
   const punctuatedRows = useMemo(() => moveLeadingTranslationPunctuation(displayedRows), [displayedRows])

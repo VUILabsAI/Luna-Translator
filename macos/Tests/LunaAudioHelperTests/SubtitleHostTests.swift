@@ -26,6 +26,24 @@ final class SubtitlePreviewTests: XCTestCase {
         model.visibleContent = .text
         XCTAssertEqual(model.metrics.extraLines, 0)
     }
+
+    func testWrappedExtrasAreMeasuredIndependentlyForTheHitRect() {
+        let long = String(repeating: "An additional translation wraps in this subtitle column. ", count: 4)
+        let metrics = SubtitleMetrics(fontScale: 1, extraLines: 2, secondTranslationMaxLines: 2, thirdTranslationMaxLines: 1)
+        let initial = SubtitleLines(rowId: "1", secondary: nil, primary: "Primary", primaryIsTranslation: true,
+                                    extras: ["Second", "Third"])
+        func height(extras: [String], fixedBackdrop: Bool = false) -> CGFloat {
+            var lines = initial
+            lines.extras = extras
+            return SubtitleTextMeasurer.blockSize(content: .text, lines: lines, metrics: metrics,
+                                                  textWidth: 280, fixedBackdrop: fixedBackdrop).height
+        }
+
+        let baseline = height(extras: initial.extras)
+        XCTAssertEqual(height(extras: [long, "Third"]), baseline + metrics.extraLineHeight)
+        XCTAssertEqual(height(extras: ["Second", long]), baseline)
+        XCTAssertEqual(height(extras: ["Second", ""], fixedBackdrop: true), metrics.textBlockMaxHeight)
+    }
 }
 
 /// Bottom subtitles: fan-out, panel flags, hover / lock / echo / fade / placement.
@@ -398,6 +416,56 @@ final class SubtitleHostTests: XCTestCase {
         coordinator.update(recording())
         XCTAssertEqual(subtitles.model.visibleContent, .text)
         XCTAssertEqual(subtitles.model.metrics.extraLines, 0)
+    }
+
+    func testExtraLineConfigurationPersistsAcrossPartialCommands() throws {
+        let coordinator = makeCoordinator()
+        let initial = try XCTUnwrap(IslandConfig(json: [
+            "visible": false, "surface": "subtitles", "previewHold": true, "subtitlePreviewExtraCount": 2,
+            "subtitles": ["backdrop": true, "backdropSizing": "fixed", "secondTranslationMaxLines": 2],
+        ]))
+        coordinator.apply(initial)
+        let subtitles = try XCTUnwrap(coordinator.subtitles)
+        let firstHeight = subtitles.contentRect.height
+        XCTAssertEqual(subtitles.model.metrics.secondTranslationMaxLines, 2)
+        XCTAssertEqual(subtitles.model.metrics.thirdTranslationMaxLines, 1)
+
+        let update = try XCTUnwrap(IslandConfig(json: ["visible": false, "subtitles": ["thirdTranslationMaxLines": 2]]))
+        coordinator.apply(update)
+        XCTAssertEqual(subtitles.model.metrics.secondTranslationMaxLines, 2)
+        XCTAssertEqual(subtitles.model.metrics.thirdTranslationMaxLines, 2)
+        XCTAssertEqual(subtitles.contentRect.height, firstHeight + subtitles.model.metrics.extraLineHeight)
+
+        let reset = try XCTUnwrap(IslandConfig(json: ["visible": false, "subtitles": ["secondTranslationMaxLines": 1]]))
+        coordinator.apply(reset)
+        XCTAssertEqual(subtitles.model.metrics.secondTranslationMaxLines, 1)
+        XCTAssertEqual(subtitles.model.metrics.thirdTranslationMaxLines, 2)
+    }
+
+    func testSubtitleTextColorPersistsAcrossPartialCommandsAndResetsOnBothSurfaces() throws {
+        let coordinator = makeCoordinator()
+        let initial = try XCTUnwrap(IslandConfig(json: [
+            "visible": false, "surface": "both", "previewHold": true,
+            "subtitles": ["textColor": "#000000"],
+        ]))
+        coordinator.apply(initial)
+        let subtitles = try XCTUnwrap(coordinator.subtitles)
+        let originalFrame = subtitles.contentRect
+        let black = SubtitleTextColor.rgb(red: 0, green: 0, blue: 0)
+        XCTAssertEqual(subtitles.model.textColor, black)
+        XCTAssertEqual(coordinator.island.model.textColor, black)
+
+        let partial = try XCTUnwrap(IslandConfig(json: ["visible": false, "subtitles": ["textColor": "#bad"]]))
+        coordinator.apply(partial)
+        coordinator.apply(IslandConfig(visible: false, subtitles: SubtitleConfig()))
+        XCTAssertEqual(subtitles.model.textColor, black)
+        XCTAssertEqual(coordinator.island.model.textColor, black)
+
+        let reset = try XCTUnwrap(IslandConfig(json: ["visible": false, "subtitles": ["textColor": "auto"]]))
+        coordinator.apply(reset)
+        XCTAssertEqual(subtitles.model.textColor, .automatic)
+        XCTAssertEqual(coordinator.island.model.textColor, .automatic)
+        XCTAssertEqual(subtitles.contentRect, originalFrame)
     }
 
     func testSourceOnlyWidthAndEdgeClampsUseTheSourceFont() throws {

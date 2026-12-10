@@ -136,7 +136,7 @@ struct SubtitleRootView: View {
     private func styled(_ lines: SubtitleLines, metrics: SubtitleMetrics) -> some View {
         SubtitleTextBlock(lines: lines, metrics: metrics, textWidth: model.textWidth, backdrop: model.backdrop,
                           backdropOpacity: model.backdropOpacity, alignment: model.effectiveAlignment,
-                          fixedBackdrop: model.fixedBackdrop, display: model.display)
+                          fixedBackdrop: model.fixedBackdrop, display: model.display, textColor: model.textColor)
             .frame(width: model.textWidth + 2 * SubtitleMetrics.platePadH, alignment: model.fixedBackdrop ? .center : model.effectiveAlignment.frameAlignment)
             .animation(.easeInOut(duration: 0.15), value: model.effectiveAlignment)
     }
@@ -151,6 +151,7 @@ private struct SubtitleTextBlock: View {
     let alignment: SubtitleAlignment
     let fixedBackdrop: Bool
     let display: IslandDisplay
+    let textColor: SubtitleTextColor
 
     private var innerWidth: CGFloat { fixedBackdrop ? max(1, textWidth - 2 * SubtitleMetrics.platePadH) : textWidth }
 
@@ -185,7 +186,7 @@ private struct SubtitleTextBlock: View {
                             text: secondary, font: SubtitleTextMeasurer.secondaryFont(metrics),
                             fillColor: NSColor(white: 0.86, alpha: 1), strokeWidth: metrics.secondaryStrokeWidth,
                             lineHeight: metrics.secondaryLineHeight, maxWidth: innerWidth,
-                            maxLines: metrics.maxLines, alignment: alignment
+                            maxLines: metrics.maxLines, alignment: alignment, textColor: textColor
                         ).laidOut
                     } else {
                         Color.clear
@@ -198,24 +199,25 @@ private struct SubtitleTextBlock: View {
                     OutlinedText(
                         text: primary, font: SubtitleTextMeasurer.primaryFont(metrics, sourceOnly: sourceOnly), fillColor: .white,
                         strokeWidth: sourceOnly ? metrics.sourceOnlyStrokeWidth : metrics.primaryStrokeWidth, lineHeight: primaryLineHeight,
-                        maxWidth: innerWidth, maxLines: metrics.maxLines, alignment: alignment
+                        maxWidth: innerWidth, maxLines: metrics.maxLines, alignment: alignment, textColor: textColor
                     ).laidOut
                 } else if fixedBackdrop || lines.reservePrimary {
                     Color.clear.frame(width: 1, height: primaryLineHeight)
                 }
             }
-            // 多语言字幕: the other languages under the primary (原文 → 主要 → 其他), one line each
-            // showing the newest characters; a pending one keeps its line. Extras that do not fit are counted in 「+N」.
+            // Each extra keeps its newest lines. A pending one keeps one line on a content-sized plate.
+            // Extras that do not fit are counted in 「+N」.
             ForEach(0..<(fixedBackdrop && display != .source ? metrics.extraLines : min(lines.extras.count, metrics.extraLines)), id: \.self) { index in
                 let extra = index < lines.extras.count ? lines.extras[index] : ""
-                slot(metrics.extraLineHeight) {
+                slot(metrics.extraSlotHeight(at: index)) {
                     if extra.isEmpty {
                         Color.clear.frame(width: 1, height: metrics.extraLineHeight)
                     } else {
                         OutlinedText(
                             text: extra, font: SubtitleTextMeasurer.extraFont(metrics),
                             fillColor: NSColor(white: 0.94, alpha: 1), strokeWidth: metrics.extraStrokeWidth,
-                            lineHeight: metrics.extraLineHeight, maxWidth: innerWidth, maxLines: 1, alignment: alignment
+                            lineHeight: metrics.extraLineHeight, maxWidth: innerWidth,
+                            maxLines: metrics.maxLines(forExtraAt: index), alignment: alignment, textColor: textColor
                         ).laidOut
                     }
                 }

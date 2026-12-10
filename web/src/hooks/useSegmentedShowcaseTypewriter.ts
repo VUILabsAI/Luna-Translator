@@ -80,8 +80,8 @@ export function useSegmentedShowcaseTypewriter<T extends MultilingualShowcaseRow
   onProgress: () => void,
 ) {
   const target = useMemo(
-    () => primaryShowcaseText(rows, primaryLanguage),
-    [primaryLanguage, rows],
+    () => (enabled ? primaryShowcaseText(rows, primaryLanguage) : ''),
+    [enabled, primaryLanguage, rows],
   )
   const [cursor, setCursor] = useState<Cursor>(() => ({
     language: primaryLanguage,
@@ -120,7 +120,7 @@ export function useSegmentedShowcaseTypewriter<T extends MultilingualShowcaseRow
   }, [cursor, enabled, primaryLanguage, target])
 
   return useMemo(
-    () => projectPrimaryShowcaseText(rows, primaryLanguage, reconciled.visibleCount),
-    [primaryLanguage, reconciled.visibleCount, rows],
+    () => (enabled ? projectPrimaryShowcaseText(rows, primaryLanguage, reconciled.visibleCount) : rows),
+    [enabled, primaryLanguage, reconciled.visibleCount, rows],
   )
 }
