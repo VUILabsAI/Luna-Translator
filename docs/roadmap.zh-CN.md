@@ -77,9 +77,10 @@
 
 | 优先级 | 场景 / 模块 | 核心能力与开源交付物 | 需求来源 | 关联 Issue | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
+| **P0** | **Chrome 浏览器插件端（`chrome.tabCapture`）** | 基于 Manifest V3 的 Chrome/Edge/Brave 扩展，通过 `chrome.tabCapture` + Offscreen `AudioWorklet` 免虚拟声卡直采网页标签页音频，在 YouTube、Google Meet、Zoom 网页版、网课与直播页叠加可拖拽 Shadow DOM 双语字幕，并支持译音播放与原声压低。 | 跨 Windows / macOS / Linux / ChromeOS 免安装桌面客户端、直接同传网页会议/视频/直播的高频诉求。 | [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77) | 规划中（开放 PR） |
 | **P0** | **Windows 与 Linux 桌面客户端** | 基于 **WASAPI Loopback（Windows）** 与 **PipeWire / PulseAudio（Linux）** 的系统声音直采、音频源诊断、置顶双语透明浮窗与多桌面跟随。 | 对齐 `macos/` 体验，覆盖 Windows/Linux 桌面端会议、网课与直播用户。 | [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56) | 规划中（开放 PR） |
 | **P1** | **弱网端侧字幕回退** | 云端断连或弱网波动时自动降级为端侧离线识别（如 macOS Apple Speech / MLX、Android 端侧模型），保证原文字幕不断流。 | 展会 Wi-Fi、移动场景与跨区网络波动下的可用性保障。 | [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) | 规划中（开放 PR） |
-| **P1** | **开放包分发（Homebrew / Release 二进制 / F-Droid）** | 自动发布带 SHA-256 校验的社区版 APK / macOS 安装包，提供 **Homebrew Cask** 与 **F-Droid 兼容**的纯开源构建清单。 | 降低无 Xcode / Android Studio 环境用户的使用门槛，响应开源包管理器分发诉求。 | [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) | 规划中（开放 PR） |
+| **P1** | **开放包分发（Release 二进制 / Homebrew / F-Droid）** | GitHub Release 自动构建并附带 Android APK 与 macOS Universal 安装包及 `CLIENT-SHA256SUMS.txt`（**第一阶段已交付** [#76](https://github.com/VUILabsAI/Luna-Translator/pull/76)），后续补齐 **Homebrew Cask** 与 **F-Droid 兼容**构建清单。 | 降低无 Xcode / Android Studio 环境用户的使用门槛，响应开源包管理器分发诉求。 | [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) | 推进中（Part 1 已合入 [#76](https://github.com/VUILabsAI/Luna-Translator/pull/76)） |
 
 ---
 
