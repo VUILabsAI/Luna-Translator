@@ -48,7 +48,7 @@
 
 | 优先级 | 场景 / 模块 | 核心能力与开源交付物 | 需求来源 | 关联 Issue | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
-| **P0** | **进程外 OBS 透明字幕源（Browser Source）** | 提供开箱即用的 `/overlay` 透明背景双语字幕网页（支持字号/字体/颜色/淡出参数），通过 Go Relay **进程外运行，彻底规避原生 C++ 插件导致 OBS 崩溃的问题**。 | 跨语种直播字幕需求，以及开源 C++ OBS 插件频繁崩溃的行业痛点。 | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) | 规划中（开放 PR） |
+| **P0** | **进程外 OBS 透明字幕源（Browser Source）** | 已提供开箱即用的 `/overlay` 透明背景双语字幕页与只读 `/ws/overlay` 广播通道（支持字号/行数/背景样式/单语过滤/`?demo=1` 预览与令牌轮换吊销），通过 Go Relay **进程外运行，彻底规避原生 C++ 插件导致 OBS 崩溃的问题**。 | 跨语种直播字幕需求，以及开源 C++ OBS 插件频繁崩溃的行业痛点。 | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) | **已交付**（[接入指南](../solutions/livestream/README.md)） |
 | **P1** | **OBS 独立翻译音轨与多语推流** | 通过进程外虚拟音频桥接将译音送入独立音轨，支持 Twitch / YouTube Live / B 站同步输出“原声轨 + 多语同传轨”。 | 多语主播、跨境直播与国际赛事/发布会转播场景。 | [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61) | 规划中（开放 PR） |
 | **P2** | **游戏语音悬浮字幕与本地音视频导入转译** | 低占用全屏无边框游戏双语字幕条，以及导入本地音视频文件批量生成双语字幕与配音轨。 | 跨服联机玩家、播客/视频创作者与后期本地化用户。 | [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) | 规划中（开放 PR） |
 

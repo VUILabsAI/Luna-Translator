@@ -82,6 +82,7 @@ type App struct {
 	providers        map[string]core.Provider
 	asr              core.Provider
 	slots            chan struct{}
+	overlay          *overlayHub
 	mux              *http.ServeMux
 }
 
@@ -114,7 +115,7 @@ func New(cfg Config) (*App, error) {
 	if len(password) < 12 {
 		return nil, errors.New("ADMIN_PASSWORD must contain at least 12 characters")
 	}
-	app := &App{cfg: cfg, secret: secret, password: []byte(password), state: State{Records: map[string]map[string]any{}, Shares: map[string]Share{}}, tickets: map[string]ticket{}, slots: make(chan struct{}, 4), providers: map[string]core.Provider{}, mux: http.NewServeMux()}
+	app := &App{cfg: cfg, secret: secret, password: []byte(password), state: State{Records: map[string]map[string]any{}, Shares: map[string]Share{}}, tickets: map[string]ticket{}, slots: make(chan struct{}, 4), overlay: newOverlayHub(), providers: map[string]core.Provider{}, mux: http.NewServeMux()}
 	data, err := os.ReadFile(filepath.Join(cfg.DataDir, "state.json"))
 	if err == nil {
 		if err = json.Unmarshal(data, &app.state); err != nil {
@@ -298,6 +299,12 @@ func (a *App) routes() {
 	a.mux.HandleFunc("POST /api/consumer/quota/consume", a.auth(quota))
 	a.mux.HandleFunc("POST /api/consumer/ws/session", a.auth(a.preflight))
 	a.mux.HandleFunc("GET /ws/translate", a.translate)
+	a.mux.HandleFunc("GET /overlay", a.overlayPage)
+	a.mux.HandleFunc("GET /api/overlay", a.overlayPage)
+	a.mux.HandleFunc("GET /api/overlay/token", a.auth(a.getOverlayToken))
+	a.mux.HandleFunc("POST /api/overlay/token", a.auth(a.createOverlayToken))
+	a.mux.HandleFunc("DELETE /api/overlay/token", a.auth(a.deleteOverlayToken))
+	a.mux.HandleFunc("GET /ws/overlay", a.overlayStream)
 	a.mux.HandleFunc("GET /api/consumer/history", a.auth(a.listHistory))
 	a.mux.HandleFunc("POST /api/consumer/history", a.auth(a.createHistory))
 	a.mux.HandleFunc("GET /api/consumer/history/lookup", a.auth(a.lookupHistory))

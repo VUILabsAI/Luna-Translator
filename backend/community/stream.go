@@ -213,6 +213,12 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	}
 	go func() { workers.Wait(); close(done) }()
 	_ = ws.WriteJSON(map[string]any{"type": "session_started", "sessionId": frame.SessionID, "eventSchemaVersion": 1})
+	a.overlay.publish(overlayEvent{
+		Type:            "session_started",
+		SessionID:       frame.SessionID,
+		SourceLanguage:  frame.SourceLanguage,
+		TargetLanguages: slices.Clone(frame.TargetLanguages),
+	})
 	buffers := map[string]*bytes.Buffer{"input": {}}
 	rates := map[string]int{"input": 16000}
 	outputRates := map[string]int{}
@@ -246,6 +252,9 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 			buffers[key].Write(pcm)
 			rates[key] = outputRates[e.TargetLanguage]
+		}
+		if ev, ok := overlayEventFromCore(frame.SessionID, e); ok {
+			a.overlay.publish(ev)
 		}
 		return send(e)
 	}
@@ -347,6 +356,11 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					for _, lang := range frame.TargetLanguages {
 						send(core.Event{Type: "state", State: "finished", TargetLanguage: lang})
 					}
+					a.overlay.publish(overlayEvent{
+						Type:      "state",
+						SessionID: frame.SessionID,
+						State:     "finished",
+					})
 					return
 				}
 			}
