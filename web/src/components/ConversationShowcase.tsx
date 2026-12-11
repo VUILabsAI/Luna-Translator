@@ -67,7 +67,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const [started, setStarted] = useState(false)
   const startedRef = useRef(false)
   const [finished, setFinished] = useState(false)
-  const [paused, setPaused] = useState(false)
+  const [turnPaused, setPaused] = useState(false)
   const [muted, setMuted] = useState(false)
   const [changing, setChanging] = useState(false)
   const lock = useRef(false)
@@ -77,7 +77,6 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const pageEnded = useRef(false)
   const [loginCurrent] = useState(() => sessionMode === 'consumer' ? createConsumerSessionGuard() : () => true)
   const isCurrent = () => mounted.current && !pageExited.current && loginCurrent()
-    && (typeof document === 'undefined' || document.visibilityState !== 'hidden')
   const operationLease = () => {
     const generation = pageGeneration.current
     return () => isCurrent() && generation === pageGeneration.current
@@ -133,6 +132,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const [ttsPlaybackRate, changeTtsPlaybackRate] = useLiveTtsPlaybackRate()
   const session = useMultilingualRealtimeSession({
     endOnPageExit: true,
+    pauseOnBackground: true,
     playbackRate: ttsPlaybackRate,
     recorderFactory:communityRecorder,
     privacyGate: sessionMode !== 'eval' ? canaryAIPrivacyGate : undefined,
@@ -149,6 +149,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   useEffect(()=>{const stop=()=>{void session.stop()};window.addEventListener('community:audio-ended',stop);return()=>window.removeEventListener('community:audio-ended',stop)},[session.stop])
   useEffect(()=>{communityAudio.setBusy(['connecting','recording','processing'].includes(session.status));return()=>communityAudio.setBusy(false)},[session.status,communityAudio.setBusy])
   runtimeRef.current = session
+  const paused = turnPaused || session.paused
   useEffect(() => {
     if (sessionMode !== 'guest' || !['idle', 'finished', 'error'].includes(session.status)) return
     let active = true
@@ -190,7 +191,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     await committed
   }
   const switchTurn = async (side: ConversationSide, next = sidesRef.current) => {
-    if (!isCurrent() || lock.current || finished || pageEnded.current) return
+    if (!isCurrent() || document.visibilityState === 'hidden' || lock.current || finished || pageEnded.current) return
     const current = operationLease()
     lock.current = true; setChanging(true); setNotice('')
     try {
@@ -290,14 +291,11 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
       } catch { /* A storage failure must never keep a departed session alive. */ }
     }
     const visible = () => { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') pageExited.current = false }
-    const visibility = () => { if (document.visibilityState === 'hidden') exit(); else visible() }
     window.addEventListener('pagehide', exit)
     window.addEventListener('pageshow', visible)
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visibility)
     return () => {
       window.removeEventListener('pagehide', exit)
       window.removeEventListener('pageshow', visible)
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visibility)
     }
   }, [sessionMode])
   const finish = async (reason = completionReason.current) => {
@@ -371,7 +369,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     homeModes={<HomeModeSwitch value="conversation" disabled={started || changing} meetingAvailable={meetingAvailable} onChange={onHomeModeChange} />}
     notice={notice || session.error || audioDevices.error || (!ready ? health.reason || (loadFailed ? '无法读取服务配置，请刷新重试。' : '') : '')}
     infoNotice={changing ? '正在切换收音，上一句完成后继续。' : saving ? '正在保存本场对话…' : session.sourceWarning}
-    welcomeTitle="面对面对话" welcomeSubtitle="双方设备与播放音量可分别设置" hasContent={allRows.length > 0} controlDisabled={!ready || changing} pauseDisabled={changing}
+    welcomeTitle="面对面对话" welcomeSubtitle="双方设备与播放音量可分别设置" hasContent={allRows.length > 0} controlDisabled={!ready || changing} pauseDisabled={changing || session.inputDeviceSwitching}
     onModeChange={() => undefined} onControl={() => switchTurn(speaker)} onMute={() => setMuted(value => !value)} startLabel="开始对话"
     onPause={() => { void pauseOrResume() }}
     onComplete={() => { void finish().catch(() => undefined) }} onLeave={finish} leaveReady={!started || finished}>
