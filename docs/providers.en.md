@@ -6,7 +6,25 @@ Luna Translator's open-source community edition ships the Web client, iOS client
 
 ---
 
-## Option 1: OpenAI Realtime API (Global BYOK — Fastest Start)
+## Option 1: Luna Public API (Recommended — Dedicated Interpreting)
+
+API docs & key access: https://simultrans.lunalabs.cn/api-docs (**14 input languages, 19 output languages**, including Cantonese `yue` audio, structured terminology hotwords, and optional VAD; join [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90) to compare providers and contribute benchmark datasets).
+
+```dotenv
+DEMO_MODE=false
+LUNA_API_KEY=your-luna-api-key
+LUNA_WS_URL=wss://simultrans.lunalabs.cn/v1/realtime/translate
+LUNA_ENABLE_VAD=false
+LUNA_HOTWORDS='[{"source":"West Lake","target":"西湖"}]'
+```
+
+- Adapter location: `backend/providers/lunapublic/`. Sends `action=start` (`source_lang`, `target_lang`, `enable_tts=true`, `tts_backend=lunasi-tts-sc`, `voice_mode=preset`, `voice=avery`), streams `16 kHz` mono PCM16 binary frames (max 1 s per frame), and finishes with `action=finish`.
+- The [Luna Public API](https://simultrans.lunalabs.cn/api-docs) supports **14 input languages and 19 output languages** (including Cantonese `yue` text + audio).
+- `LUNA_HOTWORDS` accepts up to 20 structured `{"source","target"}` pairs (1–50 characters each).
+
+---
+
+## Option 2: OpenAI Realtime API (Global BYOK)
 
 Any developer with an OpenAI API key can run real-time speech-to-speech translation locally in under a minute without a GPU.
 
@@ -46,7 +64,7 @@ When `DEMO_MODE=false` and `OPENAI_API_KEY` is set:
 
 ---
 
-## Option 2: Google Gemini Live API (Global BYOK)
+## Option 3: Google Gemini Live API (Global BYOK)
 
 Any developer with a Gemini API key can run real-time speech-to-speech translation with the `gemini-4-live-translate` model.
 
@@ -68,24 +86,6 @@ When `DEMO_MODE=false` and `GEMINI_API_KEY` is set, the Go backend registers the
 - **Captions**: `inputTranscription` / `outputTranscription` chunks become `source_update` / `translation_update`, and are committed as `source_done` / `translation_done` at `turnComplete` or `interrupted` (`generationComplete` does not close a segment, and an interrupted segment keeps its ID until `turnComplete` or the next generation; remaining drafts are flushed when the drain ends). A malformed JSON frame is reported as a sanitized protocol error; unknown fields are ignored.
 - **Voice**: By default Gemini mirrors each speaker's voice. Set `GEMINI_LIVE_VOICE` (for example `Kore`) to use one preset voice for every speaker. Gemini Live Translate supports translation-specific system instructions at setup but not tools; this adapter currently sets none. `GEMINI_LIVE_URL` may use `ws://` only for loopback hosts because the key travels in the query string; upstream error text is scrubbed of the key before it is surfaced.
 - **Languages**: Source language is auto-detected; Luna codes are mapped to BCP-47 (`zh` → `zh-Hans`, `pt` → `pt-BR`). Targets: `zh`, `en`, `ja`, `ko`, `de`, `fr`, `ru`, `pt`, `es`, `it`, `ar`, `id`, `vi`, `th`, `ms`, `ur`, `tr`, `sw`.
-
----
-
-## Option 3: Luna Public API (`backend/providers/lunapublic/`)
-
-API docs: https://simultrans.lunalabs.cn/api-docs
-
-```dotenv
-DEMO_MODE=false
-LUNA_API_KEY=your-luna-api-key
-LUNA_WS_URL=wss://simultrans.lunalabs.cn/v1/realtime/translate
-LUNA_ENABLE_VAD=false
-LUNA_HOTWORDS='[{"source":"West Lake","target":"西湖"}]'
-```
-
-- Sends `action=start` (`source_lang`, `target_lang`, `enable_tts=true`, `tts_backend=lunasi-tts-sc`, `voice_mode=preset`, `voice=avery`), then streams `16 kHz` mono PCM16 binary frames (max 1 s per frame), and finishes with `action=finish`.
-- Supports `zh` and `en` source languages and 19 target languages (including Cantonese `yue` text + audio).
-- `LUNA_HOTWORDS` accepts up to 20 structured `{"source","target"}` pairs (1–50 characters each).
 
 ---
 

@@ -49,13 +49,13 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 ```sh
 cp .env.example .env
-# Set DEMO_MODE=false and add OPENAI_API_KEY, GEMINI_API_KEY, or LUNA_API_KEY in .env
+# Set DEMO_MODE=false and add LUNA_API_KEY (recommended), OPENAI_API_KEY, or GEMINI_API_KEY in .env
 # Fastest start (pre-built multi-arch GHCR images, linux/amd64 + linux/arm64):
 docker compose -f compose.yaml -f compose.images.yaml up -d
 # Or build locally from source: ./start.sh
 ```
 
-Supports **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, **Luna Public API**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
+Supports **Luna Public API (Dedicated Interpreting — 14 input / 19 output languages)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
 
 ### At-a-glance capabilities (live translate + translated voice)
 
@@ -227,9 +227,9 @@ Configure only the capabilities you need:
 
 | Capability | Recommended service | Requirements | Purpose |
 |---|---|---|---|
-| Global BYOK translation | [OpenAI Realtime API](docs/providers.en.md#option-1-openai-realtime-api-global-byok--fastest-start) | `OPENAI_API_KEY` | Instant live speech-to-speech translation (18 source / 18 target languages, automatic `16 kHz → 24 kHz` resampling and source transcription). |
-| Global BYOK translation | [Google Gemini Live API](docs/providers.en.md#option-2-google-gemini-live-api-global-byok) | `GEMINI_API_KEY` | Direct `16 kHz` streaming speech-to-speech translation (`gemini-4-live-translate`, 24 kHz translated audio, auto source language detection & optional preset voice). |
-| Dedicated interpreting | [Luna public API](https://simultrans.lunalabs.cn/api-docs) | `LUNA_API_KEY` | Live translated text and synthesized speech (incl. Cantonese audio), hotwords, and optional VAD. |
+| **Dedicated interpreting (#1 Recommended)** | **[Luna Public API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY` | **14 input / 19 output languages** (see [API docs](https://simultrans.lunalabs.cn/api-docs)); live translated text and synthesized speech (incl. Cantonese audio), terminology hotwords, and optional VAD. |
+| Global BYOK translation | [OpenAI Realtime API](docs/providers.en.md#option-2-openai-realtime-api-global-byok) | `OPENAI_API_KEY` | Instant live speech-to-speech translation (18 source / 18 target languages, automatic `16 kHz → 24 kHz` resampling and source transcription). |
+| Global BYOK translation | [Google Gemini Live API](docs/providers.en.md#option-3-google-gemini-live-api-global-byok) | `GEMINI_API_KEY` | Direct `16 kHz` streaming speech-to-speech translation (`gemini-4-live-translate`, 24 kHz translated audio, auto source language detection & optional preset voice). |
 | Optional translation provider | [Model Studio Qwen LiveTranslate](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime) | API key, workspace and region | Chinese, English, German, Spanish, Italian, Swedish, French, Dutch and Danish input for single-speaker Web sessions. |
 | Source transcription | [Model Studio `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API key, workspace and region | Source captions alongside the Luna stream. |
 | Vector scoring | [Model Studio `text-embedding-v4`](https://help.aliyun.com/zh/model-studio/text-embedding-synchronous-api) | API key and full Embedding endpoint | A backend API for whole-utterance similarity scoring and developer extensions. |
@@ -237,20 +237,24 @@ Configure only the capabilities you need:
 Copy `.env.example` to `.env` (`cp .env.example .env` on macOS / Linux, or `Copy-Item .env.example .env` in PowerShell), then edit:
 
 ```dotenv
-# Option 1 (Global BYOK): OpenAI Realtime API — only OPENAI_API_KEY is required.
+# Option 1 (Recommended — Dedicated Interpreting): Luna Public API
+# 14 input / 19 output languages, Cantonese audio, terminology hotwords & optional VAD.
+# Docs & API key: https://simultrans.lunalabs.cn/api-docs
 DEMO_MODE=false
-OPENAI_API_KEY=your-openai-api-key
+LUNA_API_KEY=your-luna-api-key
 # Optional overrides:
+# LUNA_ENABLE_VAD=false
+# LUNA_HOTWORDS='[{"source":"West Lake","target":"西湖"}]'
+
+# Option 2 (Global BYOK): OpenAI Realtime API — only OPENAI_API_KEY is required.
+# OPENAI_API_KEY=your-openai-api-key
 # OPENAI_REALTIME_MODEL=gpt-realtime
 # OPENAI_REALTIME_VOICE=alloy
 
-# Option 2 (Global BYOK): Google Gemini Live API — only GEMINI_API_KEY is required.
+# Option 3 (Global BYOK): Google Gemini Live API — only GEMINI_API_KEY is required.
 # GEMINI_API_KEY=your-gemini-api-key
 # GEMINI_LIVE_MODEL=gemini-4-live-translate
 # GEMINI_LIVE_VOICE=
-
-# Option 3: Luna public API (translated text and speech).
-LUNA_API_KEY=
 
 # Option 4: Optional Model Studio source transcription. Set true to enable LiveTranslate too.
 ENABLE_BAILIAN_TRANSLATE=false
@@ -258,6 +262,9 @@ DASHSCOPE_API_KEY=
 DASHSCOPE_WORKSPACE_ID=
 DASHSCOPE_REGION=cn-beijing
 ```
+
+> [!NOTE]
+> **Community Multi-API Benchmark & Evaluation Dataset**: Configure `LUNA_API_KEY` alongside OpenAI Realtime, Gemini Live, or Qwen LiveTranslate in `.env` to compare latency (TTFT / TTFA), terminology accuracy, and multilingual quality on identical 16 kHz WAV clips. Join [**Issue #90**](https://github.com/VUILabsAI/Luna-Translator/issues/90) to share your benchmark results and contribute open evaluation datasets!
 
 Run the startup script again to apply the configuration. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md) for all environment variables, custom Realtime gateways, hotwords, VAD, and language support. Keep your `.env` and credentials out of commits and public Issues.
 

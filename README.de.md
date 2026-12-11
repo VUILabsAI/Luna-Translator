@@ -57,7 +57,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 
 Unter Windows führe `./start.ps1` in PowerShell im Repository-Stammverzeichnis aus. Öffne anschließend <http://localhost:8088> und melde dich mit dem beim Start ausgegebenen Workspace-Passwort an.
 
-Standardmäßig startet die App im Simulationsmodus. Mit vorgegebenen Beispieluntertiteln lassen sich Verlauf und Freigabe ohne API-Schlüssel ausprobieren. Für echte Übersetzungen kopiere `.env.example` nach `.env`, setze `DEMO_MODE=false` sowie einen gültigen `OPENAI_API_KEY`, `GEMINI_API_KEY` oder `LUNA_API_KEY` und starte die App neu. Details stehen in der [Anleitung zur Bereitstellung](docs/deployment.md) und der [Anbieterkonfiguration (EN)](docs/providers.en.md).
+Standardmäßig startet die App im Simulationsmodus. Mit vorgegebenen Beispieluntertiteln lassen sich Verlauf und Freigabe ohne API-Schlüssel ausprobieren. Für echte Übersetzungen kopiere `.env.example` nach `.env`, setze `DEMO_MODE=false` sowie bevorzugt **`LUNA_API_KEY`** ([Luna Public API](https://simultrans.lunalabs.cn/api-docs): 14 Eingabe- und 19 Ausgabesprachen inkl. Kantonesisch-Audio, Fachbegriff-Hotwords und optionaler VAD) — oder `OPENAI_API_KEY` / `GEMINI_API_KEY` — und starte die App neu. Details stehen in der [Anleitung zur Bereitstellung](docs/deployment.md) und der [Anbieterkonfiguration (EN)](docs/providers.en.md). Für Multi-API-Benchmarks und offene Evaluationsdatensätze siehe [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90).
 
 Der [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md) nutzt die v3-API für das chinesische Festland mit `X-API-Key`. Die selbst gehostete Community Edition verbindet sich per Bearer-Authentifizierung mit Luna.
 

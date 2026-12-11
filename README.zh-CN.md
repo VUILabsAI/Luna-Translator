@@ -51,13 +51,13 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 ```sh
 cp .env.example .env
-# 将 DEMO_MODE=false，填入 OPENAI_API_KEY、GEMINI_API_KEY 或 LUNA_API_KEY
+# 将 DEMO_MODE=false，优先填入 LUNA_API_KEY（或 OPENAI_API_KEY / GEMINI_API_KEY）
 # 最快启动（直接拉取公开多架构 GHCR 镜像，支持 linux/amd64 + linux/arm64，无需本地编译）：
 docker compose -f compose.yaml -f compose.images.yaml up -d
 # 或本地源码构建启动：./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）**、**Luna 公共 API** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
+Go 后端（`/ws/translate`）统一支持 **Luna 公共 API（专用同传，14 种输入 / 19 种输出语言）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
 
 ### 核心能力与使用场景速查
 
@@ -229,9 +229,9 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 
 | 能力 | 推荐服务 | 接入准备 | 在社区版中的用途 |
 |---|---|---|---|
+| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY` | 支持 **14 种输入语言、19 种输出语言**（见 [API 文档](https://simultrans.lunalabs.cn/api-docs)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
 | 全球通用 BYOK 同传 | [OpenAI Realtime API](docs/providers.md#openai-realtime-api全球通用-byok) | `OPENAI_API_KEY` | 18 种输入/输出语言实时语音同传，服务端自动完成 `16 kHz → 24 kHz` 重采样与并行原文转写。 |
 | 全球通用 BYOK 同传 | [Google Gemini Live API](docs/providers.md#google-gemini-live-api全球通用-byok) | `GEMINI_API_KEY` | 直接推流 `16 kHz` PCM16（`gemini-4-live-translate`），输出 24 kHz 译音，支持源语种自动识别与可选预设音色。 |
-| 专用同传 | [Luna 公共 API](https://simultrans.lunalabs.cn/api-docs) | `LUNA_API_KEY` | 实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
 | 原文识别 | [百炼 `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API Key、工作空间与地域 | 为 Luna 链路补充原文字幕。 |
 | 可选翻译服务 | [百炼 Qwen LiveTranslate](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime) | API Key、工作空间与地域 | Web 单人同传支持中、英、德、西、意、瑞典、法、荷兰和丹麦语输入。 |
 | 向量评分 | [百炼 `text-embedding-v4`](https://help.aliyun.com/zh/model-studio/text-embedding-synchronous-api) | API Key 与 Embedding 完整接口地址 | 通过后端接口计算整段原译文相似度，供开发者调用与扩展。 |
@@ -239,20 +239,23 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 先复制配置示例（macOS / Linux 使用 `cp .env.example .env`；PowerShell 使用 `Copy-Item .env.example .env`），再编辑 `.env`：
 
 ```dotenv
-# 方案 1（全球通用 BYOK）：OpenAI Realtime API，只填 OPENAI_API_KEY 即可开箱跑通。
+# 方案 1（首选，专用同传）：Luna 公共 API — 支持 14 种输入、19 种输出语言，含粤语音轨、术语热词与可选 VAD。
+# API 文档与密钥申请：https://simultrans.lunalabs.cn/api-docs
 DEMO_MODE=false
-OPENAI_API_KEY=your-openai-api-key
-# 可选覆盖：
+LUNA_API_KEY=your-luna-api-key
+# 可选热词与推理侧 VAD：
+# LUNA_ENABLE_VAD=false
+# LUNA_HOTWORDS='[{"source":"西湖","target":"West Lake"}]'
+
+# 方案 2（全球通用 BYOK）：OpenAI Realtime API，只填 OPENAI_API_KEY 即可开箱跑通。
+# OPENAI_API_KEY=your-openai-api-key
 # OPENAI_REALTIME_MODEL=gpt-realtime
 # OPENAI_REALTIME_VOICE=alloy
 
-# 方案 2（全球通用 BYOK）：Google Gemini Live API，只填 GEMINI_API_KEY 即可开箱跑通。
+# 方案 3（全球通用 BYOK）：Google Gemini Live API，只填 GEMINI_API_KEY 即可开箱跑通。
 # GEMINI_API_KEY=your-gemini-api-key
 # GEMINI_LIVE_MODEL=gemini-4-live-translate
 # GEMINI_LIVE_VOICE=
-
-# 方案 3：Luna 公共 API（实时译文与译音）。
-LUNA_API_KEY=
 
 # 方案 4：可选百炼原文识别。设为 true 同时启用 LiveTranslate。
 ENABLE_BAILIAN_TRANSLATE=false
@@ -260,6 +263,9 @@ DASHSCOPE_API_KEY=
 DASHSCOPE_WORKSPACE_ID=
 DASHSCOPE_REGION=cn-beijing
 ```
+
+> [!NOTE]
+> **欢迎参与多模型同传横向评测与数据集共建**：在 `.env` 中同时填入 `LUNA_API_KEY` 与其他服务商密钥后，即可在设置中自由切换、用同一段 16 kHz WAV 录音横向对比首字延迟、译音延迟、术语命中率与 14 输入 / 19 输出语种表现。欢迎前往 [**Issue #90（多 API 同传评测与数据集征集）**](https://github.com/VUILabsAI/Luna-Translator/issues/90) 提交你的评测报告与开放评测数据集！
 
 重新运行启动脚本以应用配置。更多参数（热词、VAD、粤语音轨、自定义 Realtime 网关与协议细节）见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）及 [流式架构与延迟指南](docs/engineering-streaming.md)。自己的 `.env` 和密钥应留在本机，不提交到仓库或公开 Issue。
 

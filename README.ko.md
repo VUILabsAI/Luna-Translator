@@ -57,7 +57,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 
 Windows PowerShell에서는 저장소 루트에서 `./start.ps1`을 실행하세요. 시작이 끝나면 <http://localhost:8088>을 열고 시작 시 출력된 워크스페이스 비밀번호로 로그인합니다.
 
-기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 유효한 `OPENAI_API_KEY`, `GEMINI_API_KEY` 또는 `LUNA_API_KEY`를 설정한 뒤 다시 시작하세요. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정(영어)](docs/providers.en.md)을 참고하세요.
+기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 최우선 추천 **`LUNA_API_KEY`**([Luna 공개 API](https://simultrans.lunalabs.cn/api-docs): 14개 입력 언어 / 19개 출력 언어, 광둥어 음성·용어 핫워드·VAD 지원) 또는 `OPENAI_API_KEY` / `GEMINI_API_KEY`를 설정한 뒤 다시 시작하세요. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정(영어)](docs/providers.en.md)을 참고하세요. 다중 API 비교 벤치마크 및 평가 데이터셋 기여는 [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90)에서 참여할 수 있습니다.
 
 API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/README.en.md)을 참고하세요. 이 예제는 중국 본토 v3 API에 `X-API-Key`로 연결합니다. 자체 호스팅 에디션의 Luna 연결에는 Bearer 인증을 사용합니다.
 
