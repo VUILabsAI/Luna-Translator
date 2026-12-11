@@ -89,6 +89,19 @@ export function pcm16HasSignal(pcm: Uint8Array, minimumPeak = 8) {
   return pcm16Peak(pcm) >= minimumPeak
 }
 
+/** Normalized RMS energy in [0, 1] for little-endian signed 16-bit PCM. */
+export function pcm16Rms(pcm: Uint8Array): number {
+  const sampleCount = Math.floor(pcm.byteLength / 2)
+  if (sampleCount <= 0) return 0
+  const view = new DataView(pcm.buffer, pcm.byteOffset, sampleCount * 2)
+  let sumSquares = 0
+  for (let offset = 0; offset < sampleCount * 2; offset += 2) {
+    const sample = view.getInt16(offset, true) / 32768
+    sumSquares += sample * sample
+  }
+  return Math.sqrt(sumSquares / sampleCount)
+}
+
 export function pcm16DurationMs(byteLength: number, sampleRate: number) {
   if (!Number.isFinite(byteLength) || byteLength < 2 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
     return null

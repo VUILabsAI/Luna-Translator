@@ -272,3 +272,135 @@
 .consumer-history-rejoinable .consumer-history-entry-title{font-size:16px;line-height:24px}
 .consumer-history-rejoinable .consumer-history-entry-languages{font-size:14px;line-height:22px}
 .consumer-history-rejoinable .consumer-history-entry-foot{height:auto;min-height:22px}
+
+/* In-session keyword search (components/HistorySearch.tsx). */
+.history-search {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.08rem;
+  margin: 0 0 0.12rem;
+  font-size: 0.14rem;
+}
+
+.history-search-label {
+  flex: 1 1 100%;
+  display: block;
+}
+
+.history-search-label-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.history-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.history-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 0.36rem;
+  padding: 0 0.36rem 0 0.14rem;
+  border: 0.01rem solid #dfe1df;
+  border-radius: 99.99rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.history-search-input:focus-visible,
+.history-search-clear:focus-visible,
+.history-search-time:focus-visible {
+  outline: 0.02rem solid #568157;
+  outline-offset: 0.03rem;
+}
+
+.history-search-clear {
+  position: absolute;
+  top: 0.04rem;
+  right: 0.06rem;
+  width: 0.28rem;
+  height: 0.28rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(10, 15, 10, 0.55);
+  font-size: 0.18rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.history-search-count {
+  margin: 0;
+  color: rgba(10, 15, 10, 0.55);
+}
+
+.history-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-search-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.history-search-time {
+  flex: none;
+  padding: 0.02rem 0.08rem;
+  border: 0.01rem solid #dfe1df;
+  border-radius: 99.99rem;
+  background: #fff;
+  color: #456446;
+  font: 600 0.12rem/0.18rem Poppins, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.history-search-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.history-search-text p {
+  margin: 0 0 0.04rem;
+  overflow-wrap: anywhere;
+}
+
+.history-search-translation {
+  color: rgba(10, 15, 10, 0.7);
+}
+
+.history-search-mark {
+  border-radius: 0.02rem;
+  background: rgba(86, 129, 87, 0.28);
+  color: inherit;
+}
+
+@media (hover: hover) {
+  button.history-search-time:hover,
+  .history-search-clear:hover {
+    background: #f1f5f2;
+  }
+}
+
+.history-search-time--static {
+  border-color: transparent;
+  background: transparent;
+  color: rgba(10, 15, 10, 0.45);
+  cursor: default;
+}

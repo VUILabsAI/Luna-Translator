@@ -12,6 +12,8 @@ import { groupTimedTranscriptSentences } from '@simultrans/ui-shared/src/lib/tra
 import { latestLineTail } from '@simultrans/core/textJoin'
 
 export type MultilingualShowcaseRow = {
+  /** Unique key of the matching history search segment (ids can repeat across duo sides). */
+  searchKey?: string
   /** Known turn language for script-aware source rendering (conversation). */
   sourceLanguage?: string
   id: string

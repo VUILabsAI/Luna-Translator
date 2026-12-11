@@ -35,6 +35,8 @@ import { useHistoryTitle } from '../hooks/useHistoryTitle'
 import { createConsumerShareLink, type ConsumerHistoryTitle } from '../lib/consumerHistory'
 import type { SessionSettings } from '../lib/sessionSettings'
 import { asrDisplayText } from '../lib/showcaseTranscript'
+import { HistorySearch, SegmentTimestamp } from './HistorySearch'
+import type { SearchSegment } from '../lib/historySearch'
 import { conversationHistoryRowSessionId } from '../lib/conversationAudio'
 
 export type FinishedSessionData = ConsumerHistoryTitle & {
@@ -45,6 +47,8 @@ export type FinishedSessionData = ConsumerHistoryTitle & {
   unassignedRows?: MultilingualShowcaseRow[]
   /** 单人一个，双人 [甲, 乙]。 */
   sessionIds: string[]
+  /** Segments for in-session keyword search (startMs only when the record stored timing). */
+  searchSegments?: SearchSegment[]
   mode: 'solo' | 'duo'
   durationMs?: number
   createdAt?: string
@@ -166,11 +170,17 @@ export function FinishedSessionView({
       : meeting ? <MeetingRecordShare historyId={data.historyId} />
         : <ConsumerSessionShare historyId={data.historyId} sessionId={data.sessionIds.join(':')} saving={false} onResolved={noop} />,
   }
+  const search: SearchProps = {
+    sessionKey: `${data.historyId || ''}:${data.sessionIds.join(':')}`,
+    segments: data.searchSegments || [],
+    hasAudio: playback.hasTrack,
+    onSeek: (seconds, segment) => { void playback.play({ sessionId: segment.sessionId, startMs: Math.round(seconds * 1000), outputDeviceId: 'default', key: `search:${segment.key}` }) },
+  }
   // 会议记录没有音频（会中只存文字），不出「完整音频」卡。
-  if (data.meetingRows) return <MeetingFinished rows={data.meetingRows} summary={summary} frameProps={frameProps} extra={extra} footer={footer} publicShare={readOnly} />
+  if (data.meetingRows) return <MeetingFinished rows={data.meetingRows} summary={summary} frameProps={frameProps} extra={extra} footer={footer} publicShare={readOnly} search={search} />
   return data.mode === 'duo'
-    ? <DuoFinished data={data} playback={playback} summary={summary} frameProps={frameProps} extra={<><SessionAudioDownloads archives={archives === null ? null : playback.archives} sessionIds={data.sessionIds} playingKey={playback.playingKey} onPlay={playback.stop} />{extra}</>} footer={footer} readOnly={!canRate} />
-    : <SoloFinished data={data} playback={playback} summary={summary} frameProps={frameProps} extra={<><SessionAudioDownloads archives={archives === null ? null : playback.archives} sessionIds={data.sessionIds} playingKey={playback.playingKey} onPlay={playback.stop} />{extra}</>} footer={footer} readOnly={!canRate} />
+    ? <DuoFinished data={data} playback={playback} summary={summary} frameProps={frameProps} extra={<><SessionAudioDownloads archives={archives === null ? null : playback.archives} sessionIds={data.sessionIds} playingKey={playback.playingKey} onPlay={playback.stop} />{extra}</>} footer={footer} readOnly={!canRate} search={search} />
+    : <SoloFinished data={data} playback={playback} summary={summary} frameProps={frameProps} extra={<><SessionAudioDownloads archives={archives === null ? null : playback.archives} sessionIds={data.sessionIds} playingKey={playback.playingKey} onPlay={playback.stop} />{extra}</>} footer={footer} readOnly={!canRate} search={search} />
 }
 
 /**
@@ -265,7 +275,7 @@ function MeetingSpeakerLabel({ speaker, publicShare }: { speaker: MeetingSpeaker
   )
 }
 
-function MeetingFinished({ rows, summary, frameProps, extra, footer, publicShare }: { rows: MeetingFinishedRow[]; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; publicShare: boolean }) {
+function MeetingFinished({ rows, summary, frameProps, extra, footer, publicShare, search }: { rows: MeetingFinishedRow[]; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; publicShare: boolean; search: SearchProps }) {
   const follow = useTranscriptFollow(rows.length, false)
   return (
     <ShowcaseFrame
@@ -280,8 +290,11 @@ function MeetingFinished({ rows, summary, frameProps, extra, footer, publicShare
       <div className="realtime-showcase-transcript showcase-multilingual-transcript showcase-multilingual-transcript--completed showcase-multilingual-transcript--finished showcase-meeting-record-transcript" ref={follow.transcriptRef} onScroll={follow.onScroll} onPointerDown={follow.onPointerDown} onPointerUp={follow.onPointerUp} onPointerCancel={follow.onPointerUp}>
         <div className="realtime-showcase-transcript-track">
           {/* 不做跨行的行首标点挪移（moveLeadingTranslationPunctuation）：相邻两行可能是不同的人。 */}
-          {rows.map((row) => (
-            <div key={row.id} className="showcase-meeting-turn" style={meetingTurnStyle}>
+          <HistorySearch key={search.sessionKey} segments={search.segments} hasAudio={search.hasAudio} onSeek={search.onSeek}>
+          {rows.map((row, rowIndex) => {
+            const ts = rowTimestamp(search, row.searchKey)
+            return (
+            <div key={`${rowIndex}:${row.id}`} className="showcase-meeting-turn" style={meetingTurnStyle}>
               {row.speaker && <MeetingSpeakerLabel speaker={row.speaker} publicShare={publicShare} />}
               {/* 与单人历史行同一套样式（原文 + 这一路译文），但没有音频可播、不收赞踩，所以不出页脚；
                   本人那句只有原文，不出「…」占位的译文行。 */}
@@ -304,9 +317,12 @@ function MeetingFinished({ rows, summary, frameProps, extra, footer, publicShare
                     onTextProgress={follow.onTextProgress}
                   />
                 )}
+                {ts && <footer className="showcase-row-footer">{ts}</footer>}
               </article>
             </div>
-          ))}
+            )
+          })}
+          </HistorySearch>
           {rows.length === 0 && <p className="showcase-finished-empty-title"><LocalizedText source="本次没有识别到语音" /></p>}
           {extra && <div className="showcase-finished-extras">{extra}</div>}
         </div>
@@ -317,6 +333,12 @@ function MeetingFinished({ rows, summary, frameProps, extra, footer, publicShare
 }
 
 type Playback = ReturnType<typeof useArchivedAudioPlayback>
+type SearchProps = { sessionKey: string; segments: readonly SearchSegment[]; hasAudio: (sessionId: string) => boolean; onSeek: (seconds: number, segment: SearchSegment) => void }
+/** Timestamp node for a row id (seek button when audio exists, plain text otherwise, null without stored timing). */
+function rowTimestamp(search: SearchProps, key: string | undefined): ReactNode {
+  const segment = key === undefined ? undefined : search.segments.find(candidate => candidate.key === key)
+  return segment ? <SegmentTimestamp segment={segment} audioAvailable={search.hasAudio(segment.sessionId)} onSeek={search.onSeek} /> : null
+}
 type FrameProps = Omit<Parameters<typeof ShowcaseFrame>[0], 'mode' | 'toolbar' | 'children'>
 
 function FinishedTranscriptRow({ sessionId, ...props }: Omit<Parameters<typeof SoloTranscriptRow>[0], 'feedback'> & { sessionId: string }) {
@@ -326,7 +348,7 @@ function FinishedTranscriptRow({ sessionId, ...props }: Omit<Parameters<typeof S
   return <SoloTranscriptRow {...props} feedback={feedback} />
 }
 
-function SoloFinished({ data, playback, summary, frameProps, extra, footer, readOnly }: { data: FinishedSessionData; playback: Playback; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; readOnly: boolean }) {
+function SoloFinished({ data, playback, summary, frameProps, extra, footer, readOnly, search }: { search: SearchProps; data: FinishedSessionData; playback: Playback; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; readOnly: boolean }) {
   const languages = data.targetLanguages
   const [primaryLanguage, setPrimaryLanguage] = useState(languages[0] || '')
   useEffect(() => {
@@ -348,6 +370,7 @@ function SoloFinished({ data, playback, summary, frameProps, extra, footer, read
     >
       <div className="realtime-showcase-transcript showcase-multilingual-transcript showcase-multilingual-transcript--completed showcase-multilingual-transcript--finished" {...follow.playbackGesture} ref={follow.transcriptRef} onScroll={follow.onScroll} onPointerDown={follow.onPointerDown} onPointerUp={follow.onPointerUp} onPointerCancel={follow.onPointerUp}>
         <div className="realtime-showcase-transcript-track">
+          <HistorySearch key={search.sessionKey} segments={search.segments} hasAudio={search.hasAudio} onSeek={search.onSeek}>
           {moveLeadingTranslationPunctuation(rows).map((row, rowIndex) => {
             const rowSessionId = conversationHistoryRowSessionId(row.id, data.sessionIds) || sessionId
             const audioRows = rows.filter(candidate => (conversationHistoryRowSessionId(candidate.id, data.sessionIds) || sessionId) === rowSessionId)
@@ -373,6 +396,7 @@ function SoloFinished({ data, playback, summary, frameProps, extra, footer, read
                 playingLanguages={playingLanguages}
                 playedLanguages={playedLanguages}
                 showFeedback={!readOnly}
+                timestamp={rowTimestamp(search, row.searchKey)}
                 typewriterEnabled={false}
                 onTextProgress={follow.onTextProgress}
                 onPlaySource={() => { void playback.play({ sessionId: rowSessionId, startMs: row.startMs, endMs: showcaseAudioEndMs(audioRows, audioRowIndex), outputDeviceId: 'default', key: sourceKey }) }}
@@ -380,6 +404,7 @@ function SoloFinished({ data, playback, summary, frameProps, extra, footer, read
               />
             )
           })}
+          </HistorySearch>
           {rows.length === 0 && <p className="showcase-finished-empty-title"><LocalizedText source="本次没有识别到语音" /></p>}
           {extra && <div className="showcase-finished-extras">{extra}</div>}
         </div>
@@ -389,7 +414,7 @@ function SoloFinished({ data, playback, summary, frameProps, extra, footer, read
   )
 }
 
-function DuoFinished({ data, playback, summary, frameProps, extra, footer, readOnly }: { data: FinishedSessionData; playback: Playback; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; readOnly: boolean }) {
+function DuoFinished({ data, playback, summary, frameProps, extra, footer, readOnly, search }: { search: SearchProps; data: FinishedSessionData; playback: Playback; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; readOnly: boolean }) {
   const leftLanguages = data.leftTargetLanguages || []
   const rightLanguages = data.rightTargetLanguages || []
   const [leftPrimaryLanguage, setLeftPrimaryLanguage] = useState(leftLanguages[0] || '')
@@ -416,6 +441,7 @@ function DuoFinished({ data, playback, summary, frameProps, extra, footer, readO
     >
       <div className="realtime-showcase-transcript showcase-multilingual-transcript showcase-duo-transcript showcase-multilingual-transcript--completed showcase-multilingual-transcript--finished" {...follow.playbackGesture} ref={follow.transcriptRef} onScroll={follow.onScroll} onPointerDown={follow.onPointerDown} onPointerUp={follow.onPointerUp} onPointerCancel={follow.onPointerUp}>
         <div className="realtime-showcase-transcript-track">
+          <HistorySearch key={search.sessionKey} segments={search.segments} hasAudio={search.hasAudio} onSeek={search.onSeek}>
           {moveLeadingTranslationPunctuation(bubbles).map((bubble) => {
             const source = asrDisplayText(bubble.source)
             const primaryLanguage = bubble.side === 'a' ? leftPrimaryLanguage : rightPrimaryLanguage
@@ -465,16 +491,19 @@ function DuoFinished({ data, playback, summary, frameProps, extra, footer, readO
                 />
                 <footer className="showcase-row-footer">
                   {!readOnly ? <SentenceFeedback unitId={bubble.id} feedback={bubble.side === 'a' ? leftFeedback : rightFeedback} context={{ sourceText: bubble.source, translationText: bubble.translations[primaryLanguage], targetLanguage: primaryLanguage, side: bubble.side, startMs: Math.round(bubble.startMs) }} /> : <span />}
+                  {rowTimestamp(search, bubble.searchKey)}
                 </footer>
                 </div>
               </article>
             )
           })}
-          {(data.unassignedRows || []).map(row => <section key={row.id} aria-label="未标注说话人的转录">
+          {(data.unassignedRows || []).map((row, rowIndex) => <section key={`${rowIndex}:${row.id}`} aria-label="未标注说话人的转录">
             <p>已保存内容（未标注说话人）</p>
             {row.source && <p>{asrDisplayText(row.source)}</p>}
             {Object.entries(row.translations).map(([language, text]) => text.trim() ? <p key={language}>{chineseLanguageNames[language] || language}：{text}</p> : null)}
+            {rowTimestamp(search, row.searchKey)}
           </section>)}
+          </HistorySearch>
           {(['a', 'b'] as const).map(side => {
             const language = side === 'a' ? leftPrimaryLanguage : rightPrimaryLanguage
             return language && (data.bubbles || []).some(bubble => bubble.side === side)

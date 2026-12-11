@@ -16,17 +16,17 @@
 <!-- rankings:hero:end -->
 
 <p align="center">
-  <strong>
-    <a href="https://simultrans.vuilabs.ai/">Try online</a> ·
-    <a href="solutions/classroom/translation-en.wav?raw=true">Hear a sample</a> ·
-    <a href="examples/quickstart/README.en.md">Go&nbsp;API&nbsp;Quickstart</a>
-  </strong>
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-welcome-en-dark.svg" /><img src="docs/assets/badges/cta-welcome-en.svg" alt="Official Website →" height="40" /></picture></a>&nbsp;
+  <a href="https://apps.apple.com/us/app/luna-translator/id6806330215"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-en-dark.svg" /><img src="docs/assets/badges/cta-appstore-en.svg" alt="Download on the App Store" height="40" /></picture></a>&nbsp;
+  <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-macos-en-dark.svg" /><img src="docs/assets/badges/cta-macos-en.svg" alt="Download macOS DMG" height="40" /></picture></a>&nbsp;
+  <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-android-en-dark.svg" /><img src="docs/assets/badges/cta-android-en.svg" alt="Download Android APK" height="40" /></picture></a>&nbsp;
+  <a href="#installation-and-quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-docker-en-dark.svg" /><img src="docs/assets/badges/cta-docker-en.svg" alt="Self-Host (Docker)" height="40" /></picture></a>
 </p>
 
 <p align="center">
-  <strong>Official</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/">Website</a> · <a href="https://apps.apple.com/us/app/luna-translator/id6806330215">iOS (US)</a><br />
-  <strong>Mainland China</strong> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a><br />
-  <strong>Community edition</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a> · <a href="#installation-and-quick-start">Docker</a> · <a href="ios/README.en.md">iOS&nbsp;source</a> · <a href="macos/README.en.md">macOS&nbsp;source</a> · <a href="android/README.en.md">Android&nbsp;source</a>
+  <strong>Official websites</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China / 国内官网 (lunalabs.cn)</a><br />
+  <strong>Official apps</strong> · iOS App Store (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">US</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">Hong Kong</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">Mainland China</a>) · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
+  <strong>Open-source community</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Hear a sample</a> · <a href="examples/quickstart/README.en.md">Go&nbsp;API</a> · <a href="ios/README.en.md">iOS</a> · <a href="macos/README.en.md">macOS</a> · <a href="android/README.en.md">Android</a>
 </p>
 
 <p align="center">
@@ -40,6 +40,10 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 **29-second unsimulated Chinese → English live interpreting demo** ([download MP4](docs/assets/official-ios-live-demo.mp4?raw=true)).  
 **Real Luna v3 audio sample:** [English output (WAV)](solutions/classroom/translation-en.wav?raw=true) · [Mandarin input (WAV)](solutions/classroom/sample-zh.wav?raw=true) · [Transcript](solutions/classroom/translation-en.txt) · [Validation (13.81 s → 15.03 s)](solutions/classroom/validation.md#live-v3-validation)
+
+> [!TIP]
+> **Want this exact live interpreting experience in 10 seconds (no Docker, no API keys)?**  
+> Download the official apps — **iOS App Store** ([**US**](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**Hong Kong**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**Mainland China**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) — or visit our official websites: [**Global (`vuilabs.ai`)**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) / [**China 国内官网 (`lunalabs.cn`)**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github). Prefer full self-hosting with your own API keys? Start locally in 60 seconds below.
 
 ### Run locally in 60 seconds (BYOK, no GPU required)
 
@@ -62,7 +66,17 @@ Supports **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, **Lu
 | **System audio & meetings / livestreams** | Capture desktop/browser/meeting audio on macOS without virtual drivers; designed for **Zoom, Microsoft Teams, Google Meet, Tencent Meeting (腾讯会议)**, lectures, and streams. |
 | **Self-hosted & BYOK (no GPU)** | Deploy locally with Docker Compose (`./start.sh`) using your own **OpenAI Realtime**, **Google Gemini Live**, **Luna**, or **Qwen LiveTranslate** key, or try `DEMO_MODE=true` zero-key simulation. |
 
-> **Entity note:** **Luna Translator** (*Luna 同传*) by [VUI Labs](https://simultrans.vuilabs.ai/welcome/en/) is a real-time **speech-to-speech simultaneous interpreting** app & open-source project. It is unrelated to the Japanese visual novel / Galgame text-hook project *LunaTranslator*.
+### Official App vs. Self-Hosted Community Edition
+
+| | **Official App (iOS / macOS / Android / Web)** | **Self-Hosted Community Edition (Apache-2.0)** |
+| --- | --- | --- |
+| **Best for** | Everyday users who want instant, reliable live interpreting on phone or desktop | Developers, teams & self-hosters who want BYOK, private control, or custom workflows |
+| **Setup time** | **10 seconds** — install from App Store or open Welcome, no API keys required | **60 seconds** — Docker Compose + your own OpenAI / Gemini / Luna / Model Studio key |
+| **Clients** | Ready-to-use iOS App Store ([**US**](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**HK**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**CN**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)), [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest), [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) & Web via [**Welcome**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | Open-source Web, iOS (Xcode), macOS (SwiftPM), Android (Gradle) & Go backend |
+| **Key capabilities** | Managed Luna interpreting models, voice cloning, multi-device sync & automatic updates | BYOK OpenAI Realtime, Gemini Live, Luna API, OBS `/overlay` & extensible Go relay |
+| **Get started** | [**Global (`vuilabs.ai`) →**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**China (`lunalabs.cn`) →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · **iOS:** [US](https://apps.apple.com/us/app/luna-translator/id6806330215) / [HK](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [CN](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60-second Docker Quick Start →**](#installation-and-quick-start) |
+
+> **Entity note:** **Luna Translator** (*Luna 同传*) by [VUI Labs](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) is a real-time **speech-to-speech simultaneous interpreting** app & open-source project. It is unrelated to the Japanese visual novel / Galgame text-hook project *LunaTranslator*.
 
 ## Speak, translate, listen
 
@@ -115,6 +129,7 @@ All community clients run in simulation mode without a model API key. Live recog
 
 ## News
 
+- **2026-12-11 · [v0.3.2](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.2)** · Shipped crash-free out-of-process **OBS Browser Source bilingual overlay** (`/overlay` + `/ws/overlay`, [#75](https://github.com/VUILabsAI/Luna-Translator/pull/75), closing [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), hardened `/ws/translate` pre-auth session-slot security ([GHSA-w7vj-vf9m-5r9j](https://github.com/VUILabsAI/Luna-Translator/security/advisories/GHSA-w7vj-vf9m-5r9j), [#81](https://github.com/VUILabsAI/Luna-Translator/pull/81)), added persisted Web live TTS playback speed (`0.75x–1.5x`, [#79](https://github.com/VUILabsAI/Luna-Translator/pull/79) by `@JuanMCanchala`), synced macOS floating subtitle & Web caption performance fixes ([#80](https://github.com/VUILabsAI/Luna-Translator/pull/80)), and added automated Android APK & macOS Universal release assets ([#76](https://github.com/VUILabsAI/Luna-Translator/pull/76)).
 - **2026-12-10 · [v0.3.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.1)** · Added **Google Gemini Live API (BYOK)** realtime speech-to-speech provider (`backend/providers/gemini/`), contributed by `@JuanMCanchala` ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64), closing [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41)), synced `Gemini Live` labels across all 4 clients ([#65](https://github.com/VUILabsAI/Luna-Translator/pull/65)), and published multi-arch `:0.3.1` GHCR images.
 - **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · Open-sourced native **macOS** ([`macos/`](macos/README.en.md)) and **Android** ([`android/`](android/README.en.md)) community clients alongside Web and iOS, published public multi-arch GHCR images, and launched the [Full-Scenario Simultaneous Interpreting Roadmap](docs/roadmap.md).
 - **2026-12-10 · [v0.2.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.2.1)** · Published multi-arch GHCR container images (`compose.images.yaml`) and Web showcase keyboard shortcuts (`M` mute, `Space` pause/resume), contributed by `@JuanMCanchala` and `@krsumit193-crypto`.
@@ -298,11 +313,11 @@ Validation covers synthetic-speech Chinese–English translation in both directi
 
 ## Official Web app and product pages
 
-| Region | Product welcome | Official Web app |
+| Region | Official website (Welcome) | Official Web app |
 |---|---|---|
-| International entry point | [English](https://simultrans.vuilabs.ai/welcome/en/) | [Open the international Web app](https://simultrans.vuilabs.ai/) |
-| US (North America) | [English (North America)](https://simultrans.vuilabs.ai/us/welcome/?lang=en) | [Open the North America Web app](https://simultrans.vuilabs.ai/us/) |
-| Mainland China | [简体中文](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN) | [Open the Mainland China Web app](https://simultrans.lunalabs.cn/) |
+| Global (`vuilabs.ai`) | [Global Official Website (English)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | [Open the international Web app](https://simultrans.vuilabs.ai/) |
+| US (North America) | [North America Welcome (English)](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [Open the North America Web app](https://simultrans.vuilabs.ai/us/) |
+| Mainland China (`lunalabs.cn`) | [China Official Website / 国内官网（简体中文）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) | [Open the Mainland China Web app](https://simultrans.lunalabs.cn/) |
 
 The official Web app and self-hosted workspaces use separate accounts and data. The international and North America Web apps require sign-in. For the official service's capabilities and protocol, see the [Mainland China interpretation API reference](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) (in Chinese).
 
@@ -314,7 +329,7 @@ The official Web app and self-hosted workspaces use separate accounts and data. 
 
 See the [29-second iPhone live interpreting demo](#live-demo) at the top of this README. The Android image above shows build 1.0.11 (90) in the emulator.
 
-The official iOS app is available from the [mainland China App Store](https://apps.apple.com/cn/app/id6806330215). The [iOS community guide](ios/README.en.md) has a screenshot and instructions for the self-hosted client.
+The official iOS app is available on the App Store in the [**US**](https://apps.apple.com/us/app/luna-translator/id6806330215), [**Hong Kong**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215), and [**Mainland China**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215). Official desktop and Android installers are available directly via [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) and [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest), with full product details on the [Global Website (`vuilabs.ai`)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) and [China Website (`lunalabs.cn`)](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github). For the self-hosted open-source clients, see [iOS](ios/README.en.md), [macOS](macos/README.en.md), and [Android](android/README.en.md).
 
 ## FAQ and troubleshooting
 
