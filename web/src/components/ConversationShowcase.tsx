@@ -29,6 +29,7 @@ import { ShowcaseLanguagePicker, showcaseLanguageOption } from './ShowcaseLangua
 import '../styles/conversation-settings.css'
 import { canaryAIPrivacyGate } from '../lib/aiConsent'
 import { useAppLanguage } from '../lib/AppLanguageProvider'
+import { MIC_SILENCE_WARNING_KEY, useMicSilenceWarning } from '../lib/micSilenceWarning'
 
 type AudioDevices = ReturnType<typeof useAudioDevices>
 type Turn = { side: ConversationSide; sides: ConversationPreferences; revision: number }
@@ -131,6 +132,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const communityAudio=useContext(CommunityAudioContext)
   const communityRecorder=useMemo(()=>communityAudio.pcm?createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}):undefined,[communityAudio.pcm])
   const [ttsPlaybackRate, changeTtsPlaybackRate] = useLiveTtsPlaybackRate()
+  const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const session = useMultilingualRealtimeSession({
     endOnPageExit: true,
     playbackRate: ttsPlaybackRate,
@@ -145,6 +147,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: quickNoiseThreshold(turn.sides[turn.side].noiseReduction), inputProcessing: 'system', webRTCEchoCancellation: true,
     ready: Boolean(provider?.ready && health.available === true), notReadyReason: loadFailed ? '无法读取服务配置，请稍后刷新。' : health.reason || '同传服务尚未就绪。',
     mutedLanguages, refreshAudioDevices: () => { void audioDevices.refresh() }, onSessionRecorded: recordTurn,
+    onInputAudioEnergy: (rms) => micSilenceEnergyRef.current(rms),
   })
   useEffect(()=>{const stop=()=>{void session.stop()};window.addEventListener('community:audio-ended',stop);return()=>window.removeEventListener('community:audio-ended',stop)},[session.stop])
   useEffect(()=>{communityAudio.setBusy(['connecting','recording','processing'].includes(session.status));return()=>communityAudio.setBusy(false)},[session.status,communityAudio.setBusy])
@@ -261,6 +264,12 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     ? wholeTurnRows(liveServerId, route.sourceLanguage, route.targetLanguage, session.sourceText, session.outputs[route.targetLanguage]?.translation || '') : []
   const allTurns = [...completedTurns.filter(turn => turn.sessionId !== liveServerId || currentRows.length === 0), ...(liveServerId && currentRows.length > 0 ? [{ sessionId: liveServerId, side: turn.side, sourceLanguage: route.sourceLanguage, targetLanguage: route.targetLanguage, rows: currentRows }] : [])]
   const allRows = allTurns.flatMap(turn => turn.rows.map(row => ({ ...row, sourceLanguage: turn.sourceLanguage })))
+  const micSilence = useMicSilenceWarning({
+    active: session.status === 'recording',
+    paused: paused || session.paused,
+    hasTranscript: Boolean(session.sourceText.trim() || allRows.length > 0),
+  })
+  micSilenceEnergyRef.current = micSilence.onInputAudioEnergy
   const settings = buildSessionSettings({ mode: 'solo', scene: 'conversation', provider: provider?.id, sourceLanguage: 'auto', targetLanguages: [...new Set(allTurns.flatMap(turn => [turn.sourceLanguage, turn.targetLanguage]))], service: 'websocket', voiceClone: provider?.voiceClone, echoCancellation: true, vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: quickNoiseThreshold(sides[speaker].noiseReduction), fontSize })
   const historyInput = (turns: TurnRows[]): ConsumerHistoryInput => buildConsumerHistoryInput({
     sessionId: [...new Set(turns.map(turn => turn.sessionId))].join(':'), provider: provider?.id || '', sourceLanguage: 'auto', targetLanguages: [...new Set(turns.flatMap(turn => [turn.targetLanguage, turn.sourceLanguage]))], durationMs: startedAt.current ? (finishedAt.current || Date.now()) - startedAt.current : 0,
@@ -370,7 +379,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     settings={drawer} onSettingsClose={() => setLanguageOpen(null)} toolbar={<p className="conversation-idle-languages">{CONVERSATION_LANGUAGE_OPTIONS.find(option => option.value === sides.top.language)?.label} ⇄ {CONVERSATION_LANGUAGE_OPTIONS.find(option => option.value === sides.bottom.language)?.label}</p>}
     homeModes={<HomeModeSwitch value="conversation" disabled={started || changing} meetingAvailable={meetingAvailable} onChange={onHomeModeChange} />}
     notice={notice || session.error || audioDevices.error || (!ready ? health.reason || (loadFailed ? '无法读取服务配置，请刷新重试。' : '') : '')}
-    infoNotice={changing ? '正在切换收音，上一句完成后继续。' : saving ? '正在保存本场对话…' : session.sourceWarning}
+    infoNotice={changing ? '正在切换收音，上一句完成后继续。' : saving ? '正在保存本场对话…' : session.sourceWarning || (micSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined)}
     welcomeTitle="面对面对话" welcomeSubtitle="双方设备与播放音量可分别设置" hasContent={allRows.length > 0} controlDisabled={!ready || changing} pauseDisabled={changing}
     onModeChange={() => undefined} onControl={() => switchTurn(speaker)} onMute={() => setMuted(value => !value)} startLabel="开始对话"
     onPause={() => { void pauseOrResume() }}

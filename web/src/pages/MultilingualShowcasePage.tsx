@@ -130,6 +130,7 @@ import { readShowcaseTextSize } from '../lib/showcaseAppearance'
 import { canaryAIPrivacyGate } from '../lib/aiConsent'
 import { ShowcaseLanguagePicker } from '../components/ShowcaseLanguagePicker'
 import { useAppLanguage } from '../lib/AppLanguageProvider'
+import { MIC_SILENCE_WARNING_KEY, useMicSilenceWarning } from '../lib/micSilenceWarning'
 
 type ShowcaseMode = 'solo' | 'duo'
 type DuoMicrophoneMode = 'separate' | 'stereo'
@@ -2205,6 +2206,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   }
   const communityAudio = useContext(CommunityAudioContext)
   const communityRecorder = useMemo(() => communityAudio.pcm ? createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}) : undefined,[communityAudio.pcm])
+  const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const session = useMultilingualRealtimeSession({
     endOnPageExit: true,
     recorderFactory: communityRecorder,
@@ -2246,7 +2248,15 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     mutedLanguages,
     refreshAudioDevices: () => { void audioDevices.refresh().catch(() => undefined) },
     onSessionRecorded: recordSession,
+    onInputAudioEnergy: (rms) => micSilenceEnergyRef.current(rms),
   })
+  const micSilence = useMicSilenceWarning({
+    active: session.status === 'recording',
+    paused: session.paused,
+    hasTranscript: Boolean(session.sourceText.trim()),
+    enabled: !backfill,
+  })
+  micSilenceEnergyRef.current = micSilence.onInputAudioEnergy
   useEffect(()=>{const stop=()=>{setCompletionRequested(true);void session.stopAndDrain()};window.addEventListener('community:audio-ended',stop);return ()=>window.removeEventListener('community:audio-ended',stop)},[session.stopAndDrain])
   useEffect(()=>{communityAudio.setBusy(['connecting','recording','processing'].includes(session.status));return ()=>communityAudio.setBusy(false)},[session.status,communityAudio.setBusy])
   useConsumerQuotaRefresh(loggedIn || sessionMode === 'guest', session.status, setConsumerQuota, sessionMode === 'guest' ? canaryGuestFetch : consumerFetch)
@@ -2972,8 +2982,8 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
       busy={busy}
       restoreHeader={completionRequested}
       infoNotice={session.completionReason === 'session_time_limit' ? sessionTimeLimitNotice
-        : session.sourceWarning || (config?.consumerVoiceCloneRequired ? '已开启音色克隆，译音使用本次说话的音色。' : undefined)}
-      infoNoticeDismissible={Boolean(canaryUi && config?.consumerVoiceCloneRequired && !session.sourceWarning && session.completionReason !== 'session_time_limit')}
+        : session.sourceWarning || (micSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined) || (config?.consumerVoiceCloneRequired ? '已开启音色克隆，译音使用本次说话的音色。' : undefined)}
+      infoNoticeDismissible={Boolean(canaryUi && config?.consumerVoiceCloneRequired && !session.sourceWarning && !micSilence.warning && session.completionReason !== 'session_time_limit')}
       endingNotice={sessionEnding.notice}
       liveSnapshot={sessionMode === 'consumer' && session.parentSessionID ? { ...(checkpointInput || { sessionId: session.parentSessionID, sourceLanguage, targetLanguage: targetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), units: Object.entries(rowsByPrimaryLanguage).flatMap(([layoutLanguage, layoutRows]) => layoutRows.map(row => ({ id: row.id, source: row.source, text: row.translations[layoutLanguage] || '', translations: row.translations, startMs: row.startMs, outputAudioStarts: row.outputAudioStarts, outputAudioEnds: row.outputAudioEnds, layoutLanguage }))), targetLanguages } : undefined}
       liveStatus={terminalStatus(session.status) ? 'ended' : session.paused ? 'paused' : 'live'}
@@ -3411,7 +3421,9 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
         : selectedProvider?.reason || '所选模型服务尚未就绪。',
     refreshAudioDevices: () => { void audioDevices.refresh().catch(() => undefined) },
     onSessionRecorded: recordSession,
+    onInputAudioEnergy: (rms: number) => duoMicSilenceEnergyRef.current(rms),
   }
+  const duoMicSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const leftSession = useMultilingualRealtimeSession({
     ...sharedOptions,
     sourceLanguage: leftSourceLanguage,
@@ -3447,6 +3459,12 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
     true,
   )
   const status = combineDuoStatus(leftSession.status, rightSession.status) as Status
+  const duoMicSilence = useMicSilenceWarning({
+    active: status === 'recording',
+    paused: leftSession.paused && rightSession.paused,
+    hasTranscript: Boolean(leftSession.sourceText.trim() || rightSession.sourceText.trim()),
+  })
+  duoMicSilenceEnergyRef.current = duoMicSilence.onInputAudioEnergy
   useConsumerQuotaRefresh(loggedIn, status, setConsumerQuota)
   const busy = busyStatus(status)
   // 结束前最后 10 秒的提醒（双人）：甲、乙是两条独立会话，取更早结束的那条。
@@ -4187,7 +4205,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
       muted={muted}
       busy={busy}
       restoreHeader={completionRequested}
-      infoNotice={leftSession.completionReason === 'session_time_limit' || rightSession.completionReason === 'session_time_limit' ? sessionTimeLimitNotice : leftSession.sourceWarning || rightSession.sourceWarning}
+      infoNotice={leftSession.completionReason === 'session_time_limit' || rightSession.completionReason === 'session_time_limit' ? sessionTimeLimitNotice : leftSession.sourceWarning || rightSession.sourceWarning || (duoMicSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined)}
       endingNotice={sessionEnding.notice}
       liveSnapshot={sessionMode === 'consumer' && checkpointSessionIDs.length === 2 ? { ...(checkpointInput || { sessionId: checkpointSessionIDs.join(':'), sourceLanguage: leftSourceLanguage, targetLanguage: leftTargetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), targetLanguages: [...new Set([...leftTargetLanguages, ...rightTargetLanguages])] } : undefined}
       liveStatus={terminalStatus(status) ? 'ended' : leftSession.paused && rightSession.paused ? 'paused' : 'live'}
