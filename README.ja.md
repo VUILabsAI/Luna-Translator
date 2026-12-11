@@ -17,12 +17,12 @@
 
 <p align="center">
   <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-welcome-ja-dark.svg" /><img src="docs/assets/badges/cta-welcome-ja.svg" alt="公式サイトを見る →" height="40" /></picture></a>&nbsp;
-  <a href="https://apps.apple.com/app/id6806330215"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-ja-dark.svg" /><img src="docs/assets/badges/cta-appstore-ja.svg" alt="App Store で iOS アプリを入手" height="40" /></picture></a>&nbsp;
+  <a href="https://apps.apple.com/us/app/luna-translator/id6806330215"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-ja-dark.svg" /><img src="docs/assets/badges/cta-appstore-ja.svg" alt="App Store で iOS アプリを入手" height="40" /></picture></a>&nbsp;
   <a href="#インストールとクイックスタート"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-docker-ja-dark.svg" /><img src="docs/assets/badges/cta-docker-ja.svg" alt="Docker セルフホスト" height="40" /></picture></a>
 </p>
 
 <p align="center">
-  <strong>公式サービス</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国際公式サイト（vuilabs.ai）</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">中国本土サイト（lunalabs.cn）</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">Web アプリ</a><br />
+  <strong>公式サービス</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国際公式サイト（vuilabs.ai）</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">中国本土サイト（lunalabs.cn）</a> · iOS App Store（<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">米国</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">香港</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">中国本土</a>）<br />
   <strong>コミュニティ版</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">翻訳音声を聴く</a> · <a href="examples/quickstart/README.en.md">Go API クイックスタート</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
@@ -39,7 +39,7 @@
 このリポジトリには、セルフホスト可能な Web フロントエンドと Go バックエンドに加え、SwiftUI 製の iOS / macOS コミュニティ版（macOS 版は ScreenCaptureKit システム音声キャプチャとフローティング二言語字幕に対応）および Jetpack Compose 製 Android コミュニティ版が含まれます。音声認識と翻訳は設定した外部サービス（OpenAI Realtime API BYOK / Google Gemini Live API BYOK / Luna API / Model Studio）を利用するため、ローカル GPU は不要です。Web コミュニティ版の表示言語は簡体字中国語・英語・ドイツ語です。
 
 > [!TIP]
-> **Docker や API キー設定なしですぐ使いたい場合**：公式 [**iOS アプリ（App Store）**](https://apps.apple.com/app/id6806330215) または [**公式サイト（Welcome）**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) からすぐにライブ通訳を始められます。セルフホストしたい場合は以下の手順へ進んでください。
+> **Docker や API キー設定なしですぐ使いたい場合**：公式 **iOS アプリ**（App Store：[米国](https://apps.apple.com/us/app/luna-translator/id6806330215) · [香港](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [中国本土](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)）または [**公式サイト（vuilabs.ai）**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) からすぐにライブ通訳を始められます。セルフホストしたい場合は以下の手順へ進んでください。
 
 ## インストールとクイックスタート
 
@@ -65,7 +65,7 @@ API を直接試す場合は [Go API クイックスタート（英語）](examp
 |---|---|
 | コミュニティ版 | [Web 操作デモ（MP4）](docs/assets/community-web-demo.mp4?raw=true) · [iOS ソース（英語）](ios/README.en.md) · [macOS ソース（英語）](macos/README.en.md) · [Android ソース（英語）](android/README.en.md) |
 | 実際の翻訳サンプル | [中国語の原音](solutions/classroom/sample-zh.wav?raw=true) · [英語の翻訳音声](solutions/classroom/translation-en.wav?raw=true) · [英語の翻訳文](solutions/classroom/translation-en.txt) |
-| 公式サービス | [国際公式サイト（vuilabs.ai）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [中国本土サイト（lunalabs.cn）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [iPhone 実機デモ（MP4）](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| 公式サービス | [国際公式サイト（vuilabs.ai）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [中国本土サイト（lunalabs.cn）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · iOS App Store（[米国](https://apps.apple.com/us/app/luna-translator/id6806330215) · [香港](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [中国本土](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)） · [iPhone 実機デモ（MP4）](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 中国本土向け公式アプリ | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## ロードマップ
