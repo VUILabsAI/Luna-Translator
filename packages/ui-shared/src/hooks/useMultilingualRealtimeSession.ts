@@ -42,6 +42,7 @@ import {
 import type { HistoryEntry, ServerEvent, TimedTranscriptSegment } from '../types/history'
 import { CONNECTION_TIMEOUT_MS, PROCESSING_TIMEOUT_MS, appendPCMArchiveChunk, type Status } from './useSessionRuntime'
 import { createMultilingualMonitor } from './multilingualMonitor'
+import { watchBackgroundCapture, type BackgroundCapture } from '../lib/backgroundCapture'
 
 // ---------------------------------------------------------------------------
 // Consumer 认证通道（竖屏 showcase 生产链路）。
@@ -363,6 +364,8 @@ export type MultilingualRealtimeOptions = {
   mode?: MultilingualSessionMode
   /** Product Web pages own their foreground session; omitted by other hosts. */
   endOnPageExit?: boolean
+  /** Keep an established session briefly while the page is hidden, with its microphone off. */
+  pauseOnBackground?: boolean
   /** Explicit fetcher for isolated, metered guest credentials. */
   guestFetcher?: ConsumerFetcher
   sessionLayout?: 'solo' | 'duo'
@@ -505,6 +508,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   } = options
   const mode: MultilingualSessionMode = options.mode || 'eval'
   const endOnPageExit = options.endOnPageExit === true
+  const pauseOnBackground = endOnPageExit && options.pauseOnBackground === true
   const service = options.service || (options.transport === 'webrtc' ? 'volc-rtc' : 'websocket')
   const transport = service === 'websocket' ? 'websocket' : 'webrtc'
   const backendProvider = options.baseProviderId?.trim() || provider
@@ -620,6 +624,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   // asynchronous start continuation that belongs to an older page generation.
   const pageExitedRef = useRef(false)
   const pageGenerationRef = useRef(0)
+  const pauseBackgroundCaptureRef = useRef<() => BackgroundCapture | null>(() => null)
   const capturePageLease = () => {
     const generation = pageGenerationRef.current
     return () => mountedRef.current && generation === pageGenerationRef.current && !pageExitedRef.current
@@ -727,7 +732,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     mountedRef.current = true
     const release = () => {
       // Fence PCM, late device promises and socket callbacks before touching
-      // resources. Browser pagehide/lock handlers cannot wait for async cleanup.
+      // resources. Browser pagehide handlers cannot wait for async cleanup.
       sessionGenerationRef.current += 1
       recorderGenerationRef.current += 1
       inputDeviceSwitchingRef.current = false
@@ -786,7 +791,10 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     const visible = () => {
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') pageExitedRef.current = false
     }
-    const visibility = () => { if (document.visibilityState === 'hidden') exit(); else visible() }
+    const visibility = () => {
+      if (document.visibilityState !== 'hidden') visible()
+      else if (!pauseOnBackground || statusRef.current === 'connecting') exit()
+    }
     if (endOnPageExit) {
       window.addEventListener('pagehide', exit)
       window.addEventListener('pageshow', visible)
@@ -800,7 +808,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       pageGenerationRef.current += 1
       release()
     }
-  }, [endOnPageExit])
+  }, [endOnPageExit, pauseOnBackground])
 
   const reset = () => {
     setError('')
@@ -1641,7 +1649,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         : activeRecorderFactoryRef.current
           ? await activeRecorderFactoryRef.current(consumeNextPCM, nextInputDeviceId)
           : await createRecorder(consumeNextPCM, nextInputDeviceId, { processing: inputProcessing, browserAudioProcessing, signal: captureAbortRef.current?.signal })
-      if (!isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !privacyAllowed()) {
+      if (!isCurrentSession(generation) || statusRef.current !== 'recording' || pausedRef.current || finishingRef.current
+        || recorderGenerationRef.current + 1 !== nextGeneration || !privacyAllowed()) {
         await releaseMultilingualRecorder(nextRecorder)
         return false
       }
@@ -1746,8 +1755,9 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   // the user's gesture. The controlled prop remains the saved page selection.
   const changeMonitorOutput = (nextDeviceId: string | null) => monitor.configure(nextDeviceId)
 
-  const pause = async () => {
-    if (statusRef.current !== 'recording' || pausedRef.current || finishingRef.current || inputDeviceSwitchingRef.current) return false
+  const pause = async (releaseInputImmediately = false) => {
+    if (statusRef.current !== 'recording' || pausedRef.current || finishingRef.current
+      || (inputDeviceSwitchingRef.current && !releaseInputImmediately)) return false
     const generation = sessionGenerationRef.current
     inputDeviceSwitchingRef.current = true
     setInputDeviceSwitching(true)
@@ -1761,8 +1771,11 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     const recorder = recorderRef.current
     recorderRef.current = null
     setInputTrack(null)
+    if (releaseInputImmediately) recorderGenerationRef.current += 1
     try {
-      await recorder?.stop()
+      // A screen lock can freeze the worklet before its stop acknowledgement.
+      if (releaseInputImmediately) await releaseMultilingualRecorder(recorder)
+      else await recorder?.stop()
       if (!isCurrentSession(generation) || statusRef.current !== 'recording') return false
       // Pausing removes the microphone immediately. Feed a short synthetic
       // silent tail through the normal archive/socket path so server-side VAD
@@ -1783,8 +1796,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     }
   }
 
-  const resume = async () => {
-    if (!privacyAllowed()) return false
+  const resume = async (canResume: () => boolean = () => true) => {
+    if (!canResume() || !privacyAllowed()) return false
     if (statusRef.current !== 'recording' || !pausedRef.current || finishingRef.current || inputDeviceSwitchingRef.current) return false
     const generation = sessionGenerationRef.current
     inputDeviceSwitchingRef.current = true
@@ -1799,7 +1812,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     try {
       const runtime = await createRuntime(inputDeviceId, outputDeviceId)
       readyPlayers = [...runtime.players.entries()]
-      if (!isCurrentSession(generation) || !privacyAllowed() || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current) {
+      if (!canResume() || !isCurrentSession(generation) || !privacyAllowed() || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current) {
         await Promise.all(readyPlayers.map(([, player]) => player.close().catch(() => undefined)))
         return false
       }
@@ -1811,7 +1824,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       })
       const readyRecorder = await runtime.createRecorder(consumeNextPCM, inputDeviceId)
       recorder = readyRecorder
-      if (!isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current || !privacyAllowed()) {
+      if (!canResume() || !isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current || !privacyAllowed()) {
         await releaseMultilingualRecorder(recorder)
         await Promise.all(readyPlayers.map(([, player]) => player.close().catch(() => undefined)))
         return false
@@ -1900,6 +1913,22 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     if (!isCurrentSession(generation)) return
     void finish()
   }
+
+  pauseBackgroundCaptureRef.current = () => {
+    if (statusRef.current !== 'recording' || pausedRef.current || finishingRef.current) return null
+    const generation = sessionGenerationRef.current
+    return {
+      paused: pause(true),
+      resume: canResume => resume(() => isCurrentSession(generation) && canResume()),
+      expire: () => {
+        if (isCurrentSession(generation) && pausedRef.current) void stop()
+      },
+    }
+  }
+  useEffect(() => {
+    if (!pauseOnBackground) return
+    return watchBackgroundCapture(document, window, () => pauseBackgroundCaptureRef.current())
+  }, [pauseOnBackground])
 
   privacyShutdownRef.current = () => {
     if (!mountedRef.current) return
