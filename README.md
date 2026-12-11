@@ -44,13 +44,13 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 ```sh
 cp .env.example .env
-# Set DEMO_MODE=false and add LUNA_API_KEY (recommended), OPENAI_API_KEY, or GEMINI_API_KEY in .env
+# Set DEMO_MODE=false and add LUNA_API_KEY (recommended — sign up for ~10 min free quota), OPENAI_API_KEY, or GEMINI_API_KEY in .env
 # Fastest start (pre-built multi-arch GHCR images, linux/amd64 + linux/arm64):
 docker compose -f compose.yaml -f compose.images.yaml up -d
 # Or build locally from source: ./start.sh
 ```
 
-Supports **Luna Public API (Dedicated Interpreting — 14 input / 19 output languages)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
+Supports **[Luna Public API](https://simultrans.lunalabs.cn/api-docs) (Dedicated Interpreting — 14 input / 19 output languages; ~10 minutes of free simultaneous interpreting quota included upon sign-up)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
 
 ### At-a-glance capabilities (live translate + translated voice)
 
@@ -254,7 +254,7 @@ Configure only the capabilities you need:
 
 | Capability | Recommended service | Requirements | Purpose |
 |---|---|---|---|
-| **Dedicated interpreting (#1 Recommended)** | **[Luna Public API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY` | **14 input / 19 output languages** (see [API docs](https://simultrans.lunalabs.cn/api-docs)); live translated text and synthesized speech (incl. Cantonese audio), terminology hotwords, and optional VAD. |
+| **Dedicated interpreting (#1 Recommended)** | **[Luna Public API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY` (~10 min free quota on sign-up) | **14 input / 19 output languages** (see [API docs](https://simultrans.lunalabs.cn/api-docs)); live translated text and synthesized speech (incl. Cantonese audio), terminology hotwords, and optional VAD. |
 | Global BYOK translation | [OpenAI Realtime API](docs/providers.en.md#option-2-openai-realtime-api-global-byok) | `OPENAI_API_KEY` | Instant live speech-to-speech translation (18 source / 18 target languages, automatic `16 kHz → 24 kHz` resampling and source transcription). |
 | Global BYOK translation | [Google Gemini Live API](docs/providers.en.md#option-3-google-gemini-live-api-global-byok) | `GEMINI_API_KEY` | Direct `16 kHz` streaming speech-to-speech translation (`gemini-4-live-translate`, 24 kHz translated audio, auto source language detection & optional preset voice). |
 | Optional translation provider | [Model Studio Qwen LiveTranslate](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime) | API key, workspace and region | Chinese, English, German, Spanish, Italian, Swedish, French, Dutch and Danish input for single-speaker Web sessions. |
@@ -265,7 +265,7 @@ Copy `.env.example` to `.env` (`cp .env.example .env` on macOS / Linux, or `Copy
 
 ```dotenv
 # Option 1 (Recommended — Dedicated Interpreting): Luna Public API
-# 14 input / 19 output languages, Cantonese audio, terminology hotwords & optional VAD.
+# 14 input / 19 output languages, Cantonese audio, terminology hotwords & optional VAD (~10 min free interpreting quota on sign-up).
 # Docs & API key: https://simultrans.lunalabs.cn/api-docs
 DEMO_MODE=false
 LUNA_API_KEY=your-luna-api-key
