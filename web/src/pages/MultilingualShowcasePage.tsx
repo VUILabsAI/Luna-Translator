@@ -769,6 +769,7 @@ export function SoloTranscriptRow({
   onTextProgress,
   animate = true,
   displayMode = 'bilingual',
+  timestamp,
 }: {
   row: MultilingualShowcaseRow
   variant: ShowcaseRowVariant
@@ -795,6 +796,8 @@ export function SoloTranscriptRow({
   /** 进行中新到的句子播入场展开；分享页中途加入时已有的句子传 false。 */
   displayMode?: TranscriptDisplayMode
   animate?: boolean
+  /** Optional footer slot, e.g. the segment timestamp. */
+  timestamp?: ReactNode
 }) {
   const source = asrDisplayText(row.source)
   return (
@@ -846,6 +849,7 @@ export function SoloTranscriptRow({
       {terminal && (
         <footer className="showcase-row-footer">
           {showFeedback ? <SentenceFeedback unitId={row.id} feedback={feedback} context={{ sourceText: row.source, translationText: row.translations[primaryLanguage], targetLanguage: primaryLanguage, startMs: Math.round(row.startMs) }} /> : <span />}
+          {timestamp}
         </footer>
       )}
     </ShowcaseMotionArticle>
