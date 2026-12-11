@@ -11,6 +11,18 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+func waitForSlotsDrained(t *testing.T, app *App) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(app.slots) == 0 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for active slots to drain: remaining=%d", len(app.slots))
+}
+
 func TestUnauthenticatedTranslateConnectionsDoNotExhaustSessionSlots(t *testing.T) {
 	app := testApp(t, t.TempDir())
 	server := httptest.NewServer(app)
@@ -129,6 +141,8 @@ func TestPreAuthPendingLimitAndQueryTicketBypass(t *testing.T) {
 	if err := ownerWS.ReadJSON(&started); err != nil || started.Type != "session_started" {
 		t.Fatalf("expected session_started with query ticket, got %+v err=%v", started, err)
 	}
+	_ = ownerWS.Close()
+	waitForSlotsDrained(t, app)
 }
 
 func TestAuthenticatedSessionsEnforceSlotCapacity(t *testing.T) {
@@ -164,11 +178,14 @@ func TestAuthenticatedSessionsEnforceSlotCapacity(t *testing.T) {
 	}
 
 	var active []*websocket.Conn
-	defer func() {
+	closeActive := func() {
 		for _, c := range active {
 			_ = c.Close()
 		}
-	}()
+		active = nil
+		waitForSlotsDrained(t, app)
+	}
+	defer closeActive()
 	for i := 0; i < cap(app.slots); i++ {
 		ws, ev := startAuthSession()
 		if ev.Type != "session_started" {
@@ -178,8 +195,9 @@ func TestAuthenticatedSessionsEnforceSlotCapacity(t *testing.T) {
 	}
 
 	extraWS, ev := startAuthSession()
-	defer extraWS.Close()
+	_ = extraWS.Close()
 	if ev.Type != "error" || ev.Code != "session_capacity" {
 		t.Fatalf("expected session_capacity error for 5th authenticated session, got %+v", ev)
 	}
+	closeActive()
 }
