@@ -265,7 +265,7 @@ DASHSCOPE_REGION=cn-beijing
 ```
 
 > [!NOTE]
-> **欢迎参与多模型同传横向评测与数据集共建**：在 `.env` 中同时填入 `LUNA_API_KEY` 与其他服务商密钥后，即可在设置中自由切换、用同一段 16 kHz WAV 录音横向对比首字延迟、译音延迟、术语命中率与 14 输入 / 19 输出语种表现。欢迎前往 [**Issue #90（多 API 同传评测与数据集征集）**](https://github.com/VUILabsAI/Luna-Translator/issues/90) 提交你的评测报告与开放评测数据集！
+> **欢迎参与多模型同传横向评测与数据集共建（`FLEURS` · `RealSI` · `CoVoST 2` · 真实场景）**：在 `.env` 中同时填入 `LUNA_API_KEY` 与其他服务商密钥后，即可在设置中自由切换、用同一段 16 kHz WAV 录音横向对比首字延迟（`TTFT`）、译音延迟（`TTFA`）、长流滞后（`StreamLAAL`）、术语命中率与 14 输入 / 19 输出语种表现。查看 [**同传模型评测框架（`benchmarks/`）**](benchmarks/README.zh-CN.md)、[**提交评测报告表单**](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml)，或参与 [**Issue #90**](https://github.com/VUILabsAI/Luna-Translator/issues/90) 与 [**Discussions 讨论区**](https://github.com/VUILabsAI/Luna-Translator/discussions)！
 
 重新运行启动脚本以应用配置。更多参数（热词、VAD、粤语音轨、自定义 Realtime 网关与协议细节）见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）及 [流式架构与延迟指南](docs/engineering-streaming.md)。自己的 `.env` 和密钥应留在本机，不提交到仓库或公开 Issue。
 
@@ -309,6 +309,7 @@ python3 scripts/check-public-content.py
 | `packages/core/`、`packages/ui-shared/` | 共享文本状态、协议与浏览器音频逻辑。 |
 | `backend/community/` | 独立工作区 API、会话编排与持久化。 |
 | `backend/providers/` | 外部模型服务客户端适配器。 |
+| [`benchmarks/`](benchmarks/README.zh-CN.md) | 实时同传模型评测基准框架（`FLEURS`、`RealSI`、`CoVoST 2`）、报告模板与社区榜单。 |
 | [`solutions/`](solutions/README.md) | 会议、听课、直播和通话的场景指南与接入范围。 |
 | [`examples/quickstart/`](examples/quickstart/README.md) | 可运行的国内同传 v3 Go 示例。 |
 | `docs/` | 架构、部署、服务接入、验收与路线图。 |

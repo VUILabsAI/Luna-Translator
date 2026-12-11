@@ -264,7 +264,7 @@ DASHSCOPE_REGION=cn-beijing
 ```
 
 > [!NOTE]
-> **Community Multi-API Benchmark & Evaluation Dataset**: Configure `LUNA_API_KEY` alongside OpenAI Realtime, Gemini Live, or Qwen LiveTranslate in `.env` to compare latency (TTFT / TTFA), terminology accuracy, and multilingual quality on identical 16 kHz WAV clips. Join [**Issue #90**](https://github.com/VUILabsAI/Luna-Translator/issues/90) to share your benchmark results and contribute open evaluation datasets!
+> **Community Multi-API Benchmark & Evaluation Framework (`FLEURS` · `RealSI` · `CoVoST 2` · Custom)**: Configure `LUNA_API_KEY` alongside OpenAI Realtime, Gemini Live, or Qwen LiveTranslate in `.env` to compare latency (`TTFT` / `TTFA` / `StreamLAAL`), terminology accuracy, and multilingual quality on identical 16 kHz WAV clips. Explore the [**Open Benchmark Framework (`benchmarks/`)**](benchmarks/README.md), [**submit a benchmark report**](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml), or join [**Issue #90**](https://github.com/VUILabsAI/Luna-Translator/issues/90) & [**Discussions**](https://github.com/VUILabsAI/Luna-Translator/discussions)!
 
 Run the startup script again to apply the configuration. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md) for all environment variables, custom Realtime gateways, hotwords, VAD, and language support. Keep your `.env` and credentials out of commits and public Issues.
 
@@ -308,6 +308,7 @@ python3 scripts/check-public-content.py
 | `packages/core/`, `packages/ui-shared/` | Shared text state, protocols and browser audio logic. |
 | `backend/community/` | Standalone workspace API, session coordination and persistence. |
 | `backend/providers/` | External model-service client adapters. |
+| [`benchmarks/`](benchmarks/README.md) | Simultaneous interpreting benchmark framework (`FLEURS`, `RealSI`, `CoVoST 2`), result templates, and community leaderboard. |
 | [`solutions/`](solutions/README.en.md) | Integration guides and scope for meetings, classrooms, livestreams, and calls. |
 | [`examples/quickstart/`](examples/quickstart/README.en.md) | Runnable Go example for the mainland China interpretation v3 API. |
 | `docs/` | Architecture, deployment, provider setup, validation and roadmap. |
