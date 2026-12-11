@@ -4,7 +4,7 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">Quelloffene Echtzeit-Sprachübersetzung (Live Translate / Speech-to-Speech) von VUI Labs mit Live-Untertiteln, übersetzter Sprachausgabe sowie Community-Clients für Web, iOS, macOS und Android.</p>
+<p align="center"><strong>Entwickelt als schnellstes Echtzeit-Simultandolmetsch-Produkt der Welt — am schnellsten, präzisesten und praxisnahesten</strong> von VUI Labs (<strong>Luna Translator</strong>). Live-Untertitel, übersetzte Sprachausgabe und quelloffene Komplettlösung für Web, iOS, macOS &amp; Android — transparent evaluiert mit <a href="benchmarks/README.md">FLEURS &amp; RealSI (xCOMET · MetricX-24)</a>.</p>
 
 <!-- rankings:hero:start -->
 <!-- Mit scripts/readme-badges.mjs generiert. Zum Aktualisieren docs/rankings.json bearbeiten und das Skript erneut ausführen. -->

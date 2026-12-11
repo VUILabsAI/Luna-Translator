@@ -2,6 +2,8 @@
 
 **简体中文** · [English](README.md)
 
+> **产品定位与目标：** Luna 同传（Luna Translator）致力于打造**世界上最快的实时同声传译产品——最快、最准、最贴合真实场景的产品与全场景开源解决方案**，用公开、可复现、可审计的延迟（`TTFT` / `TTFA` / `StreamLAAL`）、语义评分（`xCOMET` / `MetricX-24`）与真实场景评测持续迭代。
+
 Luna Translator 通过统一的 Go 流式同传中继（`/ws/translate`）支持自由切换多家实时语音同传模型：
 
 - **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)**（专用同传，支持 **14 种输入语言 / 19 种输出语言**、粤语 `yue` 译音、结构化术语热词与可选 VAD）

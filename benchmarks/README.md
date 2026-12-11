@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md) · **English**
 
+> **Mission:** Luna Translator is built to be the **world's fastest, most accurate, and most scenario-ready simultaneous interpreting product & open-source solution** — grounded in open, auditable latency (`TTFT` / `TTFA` / `StreamLAAL`), semantic quality (`xCOMET` / `MetricX-24`), and real-world scenario benchmarks.
+
 Luna Translator connects multiple real-time speech-to-speech simultaneous interpreting providers behind one unified Go streaming relay (`/ws/translate`):
 
 - **[Luna Public API](https://simultrans.lunalabs.cn/api-docs)** — Dedicated simultaneous interpreting (**14 input / 19 output languages**, Cantonese `yue` audio, structured terminology hotwords, optional VAD)
