@@ -47,13 +47,13 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 ```sh
 cp .env.example .env
-# 将 DEMO_MODE=false，优先填入 LUNA_API_KEY（或 OPENAI_API_KEY / GEMINI_API_KEY）
+# 将 DEMO_MODE=false，优先填入 LUNA_API_KEY（注册即送约 10 分钟同传额度，或填 OPENAI_API_KEY / GEMINI_API_KEY）
 # 最快启动（直接拉取公开多架构 GHCR 镜像，支持 linux/amd64 + linux/arm64，无需本地编译）：
 docker compose -f compose.yaml -f compose.images.yaml up -d
 # 或本地源码构建启动：./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **Luna 公共 API（专用同传，14 种输入 / 19 种输出语言）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
+Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。
 
 ### 核心能力与使用场景速查
 
@@ -257,7 +257,7 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 
 | 能力 | 推荐服务 | 接入准备 | 在社区版中的用途 |
 |---|---|---|---|
-| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY` | 支持 **14 种输入语言、19 种输出语言**（见 [API 文档](https://simultrans.lunalabs.cn/api-docs)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
+| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY`（注册即送约 10 分钟额度） | 支持 **14 种输入语言、19 种输出语言**（见 [API 文档](https://simultrans.lunalabs.cn/api-docs)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
 | 全球通用 BYOK 同传 | [OpenAI Realtime API](docs/providers.md#openai-realtime-api全球通用-byok) | `OPENAI_API_KEY` | 18 种输入/输出语言实时语音同传，服务端自动完成 `16 kHz → 24 kHz` 重采样与并行原文转写。 |
 | 全球通用 BYOK 同传 | [Google Gemini Live API](docs/providers.md#google-gemini-live-api全球通用-byok) | `GEMINI_API_KEY` | 直接推流 `16 kHz` PCM16（`gemini-4-live-translate`），输出 24 kHz 译音，支持源语种自动识别与可选预设音色。 |
 | 原文识别 | [百炼 `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API Key、工作空间与地域 | 为 Luna 链路补充原文字幕。 |
@@ -267,7 +267,7 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 先复制配置示例（macOS / Linux 使用 `cp .env.example .env`；PowerShell 使用 `Copy-Item .env.example .env`），再编辑 `.env`：
 
 ```dotenv
-# 方案 1（首选，专用同传）：Luna 公共 API — 支持 14 种输入、19 种输出语言，含粤语音轨、术语热词与可选 VAD。
+# 方案 1（首选，专用同传）：Luna 公共 API — 支持 14 种输入、19 种输出语言，含粤语音轨、术语热词与可选 VAD（注册即送约 10 分钟同传额度）。
 # API 文档与密钥申请：https://simultrans.lunalabs.cn/api-docs
 DEMO_MODE=false
 LUNA_API_KEY=your-luna-api-key
