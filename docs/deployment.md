@@ -6,6 +6,16 @@
 
 可通过 `PORT`、`BIND_ADDRESS` 更换监听地址。首次构建需要公共 Docker Hub、npm 与 Go 模块网络。若网络需要代理，可给后端设置 `MODEL_HTTPS_PROXY` / `MODEL_HTTP_PROXY`；代理不是默认部署依赖。不要把代理凭据提交到仓库。
 
+## 预构建镜像
+
+发布 `v*` 标签时会向 GHCR 推送多架构（linux/amd64、linux/arm64）镜像，可免本地构建：
+
+```bash
+docker compose -f compose.yaml -f compose.images.yaml up -d --wait
+```
+
+默认拉取 `latest`；生产环境建议在 `.env` 中设置 `LUNA_IMAGE_TAG=x.y.z`（须为已发布的版本号）固定版本。`compose.images.yaml` 覆盖文件需要 Docker Compose 2.24 或更新版本。本地构建仍是默认方式，`docker compose up --build` 不受影响。
+
 ## 远程与 HTTPS
 
 默认只绑定 127.0.0.1。远程访问应在同机反向代理之后运行，配置有效 HTTPS；浏览器麦克风只在安全上下文可用（localhost 例外）。代理须转发 WebSocket Upgrade，并保留浏览器 Host。应用不接受跨站 Origin 请求。

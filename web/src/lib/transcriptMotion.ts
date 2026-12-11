@@ -20,8 +20,13 @@ export function preserveLiveRowHeight(row: HTMLElement, enabled: boolean) {
   else if (!retracting) rowHeights.set(row, { height: row.getBoundingClientRect().height, source, translation })
 }
 
+export type TranscriptMotionOptions = {
+  /** Keep newly received captions in view without easing while the reader follows. */
+  instantFollow?: boolean
+}
+
 // Display-only follower. Text, row membership and playback state remain upstream.
-export function createTranscriptMotion(element: HTMLElement) {
+export function createTranscriptMotion(element: HTMLElement, options: TranscriptMotionOptions = {}) {
   const win = element.ownerDocument.defaultView!
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)')
   let enabled = true, following = true, pointer = false, frame = 0, timer = 0
@@ -50,7 +55,7 @@ export function createTranscriptMotion(element: HTMLElement) {
     const track = element.querySelector('.realtime-showcase-transcript-track')
     if (track) previousText.set(track, visibleText(track))
     if (!enabled || !following || pointer) return
-    if (reduced.matches) { snap(); return }
+    if (options.instantFollow || reduced.matches) { snap(); return }
     if (!frame) { position = element.scrollTop; frame = win.requestAnimationFrame(tick) }
   }
   const resume = () => {

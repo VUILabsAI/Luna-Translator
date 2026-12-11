@@ -211,7 +211,10 @@ type sourceNormalizer struct {
 func (n *sourceNormalizer) normalize(typeName string, payload map[string]any) (core.Event, bool) {
 	switch typeName {
 	case "conversation.item.input_audio_transcription.text":
-		preview := joinTranscript(stringField(payload, "text"), stringField(payload, "stash"))
+		preview := joinTranscript(
+			core.StripASRReplacementRunes(stringField(payload, "text")),
+			core.StripASRReplacementRunes(stringField(payload, "stash")),
+		)
 		if preview == "" {
 			return core.Event{}, false
 		}
@@ -222,7 +225,7 @@ func (n *sourceNormalizer) normalize(typeName string, payload map[string]any) (c
 			SegmentText: preview,
 		}, true
 	case "conversation.item.input_audio_transcription.completed":
-		raw := strings.TrimSpace(stringField(payload, "transcript"))
+		raw := strings.TrimSpace(core.StripASRReplacementRunes(stringField(payload, "transcript")))
 		previous := n.committed
 		n.committed = appendTranscript(previous, raw)
 		if n.committed == "" {

@@ -4,19 +4,28 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">VUI Labs의 실시간 음성 통역 도구입니다. 실시간 자막과 번역 음성을 제공하며 Web·iOS 커뮤니티 에디션과 Go API 예제를 공개합니다.</p>
+<p align="center">VUI Labs의 실시간 음성 통역(Live Translate / Speech-to-Speech) 도구입니다. 실시간 자막과 번역 음성을 제공하며 Web·iOS·macOS·Android 커뮤니티 에디션과 Go API 예제를 공개합니다.</p>
 
 <!-- rankings:hero:start -->
 <!-- scripts/readme-badges.mjs로 생성했습니다. docs/rankings.json을 수정한 뒤 다시 실행하세요. -->
 <p align="center">
   <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 공식 기록 · TypeScript 일간 순위" width="260" /></a>
   <br />
-  <sub><a href="#순위-기록">9개 GitHub 토픽 순위 1위 · 전체 순위 기록 보기 →</a></sub>
+  <sub><a href="#순위-기록">16개 GitHub 토픽 순위 1위 · 전체 순위 기록 보기 →</a></sub>
 </p>
 <!-- rankings:hero:end -->
 
 <p align="center">
-  <strong><a href="https://simultrans.vuilabs.ai/">웹에서 체험하기</a> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성 듣기</a> · <a href="examples/quickstart/README.en.md">Go API 빠른 시작</a></strong>
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-welcome-ko-dark.svg" /><img src="docs/assets/badges/cta-welcome-ko.svg" alt="공식 웹사이트 →" height="40" /></picture></a>&nbsp;
+  <a href="https://apps.apple.com/us/app/luna-translator/id6806330215"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-ko-dark.svg" /><img src="docs/assets/badges/cta-appstore-ko.svg" alt="App Store에서 iOS 앱 다운로드" height="40" /></picture></a>&nbsp;
+  <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-macos-ko-dark.svg" /><img src="docs/assets/badges/cta-macos-ko.svg" alt="macOS DMG 다운로드" height="40" /></picture></a>&nbsp;
+  <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-android-ko-dark.svg" /><img src="docs/assets/badges/cta-android-ko.svg" alt="Android APK 다운로드" height="40" /></picture></a>&nbsp;
+  <a href="#설치-및-빠른-시작"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-docker-ko-dark.svg" /><img src="docs/assets/badges/cta-docker-ko.svg" alt="Docker 셀프 호스팅" height="40" /></picture></a>
+</p>
+
+<p align="center">
+  <strong>공식 앱</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">글로벌 공식 사이트 (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">중국 공식 사이트 (lunalabs.cn)</a> · iOS App Store (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">미국</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">홍콩</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">중국 본토</a>) · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
+  <strong>커뮤니티 에디션</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성 듣기</a> · <a href="examples/quickstart/README.en.md">Go API 빠른 시작</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
 <p align="center">
@@ -29,7 +38,10 @@
 
 다른 언어로 진행되는 강의를 듣거나, 여러 언어를 쓰는 청중에게 발표하거나, 대면 대화에서 번갈아 말할 때 쓸 수 있습니다. 원문 자막, 번역문, 번역 음성을 제공하며 세션을 저장해 다시 듣거나 공유할 수 있습니다.
 
-이 저장소에는 자체 호스팅할 수 있는 웹 프런트엔드와 Go 백엔드, SwiftUI로 만든 iOS 커뮤니티 앱이 포함됩니다. 음성 인식과 번역은 설정한 외부 서비스를 사용하므로 로컬 GPU가 필요하지 않습니다. 웹 커뮤니티 에디션의 인터페이스는 중국어 간체, 영어, 독일어를 지원합니다.
+이 저장소에는 자체 호스팅할 수 있는 웹 프런트엔드와 Go 백엔드, SwiftUI 기반 iOS·macOS 커뮤니티 앱(macOS는 ScreenCaptureKit 시스템 오디오 캡처 및 플로팅 이중 언어 자막 지원), Jetpack Compose 기반 Android 커뮤니티 앱이 포함됩니다. 음성 인식과 번역은 설정한 외부 서비스(OpenAI Realtime API BYOK / Google Gemini Live API BYOK / Luna API / Model Studio)를 사용하므로 로컬 GPU가 필요하지 않습니다. 웹 커뮤니티 에디션의 인터페이스는 중국어 간체, 영어, 독일어를 지원합니다.
+
+> [!TIP]
+> **Docker나 API 키 설정 없이 바로 사용해 보고 싶다면** 공식 앱 — **iOS App Store** ([미국](https://apps.apple.com/us/app/luna-translator/id6806330215) · [홍콩](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [중국 본토](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) — 또는 [**공식 웹사이트(vuilabs.ai)**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github)에서 바로 시작해 보세요. 자체 호스팅은 아래 가이드를 참고하세요.
 
 ## 설치 및 빠른 시작
 
@@ -38,12 +50,14 @@
 ```sh
 git clone https://github.com/VUILabsAI/Luna-Translator.git
 cd Luna-Translator
-sh ./start.sh
+# 사전 빌드된 다중 아키텍처 GHCR 이미지로 빠르게 시작:
+docker compose -f compose.yaml -f compose.images.yaml up -d
+# 또는 소스에서 직접 빌드: sh ./start.sh
 ```
 
 Windows PowerShell에서는 저장소 루트에서 `./start.ps1`을 실행하세요. 시작이 끝나면 <http://localhost:8088>을 열고 시작 시 출력된 워크스페이스 비밀번호로 로그인합니다.
 
-기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 유효한 `LUNA_API_KEY`를 설정한 뒤 다시 시작하세요. 원문 자막에는 Model Studio 음성 인식 서비스를 추가할 수 있습니다. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정](docs/providers.md)을 참고하세요.
+기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 최우선 추천 **`LUNA_API_KEY`**([Luna 공개 API](https://simultrans.lunalabs.cn/api-docs): 14개 입력 언어 / 19개 출력 언어, 광둥어 음성·용어 핫워드·VAD 지원) 또는 `OPENAI_API_KEY` / `GEMINI_API_KEY`를 설정한 뒤 다시 시작하세요. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정(영어)](docs/providers.en.md)을 참고하세요. 다중 API 비교 벤치마크 및 평가 데이터셋 기여는 [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90)에서 참여할 수 있습니다.
 
 API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/README.en.md)을 참고하세요. 이 예제는 중국 본토 v3 API에 `X-API-Key`로 연결합니다. 자체 호스팅 에디션의 Luna 연결에는 Bearer 인증을 사용합니다.
 
@@ -51,20 +65,21 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 
 | 항목 | 링크 |
 |---|---|
-| 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스 및 빌드 안내(영어)](ios/README.en.md) |
+| 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스(영어)](ios/README.en.md) · [macOS 소스(영어)](macos/README.en.md) · [Android 소스(영어)](android/README.en.md) |
 | 실제 번역 예제 | [중국어 원본 음성](solutions/classroom/sample-zh.wav?raw=true) · [영어 번역 음성](solutions/classroom/translation-en.wav?raw=true) · [영어 번역문](solutions/classroom/translation-en.txt) |
-| 공식 서비스 | [영문 제품 소개](https://simultrans.vuilabs.ai/welcome/en/) · [iOS App Store(미국)](https://apps.apple.com/us/app/luna-translator/id6806330215) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| 공식 서비스 | [글로벌 공식 사이트 (vuilabs.ai)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [중국 공식 사이트 (lunalabs.cn)](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · iOS App Store ([미국](https://apps.apple.com/us/app/luna-translator/id6806330215) · [홍콩](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [중국 본토](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 중국 본토용 공식 앱 | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## 로드맵
 
-| 항목 | 공개 현황과 계획 |
-|---|---|
-| Web·iOS | 커뮤니티 에디션 소스가 공개되어 있습니다. 웹은 1인 통역과 중국어·영어 교대 대화를, iOS는 1인 빠른 통역을 지원합니다. |
-| Android·macOS | 커뮤니티 에디션 소스 공개를 계획하고 있습니다. |
-| 대면 대화 | 웹의 중국어·영어 교대 대화를 바탕으로 화자 전환, 이중 언어 자막, 번역 음성을 담은 독립 예제를 공개할 예정입니다. |
-| [OBS 라이브 방송](solutions/livestream/README.en.md)·[회의](solutions/meeting/README.en.md) | 참조 구성을 공개했습니다. 자막 오버레이와 참가자가 선택한 언어로 통역을 전달하는 예제를 추가할 예정입니다. |
-| [수업·강의](solutions/classroom/README.en.md)·[통화](solutions/calls/README.en.md) | 강의용 Go 예제와 통화 참조 구성을 공개했습니다. 여러 청취자와 양방향 통화를 위한 연동 예제를 추가할 예정입니다. |
+동시통역 모델과 Go 스트리밍 릴레이(`/ws/translate`)를 중심으로 전 시나리오 오픈소스 동시통역 플랫폼으로 확장하고 있습니다. 우선순위·수요 근거·전체 추적 이슈는 [Full-Scenario Roadmap(영어)](docs/roadmap.md)을 참고하세요.
+
+| 우선순위 | 시나리오 / 영역 | 현황 및 계획 | 추적 이슈 |
+|---|---|---|---|
+| **출시됨** | Web·iOS·macOS·Android &amp; GHCR | 전 플랫폼 커뮤니티 에디션(macOS 시스템 오디오 캡처·플로팅 자막, Android Compose 앱 포함)과 공개 멀티아키텍처 Docker 이미지를 `v0.3.0`에서 제공합니다. | — |
+| **P0** | 모델 및 스트리밍 코어 | **Gemini Live(BYOK)**(**출시됨** [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), **완전 로컬 파이프라인**(Whisper/SenseVoice + 로컬 LLM + Kokoro/Piper TTS), TEN/Silero VAD, 자막 깜빡임 방지 및 지연 시간 측정. | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
+| **P0** | [회의·양방향 통화](solutions/calls/README.en.md)·[OBS 방송](solutions/livestream/README.en.md)·클라이언트 확장 | 가상 마이크 라우팅(BlackHole / VB-CABLE / PipeWire), OBS 외부 프로세스 자막 오버레이(`/overlay` **출시됨** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), **Chrome 확장 프로그램**(브라우저 탭 오디오 캡처 및 페이지 내 이중 언어 자막), Windows/Linux 데스크톱 클라이언트, SRT/VTT 내보내기. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
+| **P1** | [강의 1:N](solutions/classroom/README.en.md)·대면 대화·회의록·음성 복제 | QR 코드 다국어 룸 브로드캐스트, 자동 언어 감지(Auto-LID) 분할 대면 모드, 화자 분리 및 AI 회의록, 화자 음색 보존/음성 복제, OBS 독립 번역 오디오 트랙, Homebrew / F-Droid 배포. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
 ## Trendshift 공식 기록
 
@@ -91,6 +106,13 @@ Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확�
 | 순위 | 기록 시각(UTC) | 배지 | 순위표 |
 |---:|---|---|---|
 | **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 공식 기록 · TypeScript 일간 순위" width="230" /></a> | Trendshift 일간 · TypeScript · 공식 기록 |
+| **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1-ko.svg" alt="#1 Repository Of AI 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · ai-translator |
+| **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1-ko.svg" alt="#1 Repository Of 음성 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · voice-translator |
+| **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ko.svg" alt="#1 Repository Of 동시 통역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · simultaneous-interpreting |
+| **#1** | 2026-12-09 18:30:48 | <a href="https://github.com/topics/openai-realtime?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-openai-realtime-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-openai-realtime-1-ko.svg" alt="#1 Repository Of OpenAI Realtime · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · openai-realtime |
+| **#1** | 2026-12-09 18:30:47 | <a href="https://github.com/topics/meeting-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-meeting-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-meeting-translator-1-ko.svg" alt="#1 Repository Of 회의 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · meeting-translator |
+| **#1** | 2026-12-09 18:30:45 | <a href="https://github.com/topics/live-translate?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-live-translate-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-live-translate-1-ko.svg" alt="#1 Repository Of 실시간 통역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · live-translate |
+| **#1** | 2026-12-09 18:30:44 | <a href="https://github.com/topics/audio-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-audio-translation-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-audio-translation-1-ko.svg" alt="#1 Repository Of 오디오 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · audio-translation |
 | **#1** | 2026-12-09 09:26:11 | <a href="https://github.com/topics/speech-to-speech?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-1-ko.svg" alt="#1 Repository Of 음성 간 변환 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · speech-to-speech |
 | **#1** | 2026-12-06 14:35:57 | <a href="https://github.com/topics/translation-api?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-translation-api-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-translation-api-1-ko.svg" alt="#1 Repository Of 번역 API · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · translation-api |
 | **#1** | 2026-12-06 14:35:56 | <a href="https://github.com/topics/voice-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translation-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translation-1-ko.svg" alt="#1 Repository Of 음성 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · voice-translation |
@@ -106,6 +128,7 @@ Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확�
 | **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift 주간 · TypeScript |
 | **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 주간 · 전체 언어 |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5-ko.svg" alt="#5 Repository Of 음성 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · speech-translation |
+| **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ko.svg" alt="#13 Repository Of 음성 복제 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · voice-cloning |
 
 데이터는 [docs/rankings.json](docs/rankings.json)을 참고하세요. [순위 갱신 방법(중국어)](docs/rankings.md)
 <!-- rankings:records:end -->

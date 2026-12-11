@@ -12,6 +12,8 @@ import { groupTimedTranscriptSentences } from '@simultrans/ui-shared/src/lib/tra
 import { latestLineTail } from '@simultrans/core/textJoin'
 
 export type MultilingualShowcaseRow = {
+  /** Unique key of the matching history search segment (ids can repeat across duo sides). */
+  searchKey?: string
   /** Known turn language for script-aware source rendering (conversation). */
   sourceLanguage?: string
   id: string
@@ -99,14 +101,21 @@ function latestOutputText(output?: MultilingualOutput) {
   return output?.modelOutputTranslation || output?.translation || ''
 }
 
-function fallbackRowForSemanticRow(
-  row: ShowcaseTranscriptRow | undefined,
-  fallbackRows: MultilingualShowcaseRow[],
-) {
-  if (!row) return undefined
-  return fallbackRows.find((fallback) => (
-    row.id === fallback.id || row.id.startsWith(`${fallback.id}:`)
-  ))
+function createSemanticFallbackLookup(fallbackRows: MultilingualShowcaseRow[]) {
+  const byId = new Map<string, { row: MultilingualShowcaseRow; index: number }>()
+  fallbackRows.forEach((row, index) => {
+    if (!byId.has(row.id)) byId.set(row.id, { row, index })
+  })
+  return (row: ShowcaseTranscriptRow | undefined) => {
+    if (!row) return undefined
+    let first = byId.get(row.id)
+    // Match an exact id or colon-delimited parent, retaining the first row in input order.
+    for (let end = row.id.indexOf(':'); end !== -1; end = row.id.indexOf(':', end + 1)) {
+      const candidate = byId.get(row.id.slice(0, end))
+      if (candidate && (!first || candidate.index < first.index)) first = candidate
+    }
+    return first?.row
+  }
 }
 
 export function buildPrimaryDrivenMultilingualRows(
@@ -117,14 +126,15 @@ export function buildPrimaryDrivenMultilingualRows(
   outputs: Record<string, MultilingualOutput>,
 ): MultilingualShowcaseRow[] {
   const primaryRows = layouts[primaryLanguage] || []
+  const primaryAudioRange = createTranslationAudioRangeLookup(outputs[primaryLanguage])
+  const findFallbackRow = createSemanticFallbackLookup(fallbackRows)
   const rows: MultilingualShowcaseRow[] = primaryRows.length > 0
     ? primaryRows.map((row, index) => {
-      const fallback = fallbackRowForSemanticRow(row, fallbackRows)
+      const fallback = findFallbackRow(row)
       const prefix = `${primaryLanguage}\u001f`
       const segmentIds = row.translationPlaybackFragments?.flatMap(({ segmentId }) => segmentId
         ? [segmentId.startsWith(prefix) ? segmentId.slice(prefix.length) : segmentId] : []) || []
-      const range = exactTTSAudioRange(segmentIds, outputs[primaryLanguage])
-        || translationAudioRange(segmentIds, outputs[primaryLanguage]?.segments || [], 0, row.translation)
+      const range = primaryAudioRange(segmentIds, row.translation)
       // A semantic child must not inherit its entire VAD parent's audio.
       // If a TTS unit contains several displayed sentences, replay that actual
       // unit in full; do not invent word-level timestamps by character ratio.
@@ -169,11 +179,11 @@ export function buildPrimaryDrivenMultilingualRows(
   const latestRow = rows.at(-1)
   if (!latestRow) return rows
   const latestPrimarySemanticRow = primaryRows.at(-1)
-  const latestPrimaryFallback = fallbackRowForSemanticRow(latestPrimarySemanticRow, fallbackRows)
+  const latestPrimaryFallback = findFallbackRow(latestPrimarySemanticRow)
   for (const language of targetLanguages) {
     if (language === primaryLanguage) continue
     const latestSemanticRow = layouts[language]?.at(-1)
-    const latestFallback = fallbackRowForSemanticRow(latestSemanticRow, fallbackRows)
+    const latestFallback = findFallbackRow(latestSemanticRow)
     if (
       latestPrimarySemanticRow?.atomicLiveRow
       && (latestPrimaryFallback
@@ -213,53 +223,94 @@ function exactTTSAudioRange(segmentIds: string[], output?: MultilingualOutput) {
   return { startMs: Math.min(...ranges.map(range => range!.startMs)), endMs: Math.max(...ranges.map(range => range!.endMs)) }
 }
 
-function translationAudioRange(
-  segmentIds: string[],
-  sentences: TimedTranscriptSegment[],
-  fallbackIndex: number,
-  translation: string,
-) {
-  const ids = new Set(segmentIds)
-  const matchedIndices = ids.size > 0
-    ? sentences.flatMap((sentence, index) => (
-      [sentence.id, ...(sentence.memberIds || [])].some((id) => ids.has(id)) ? [index] : []
-    ))
-    : []
-  const normalizedTranslation = translation.toLocaleLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '')
-  const textMatchedIndices: number[] = []
-  if (matchedIndices.length === 0 && normalizedTranslation) {
-    const containing = sentences.filter(sentence => sentence.text.toLocaleLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').includes(normalizedTranslation))
-    // Repeated short phrases cannot identify a particular TTS unit by text.
-    if (containing.length > 1) return undefined
-    for (let index = fallbackIndex; index < sentences.length; index += 1) {
-      const normalizedSentence = sentences[index].text.toLocaleLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '')
-      const matches = normalizedSentence.length > 0 && (
-        normalizedTranslation.includes(normalizedSentence)
-        || normalizedSentence.includes(normalizedTranslation)
-      )
-      if (matches) textMatchedIndices.push(index)
-      else if (textMatchedIndices.length > 0) break
+function normalizeAudioRangeText(text: string) {
+  return text.toLocaleLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '')
+}
+
+function createTranslationAudioRangeLookup(output?: MultilingualOutput) {
+  const sentences = output?.segments || []
+  // Build legacy replay indexes only when an exact TTS range is missing.
+  let indicesById: Map<string, number[]> | undefined
+  let normalizedSentences: string[] | undefined
+  let nextAudioStarts: (number | undefined)[] | undefined
+
+  return (segmentIds: string[], translation: string) => {
+    const exact = exactTTSAudioRange(segmentIds, output)
+    if (exact || sentences.length === 0) return exact
+
+    const indices = new Set<number>()
+    if (segmentIds.length > 0) {
+      if (!indicesById) {
+        const indexById = new Map<string, number[]>()
+        sentences.forEach((sentence, index) => {
+          for (const id of [sentence.id, ...(sentence.memberIds || [])]) {
+            const matches = indexById.get(id)
+            if (!matches) indexById.set(id, [index])
+            else if (matches.at(-1) !== index) matches.push(index)
+          }
+        })
+        indicesById = indexById
+      }
+      for (const id of segmentIds) {
+        for (const index of indicesById.get(id) || []) indices.add(index)
+      }
     }
+
+    if (indices.size === 0) {
+      const normalizedTranslation = normalizeAudioRangeText(translation)
+      if (!normalizedTranslation) return undefined
+      normalizedSentences ??= sentences.map(sentence => normalizeAudioRangeText(sentence.text))
+      // Repeated short phrases cannot identify a particular TTS unit by text.
+      let foundContaining = false
+      for (const text of normalizedSentences) {
+        if (!text.includes(normalizedTranslation)) continue
+        if (foundContaining) return undefined
+        foundContaining = true
+      }
+      for (const [index, text] of normalizedSentences.entries()) {
+        if (text && (normalizedTranslation.includes(text) || text.includes(normalizedTranslation))) indices.add(index)
+        else if (indices.size > 0) break
+      }
+    }
+
+    if (indices.size === 0) return undefined
+    let startMs = Infinity
+    let endMs = -Infinity
+    let lastIndex = -1
+    let hasEveryEnd = true
+    for (const index of indices) {
+      const { outputAudioStartMs, outputAudioEndMs } = sentences[index]
+      if (!validAudioOffset(outputAudioStartMs)) return undefined
+      startMs = Math.min(startMs, outputAudioStartMs)
+      lastIndex = Math.max(lastIndex, index)
+      if (validAudioOffset(outputAudioEndMs)) endMs = Math.max(endMs, outputAudioEndMs)
+      else hasEveryEnd = false
+    }
+    if (hasEveryEnd) return { startMs, endMs }
+
+    if (!nextAudioStarts) {
+      nextAudioStarts = new Array(sentences.length)
+      let nextStart: number | undefined
+      for (let index = sentences.length - 1; index >= 0; index -= 1) {
+        nextAudioStarts[index] = nextStart
+        const start = sentences[index].outputAudioStartMs
+        if (validAudioOffset(start)) nextStart = start
+      }
+    }
+    return { startMs, endMs: nextAudioStarts[lastIndex] }
   }
-  const indices = matchedIndices.length > 0
-    ? matchedIndices
-    : textMatchedIndices.length > 0
-      ? textMatchedIndices
-    : []
-  const starts = indices
-    .map((index) => sentences[index].outputAudioStartMs)
-    .filter(validAudioOffset)
-  if (starts.length === 0 || starts.length !== indices.length) return undefined
-  const lastIndex = Math.max(...indices)
-  const explicitEnds = indices.map((index) => sentences[index].outputAudioEndMs).filter(validAudioOffset)
-  const nextStart = sentences
-    .slice(lastIndex + 1)
-    .map((sentence) => sentence.outputAudioStartMs)
-    .find(validAudioOffset)
-  return {
-    startMs: Math.min(...starts),
-    endMs: explicitEnds.length === indices.length ? Math.max(...explicitEnds) : nextStart,
+}
+
+type ShowcaseVadPair = MultilingualOutput['vadTranscriptPairs'][number]
+
+function indexVadPairs(pairs: ShowcaseVadPair[]) {
+  const byEpoch = new Map<number, ShowcaseVadPair>()
+  const byId = new Map<string, ShowcaseVadPair>()
+  for (const pair of pairs) {
+    if (!byEpoch.has(pair.speechEpoch)) byEpoch.set(pair.speechEpoch, pair)
+    if (!byId.has(pair.id)) byId.set(pair.id, pair)
   }
+  return { byEpoch, byId }
 }
 
 export function buildMultilingualShowcaseRows(
@@ -274,6 +325,14 @@ export function buildMultilingualShowcaseRows(
   const outputSentences = Object.fromEntries(targetLanguages.map((language) => [
     language,
     groupTimedTranscriptSentences(outputs[language]?.segments || []),
+  ]))
+  const audioRanges = Object.fromEntries(targetLanguages.map((language) => [
+    language,
+    createTranslationAudioRangeLookup(outputs[language]),
+  ]))
+  const vadPairs = Object.fromEntries(targetLanguages.map((language) => [
+    language,
+    indexVadPairs(primaryPairs.length ? outputs[language]?.vadTranscriptPairs || [] : []),
   ]))
   const rowCount = Math.max(primaryPairs.length, sourceSentences.length, sourceText.trim() ? 1 : 0)
 
@@ -292,11 +351,9 @@ export function buildMultilingualShowcaseRows(
     const translations = Object.fromEntries(targetLanguages.map((language) => {
       const output = outputs[language]
       const pair = primaryPair
-        ? output?.vadTranscriptPairs.find((candidate) => (
-            primaryPair.speechEpoch
-              ? candidate.speechEpoch === primaryPair.speechEpoch
-              : candidate.id === primaryPair.id
-          ))
+        ? (primaryPair.speechEpoch
+            ? vadPairs[language].byEpoch.get(primaryPair.speechEpoch)
+            : vadPairs[language].byId.get(primaryPair.id))
         : output?.vadTranscriptPairs[index]
       const sentence = outputSentences[language][index]
       const fallbackSnapshot = rowCount === 1
@@ -304,8 +361,7 @@ export function buildMultilingualShowcaseRows(
         : ''
       const translation = pair?.translation || (!primaryPair ? sentence?.text || fallbackSnapshot : '')
       const range = translation
-        ? exactTTSAudioRange(pair?.translationSegmentIds || [], output)
-          || translationAudioRange(pair?.translationSegmentIds || [], output?.segments || [], 0, translation)
+        ? audioRanges[language](pair?.translationSegmentIds || [], translation)
         : undefined
       if (range) {
         outputAudioStarts[language] = range.startMs

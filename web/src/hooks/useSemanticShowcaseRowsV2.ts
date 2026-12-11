@@ -826,7 +826,19 @@ function jitter(delayMs: number) {
   return Math.round(delayMs * (0.85 + Math.random() * 0.3))
 }
 
-export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false, ...input }: Input) {
+export function useSemanticShowcaseRowsV2({
+  terminal,
+  atomicFrameCommits = false,
+  sourceText,
+  translation,
+  modelOutputTranslation,
+  sourceSegments,
+  translationDisplayUnits,
+  vadTranscriptPairs,
+  playingTranslationSegmentId,
+  settledTranslationSegments,
+  receivedTranslationAudioSegments,
+}: Input) {
   const cacheRef = useRef<Record<string, CacheEntry>>({})
   const frozenRef = useRef<Record<string, FrozenSemanticAlignmentStateV2>>({})
   const previewRef = useRef<Record<string, SemanticAlignmentCandidateV2[]>>({})
@@ -845,7 +857,7 @@ export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false
   const vadActivityRef = useRef<Record<string, { key: string; at: number }>>({})
   const rebasedPairIdsRef = useRef(new Set<string>())
   const [revision, setRevision] = useState(0)
-  const work = useMemo(() => orderedShowcasePairs(input.vadTranscriptPairs).map((pair) => {
+  const work = useMemo(() => orderedShowcasePairs(vadTranscriptPairs).map((pair) => {
     const activityKey = JSON.stringify([pair.source, pair.translation, pair.committed, pair.sourceFinal])
     if (vadActivityRef.current[pair.id]?.key !== activityKey) {
       // VAD silence does not mean the translator has finished. A late target
@@ -891,7 +903,7 @@ export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false
       frozen,
     )
     return { pair, frozen, request, mode: transition.mode, settleAt }
-  }), [input.vadTranscriptPairs, revision, terminal])
+  }), [vadTranscriptPairs, revision, terminal])
 
   useEffect(() => {
     mountedRef.current = true
@@ -903,7 +915,7 @@ export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false
   }, [])
 
   useEffect(() => {
-    if (input.vadTranscriptPairs.length > 0) return
+    if (vadTranscriptPairs.length > 0) return
     Object.values(inFlightRef.current).forEach(({ controller }) => controller.abort())
     cacheRef.current = {}
     frozenRef.current = {}
@@ -921,7 +933,7 @@ export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false
     vadActivityRef.current = {}
     vadSettledBaseRef.current = {}
     rebasedPairIdsRef.current.clear()
-  }, [input.vadTranscriptPairs.length])
+  }, [vadTranscriptPairs.length])
 
   useEffect(() => {
     const validKeys = new Map(work.flatMap(({ pair, request, mode }) => (
@@ -1154,9 +1166,15 @@ export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false
       Math.max(0, nextWakeAt - Date.now()),
     )
     return () => window.clearTimeout(timer)
-  }, [atomicFrameCommits, input.vadTranscriptPairs.length, revision, terminal, work])
+  }, [atomicFrameCommits, vadTranscriptPairs.length, revision, terminal, work])
 
+  // Project again on transcript, playback or scheduler changes. The input object
+  // supplied by callers may also be recreated by an unrelated input-meter update.
   return useMemo(() => {
+    const input = {
+      sourceText, translation, modelOutputTranslation, sourceSegments, translationDisplayUnits, vadTranscriptPairs,
+      playingTranslationSegmentId, settledTranslationSegments, receivedTranslationAudioSegments,
+    }
     const nowMs = Date.now()
     const semanticAlignments = Object.fromEntries(work.map(({ pair, request, mode }) => {
       if (mode === 'suspended') {
@@ -1207,5 +1225,9 @@ export function useSemanticShowcaseRowsV2({ terminal, atomicFrameCommits = false
     const rows = retainedRows === groupedRows ? groupedRows : refreshShowcasePlaybackRows(retainedRows, input)
     displayedRowsRef.current = rows
     return atomicFrameCommits ? commitPlayedShowcaseRows(rows, rowMergeStateRef.current, terminal, input) : rows
-  }, [atomicFrameCommits, input, revision, terminal, work])
+  }, [
+    atomicFrameCommits, revision, terminal, work,
+    sourceText, translation, modelOutputTranslation, sourceSegments, translationDisplayUnits, vadTranscriptPairs,
+    playingTranslationSegmentId, settledTranslationSegments, receivedTranslationAudioSegments,
+  ])
 }

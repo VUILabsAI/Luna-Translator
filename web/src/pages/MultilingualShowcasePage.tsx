@@ -3,6 +3,7 @@ import { TRANSCRIPT_DISPLAY_OPTIONS, readQuickTranscriptDisplay, saveQuickTransc
 import { SpeakInvitationBar } from '../components/SpeakInvitationBar'
 import { AppSettingsDrawer } from '../components/AppSettingsDrawer'
 import { QuickAudioSettings } from '../components/QuickAudioSettings'
+import { LIVE_TTS_PLAYBACK_RATE_OPTIONS, useLiveTtsPlaybackRate } from '../lib/liveTtsPlaybackRate'
 import { quickNoiseThreshold, readQuickAudio, saveQuickAudio } from '../lib/quickAudio'
 import { CanaryGuestContext, canaryGuestFetch } from '../lib/canaryGuest'
 import { canaryDesignEnabled } from '../lib/canaryDesign'
@@ -42,6 +43,7 @@ import ShowcaseAudioProcessingSettings from '../components/ShowcaseAudioProcessi
 import { ShowcaseLanguageSettings, defaultShowcaseSystemPrompt } from '../components/ShowcaseLanguageSettings'
 import { readShowcaseHotwords, type HotwordMode } from '../lib/showcaseHotwords'
 import { showcaseDemoOutputs } from '../lib/showcaseDemoOutputs'
+import { SHOWCASE_DIALOG_SELECTOR, resolveShowcaseShortcut } from '../lib/showcaseShortcuts'
 import { ShowcaseSettingsInfoButton, ShowcaseSettingsInfoDialog } from '../components/ShowcaseSettingsInfoDialog'
 import { ShowcaseConfirmDialog } from '../components/ShowcaseConfirmDialog'
 import type { ShowcaseSettingsInfoTopic } from '../lib/showcaseSettingsInfo'
@@ -128,6 +130,7 @@ import { readShowcaseTextSize } from '../lib/showcaseAppearance'
 import { canaryAIPrivacyGate } from '../lib/aiConsent'
 import { ShowcaseLanguagePicker } from '../components/ShowcaseLanguagePicker'
 import { useAppLanguage } from '../lib/AppLanguageProvider'
+import { MIC_SILENCE_WARNING_KEY, useMicSilenceWarning } from '../lib/micSilenceWarning'
 
 type ShowcaseMode = 'solo' | 'duo'
 type DuoMicrophoneMode = 'separate' | 'stereo'
@@ -767,6 +770,7 @@ export function SoloTranscriptRow({
   onTextProgress,
   animate = true,
   displayMode = 'bilingual',
+  timestamp,
 }: {
   row: MultilingualShowcaseRow
   variant: ShowcaseRowVariant
@@ -793,6 +797,8 @@ export function SoloTranscriptRow({
   /** 进行中新到的句子播入场展开；分享页中途加入时已有的句子传 false。 */
   displayMode?: TranscriptDisplayMode
   animate?: boolean
+  /** Optional footer slot, e.g. the segment timestamp. */
+  timestamp?: ReactNode
 }) {
   const source = asrDisplayText(row.source)
   return (
@@ -844,6 +850,7 @@ export function SoloTranscriptRow({
       {terminal && (
         <footer className="showcase-row-footer">
           {showFeedback ? <SentenceFeedback unitId={row.id} feedback={feedback} context={{ sourceText: row.source, translationText: row.translations[primaryLanguage], targetLanguage: primaryLanguage, startMs: Math.round(row.startMs) }} /> : <span />}
+          {timestamp}
         </footer>
       )}
     </ShowcaseMotionArticle>
@@ -1084,7 +1091,7 @@ function LegacyConsumerSessionShare({ historyId, sessionId, saving, onResolved }
   )
 }
 
-const availableShowcaseProviders = (providers: PublicProvider[]) => providers.filter(provider => ['demo', 'luna', 'openai', 'aliyun'].includes(provider.id))
+const availableShowcaseProviders = (providers: PublicProvider[]) => providers.filter(provider => ['demo', 'luna', 'openai', 'gemini', 'aliyun'].includes(provider.id))
 
 export function DeviceCombobox({
   ariaLabel,
@@ -1170,7 +1177,7 @@ function useMutedMotion() {
   return motionRef
 }
 
-export function useTranscriptFollow(revision: unknown, enabled = true) {
+export function useTranscriptFollow(revision: unknown, enabled = true, instantFollow = false) {
   const transcriptRef = useRef<HTMLDivElement>(null)
   const motion = useRef<ReturnType<typeof createTranscriptMotion> | null>(null)
   const attached = useRef<HTMLElement | null>(null)
@@ -1180,13 +1187,13 @@ export function useTranscriptFollow(revision: unknown, enabled = true) {
     if (element !== attached.current) {
       motion.current?.destroy()
       attached.current = element
-      motion.current = element ? createTranscriptMotion(element) : null
+      motion.current = element ? createTranscriptMotion(element, { instantFollow }) : null
       motion.current?.setEnabled(enabled)
       if (enabled) motion.current?.jump()
     }
     motion.current?.setEnabled(enabled)
     motion.current?.update()
-  }, [revision, enabled])
+  }, [revision, enabled, instantFollow])
   useLayoutEffect(() => () => {
     motion.current?.destroy()
     motion.current = null
@@ -1586,38 +1593,51 @@ export function ShowcaseFrame({
   // Keep keyboard actions in sync with the rendered buttons before the next key press.
   useLayoutEffect(() => {
     const onKeyDown = async (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229
-        || event.ctrlKey || event.altKey || event.metaKey || guest || backHidden
-        || settingsOpen || shareDialogOpen || document.hidden || shortcutStartingRef.current
-        || status === 'connecting' || status === 'processing' || (restoreHeader && busy)) return
-      const target = event.target instanceof Element ? event.target : null
-      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="slider"]')) return
-      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
-      const key = event.key.toLowerCase()
-      // Enter/Space on a focused control retain their native activation behavior.
-      if ((key === 'enter' || key === ' ') && target?.closest('button, a, summary, [role="button"]')) return
-      if (key === 's' && duoEntryAllowed && !homeModes && !busy && !finished) {
-        event.preventDefault()
+      const action = resolveShowcaseShortcut({
+        event,
+        target: event.target instanceof Element ? event.target : null,
+        modalOpen: Boolean(document.querySelector(SHOWCASE_DIALOG_SELECTOR)),
+        guest,
+        backHidden,
+        settingsOpen,
+        shareDialogOpen,
+        documentHidden: document.hidden,
+        starting: shortcutStartingRef.current,
+        state: {
+          status,
+          welcome,
+          finished,
+          terminal: terminalStatus(status),
+          busy,
+          restoreHeader,
+          controlDisabled,
+          pauseDisabled,
+          duoEntryAllowed,
+          homeModes: Boolean(homeModes),
+          mode,
+        },
+      })
+      if (!action) return
+      event.preventDefault()
+      if (action === 'mode') {
         onModeChange(mode === 'solo' ? 'duo' : 'solo')
-      } else if (key === 'enter' && welcome && !finished && !controlDisabled && !busy) {
-        event.preventDefault()
+      } else if (action === 'start') {
         shortcutStartingRef.current = true
         try { await onControl() } finally { shortcutStartingRef.current = false }
-      } else if (key === ' ' && status === 'recording' && !finished && !pauseDisabled) {
-        event.preventDefault()
+      } else if (action === 'mute') {
+        onMute()
+      } else if (action === 'pause') {
         onPause()
-      } else if (key === 'e' && status === 'recording' && !finished) {
-        event.preventDefault()
+      } else if (action === 'complete') {
         onComplete()
-      } else if (key === 'q' && !busy && (finished || terminalStatus(status))) {
-        event.preventDefault()
+      } else if (action === 'leave') {
         clearShowcaseReturnView()
         window.location.assign(backHref || showcaseHomePath(window.location.pathname))
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [guest, backHidden, settingsOpen, shareDialogOpen, status, paused, restoreHeader, busy, welcome, finished, controlDisabled, pauseDisabled, onControl, onPause, onComplete, backHref, mode, onModeChange, duoEntryAllowed, homeModes])
+  }, [guest, backHidden, settingsOpen, shareDialogOpen, status, restoreHeader, busy, welcome, finished, controlDisabled, pauseDisabled, onControl, onMute, onPause, onComplete, backHref, mode, onModeChange, duoEntryAllowed, homeModes])
 
   // 打开设置面板并把麦克风下拉展开，引导用户选择设备。
   const guideToDevices = useCallback(() => {
@@ -1790,24 +1810,24 @@ export function ShowcaseFrame({
 
         {communityLayout && welcome ? <div className="canary-home-dock">
           {homeModes}
-          <button className="canary-quick-start" type="button" disabled={controlDisabled} onClick={onControl}>
+          <button className="canary-quick-start" type="button" disabled={controlDisabled} onClick={onControl} title={`${translate(scene ? startLabel : '快速开始')} (Enter)`} aria-keyshortcuts="Enter">
             <img src="/showcase/canary-figma/quick-start.png" alt="" /><span>{translate(scene ? startLabel : '快速开始')}</span>
           </button>
         </div> : communityLayout && status === 'recording' && scene !== 'conversation' ? (
           <div className={`canary-session-dock${dockLanguages.length ? ' canary-session-dock--with-languages' : ''}`} role="group" aria-label={translate('同传控制')}>
             {dockLanguages}
             <div className="canary-audio-controls">
-              <button type="button" className={`canary-speaker-control ${muted ? 'is-off' : 'is-on'}`} aria-label={translate(muted ? '取消静音' : '静音')} aria-pressed={muted} onClick={onMute}>
+              <button type="button" className={`canary-speaker-control ${muted ? 'is-off' : 'is-on'}`} aria-label={translate(muted ? '取消静音' : '静音')} aria-pressed={muted} onClick={onMute} title={`${translate(muted ? '取消静音' : '静音')} (M)`} aria-keyshortcuts="M">
                 {muted ? <img src="/showcase/canary-figma/speaker-off.svg" alt="" /> : <svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h4l5-4v14l-5-4H3Z" />{muted ? <path d="m17 7 6 6m0-6-6 6" /> : <><path d="M16 6q5 4 0 8" /><path d="M20 3q7 7 0 14" /></>}</svg>}
               </button>
               <span aria-hidden="true" />
               <button type="button" aria-label={translate('字幕旋转90度')} onClick={() => setCaptionRotation(value => (value + 90) % 360)}><img src="/showcase/canary-figma/session-rotate.svg" alt="" /></button>
             </div>
-            <button type="button" className="canary-pause-control" disabled={pauseDisabled} aria-label={paused ? '继续' : '暂停'} aria-pressed={paused} onClick={onPause}>
+            <button type="button" className="canary-pause-control" disabled={pauseDisabled} aria-label={paused ? '继续' : '暂停'} aria-pressed={paused} onClick={onPause} title={`${paused ? '继续' : '暂停'} (Space)`} aria-keyshortcuts="Space">
               <img className="canary-pause-icon" src={paused ? '/showcase/play.svg' : '/showcase/canary-figma/pause.svg'} alt="" />
               <time>{[Math.floor(sessionElapsed / 3600), Math.floor(sessionElapsed / 60) % 60, sessionElapsed % 60].map(value => String(value).padStart(2, '0')).join(':')}</time>
             </button>
-            <button type="button" className="canary-finish-control" aria-label={translate('完成')} onClick={onComplete}><img src="/showcase/canary-figma/finish.svg" alt="" /></button>
+            <button type="button" className="canary-finish-control" aria-label={translate('完成')} onClick={onComplete} title={`${translate('完成')} (E)`} aria-keyshortcuts="E"><img src="/showcase/canary-figma/finish.svg" alt="" /></button>
           </div>
         ) : finished ? null : status === 'recording' ? (
           <div className="showcase-session-actions" role="group" aria-label={translate('同传控制')}>
@@ -1817,6 +1837,8 @@ export function ShowcaseFrame({
               aria-label={translate(guest && !guestListening ? '开始收听译音' : muted ? '取消静音' : '静音')}
               aria-pressed={muted}
               onClick={onMute}
+              title={`${translate(guest && !guestListening ? '开始收听译音' : muted ? '取消静音' : '静音')}${guest ? '' : ' (M)'}`}
+              aria-keyshortcuts={guest ? undefined : 'M'}
             >
               <span className="showcase-session-action-icon showcase-session-action-icon--volume" aria-hidden="true">
                 <img src={muted ? '/showcase/volume-active.svg' : '/showcase/volume.svg'} alt="" />
@@ -1831,12 +1853,14 @@ export function ShowcaseFrame({
               aria-pressed={paused}
               disabled={pauseDisabled}
               onClick={onPause}
+              title={`${translate(paused ? '继续' : '暂停')} (Space)`}
+              aria-keyshortcuts="Space"
             >
               <span className={`showcase-session-action-icon showcase-session-action-icon--${paused ? 'play' : 'pause'}`} aria-hidden="true" />
               <span>{translate(paused ? '继续' : '暂停')}</span>
             </button>
             {guest && <><span className="showcase-session-action showcase-session-action--guest-placeholder" aria-hidden="true" /><span className="showcase-session-action showcase-session-action--guest-placeholder" aria-hidden="true" /></>}
-            <button hidden={guest} type="button" className="showcase-session-action showcase-session-action--complete" aria-label={translate('完成')} onClick={onComplete}>
+            <button hidden={guest} type="button" className="showcase-session-action showcase-session-action--complete" aria-label={translate('完成')} onClick={onComplete} title={`${translate('完成')} (E)`} aria-keyshortcuts="E">
               <span className="showcase-session-action-icon" aria-hidden="true"><img src="/showcase/check-white.svg" alt="" /></span>
               <span>{translate('完成')}</span>
             </button>
@@ -1848,6 +1872,8 @@ export function ShowcaseFrame({
             onClick={onControl}
             disabled={controlDisabled}
             aria-label={translate(startLabel)}
+            title={`${translate(startLabel)} (Enter)`}
+            aria-keyshortcuts="Enter"
           >
             {status === 'connecting' || status === 'processing' ? (
             <span className="realtime-showcase-spinner" aria-hidden="true" />
@@ -2081,6 +2107,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const [monitorVolume, setMonitorVolume] = useState(0.7)
   const [quickAudio, setQuickAudio] = useState(readQuickAudio)
   const [quickAudioError, setQuickAudioError] = useState('')
+  const [ttsPlaybackRate, changeTtsPlaybackRate] = useLiveTtsPlaybackRate()
   const quickAudioEnabled = canaryUi && !scene
   const [quickTranscriptDisplay, setQuickTranscriptDisplay] = useState(readQuickTranscriptDisplay)
   const inputSelectionManuallyChangedRef = useRef(false)
@@ -2183,6 +2210,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   }
   const communityAudio = useContext(CommunityAudioContext)
   const communityRecorder = useMemo(() => communityAudio.pcm ? createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}) : undefined,[communityAudio.pcm])
+  const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const session = useMultilingualRealtimeSession({
     endOnPageExit: true,
     recorderFactory: communityRecorder,
@@ -2220,10 +2248,19 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     outputDeviceId,
     monitorVolume,
     playbackVolume: quickAudioEnabled ? quickAudio.volume / 100 : undefined,
+    playbackRate: ttsPlaybackRate,
     mutedLanguages,
     refreshAudioDevices: () => { void audioDevices.refresh().catch(() => undefined) },
     onSessionRecorded: recordSession,
+    onInputAudioEnergy: (rms) => micSilenceEnergyRef.current(rms),
   })
+  const micSilence = useMicSilenceWarning({
+    active: session.status === 'recording',
+    paused: session.paused,
+    hasTranscript: Boolean(session.sourceText.trim()),
+    enabled: !backfill,
+  })
+  micSilenceEnergyRef.current = micSilence.onInputAudioEnergy
   useEffect(()=>{const stop=()=>{setCompletionRequested(true);void session.stopAndDrain()};window.addEventListener('community:audio-ended',stop);return ()=>window.removeEventListener('community:audio-ended',stop)},[session.stopAndDrain])
   useEffect(()=>{communityAudio.setBusy(['connecting','recording','processing'].includes(session.status));return ()=>communityAudio.setBusy(false)},[session.status,communityAudio.setBusy])
   useConsumerQuotaRefresh(loggedIn || sessionMode === 'guest', session.status, setConsumerQuota, sessionMode === 'guest' ? canaryGuestFetch : consumerFetch)
@@ -2538,7 +2575,9 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const feedback = useSentenceFeedback(visibleSessionId)
   const terminal = completionRequested || terminalStatus(session.status) || Boolean(returnView && session.status === 'idle')
   useModelInputArchive([visibleSessionId], terminal && sessionMode === 'consumer', playback.capture)
-  const follow = useTranscriptFollow(visibleRows.map((row) => [row.source, row.translations]), !terminal)
+  // Quick captions already arrive incrementally. Showing each revision immediately keeps long bursts from queuing.
+  const immediateQuickCaptions = sessionMode !== 'eval'
+  const follow = useTranscriptFollow(visibleRows.map((row) => [row.source, row.translations]), !terminal, immediateQuickCaptions)
   // 需要补译：当前页签语言的会话输出没有内容（勾选新语言时 hook 只建了空占位），
   // 且实际显示的行里也没有它的译文（从历史页返回时输出为空、行来自 returnView）。
   const backfillPendingLanguages = useMemo(() => new Set(
@@ -2550,7 +2589,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const displayedRows = useSegmentedShowcaseTypewriter(
     visibleRows,
     primaryLanguage,
-    session.status === 'recording' && !completionRequested,
+    !immediateQuickCaptions && session.status === 'recording' && !completionRequested,
     follow.onTextProgress,
   )
   const punctuatedRows = useMemo(() => moveLeadingTranslationPunctuation(displayedRows), [displayedRows])
@@ -2822,6 +2861,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
         {(quickAudioEnabled || !busy || recording) && <PanelRow label={translate('输入设备')}><DeviceCombobox ariaLabel={translate('选择输入设备')} options={inputOptions} value={inputDeviceId} disabled={deviceSwitching || (busy && !recording)} onOpen={() => { void audioDevices.refresh() }} onChange={(value) => { void changeInputDevice(value) }} /></PanelRow>}
         {recording && session.inputDeviceSwitching && <p className="showcase-output-device-hint">正在切换麦克风，当前设备：{actualInputLabel}</p>}
         {(!busy || recording) && isHeadsetEarpieceLabel(selectedInputLabel) && <p className="showcase-output-device-hint">浏览器将 Headset earpiece 列为输入设备；名称不能确认实际收音麦克风。</p>}
+        <PanelRow label={translate('译音语速')}><DeviceCombobox ariaLabel={translate('选择译音语速')} options={LIVE_TTS_PLAYBACK_RATE_OPTIONS} value={String(ttsPlaybackRate)} disabled={false} onChange={changeTtsPlaybackRate} /></PanelRow>
         {(quickAudioEnabled || !busy || (recording && audioDevices.streamOutputSelectionSupported)) && <>
           <PanelRow label={translate('输出设备')}><DeviceCombobox ariaLabel={translate('选择输出设备')} options={outputOptions} value={outputDeviceId} disabled={deviceSwitching || (busy && !recording) || !audioDevices.streamOutputSelectionSupported} onOpen={() => { void audioDevices.refresh() }} onChange={(value) => { void changeOutputDevice(value) }} /></PanelRow>
           {isHeadsetEarpieceLabel(selectedOutputLabel) && <p className="showcase-output-device-hint">当前选择 Headset earpiece，声音可能从贴耳听筒播放；需要外放请在列表中选择系统提供的扬声器设备。</p>}
@@ -2946,8 +2986,8 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
       busy={busy}
       restoreHeader={completionRequested}
       infoNotice={session.completionReason === 'session_time_limit' ? sessionTimeLimitNotice
-        : session.sourceWarning || (config?.consumerVoiceCloneRequired ? '已开启音色克隆，译音使用本次说话的音色。' : undefined)}
-      infoNoticeDismissible={Boolean(canaryUi && config?.consumerVoiceCloneRequired && !session.sourceWarning && session.completionReason !== 'session_time_limit')}
+        : session.sourceWarning || (micSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined) || (config?.consumerVoiceCloneRequired ? '已开启音色克隆，译音使用本次说话的音色。' : undefined)}
+      infoNoticeDismissible={Boolean(canaryUi && config?.consumerVoiceCloneRequired && !session.sourceWarning && !micSilence.warning && session.completionReason !== 'session_time_limit')}
       endingNotice={sessionEnding.notice}
       liveSnapshot={sessionMode === 'consumer' && session.parentSessionID ? { ...(checkpointInput || { sessionId: session.parentSessionID, sourceLanguage, targetLanguage: targetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), units: Object.entries(rowsByPrimaryLanguage).flatMap(([layoutLanguage, layoutRows]) => layoutRows.map(row => ({ id: row.id, source: row.source, text: row.translations[layoutLanguage] || '', translations: row.translations, startMs: row.startMs, outputAudioStarts: row.outputAudioStarts, outputAudioEnds: row.outputAudioEnds, layoutLanguage }))), targetLanguages } : undefined}
       liveStatus={terminalStatus(session.status) ? 'ended' : session.paused ? 'paused' : 'live'}
@@ -3353,8 +3393,10 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
   ), [stereoDeviceId, effectiveSwapStereoChannels])
   const loggedIn = useConsumerLogin() && sessionMode === 'consumer'
   const [consumerQuota, setConsumerQuota] = useState<ConsumerQuota | null>(null)
+  const [ttsPlaybackRate, changeTtsPlaybackRate] = useLiveTtsPlaybackRate()
   const sharedOptions = {
     endOnPageExit: true,
+    playbackRate: ttsPlaybackRate,
     privacyGate: canaryDesignEnabled() && sessionMode !== 'eval' ? canaryAIPrivacyGate : undefined,
     asrContext,
     asrContextOverride: true,
@@ -3383,7 +3425,9 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
         : selectedProvider?.reason || '所选模型服务尚未就绪。',
     refreshAudioDevices: () => { void audioDevices.refresh().catch(() => undefined) },
     onSessionRecorded: recordSession,
+    onInputAudioEnergy: (rms: number) => duoMicSilenceEnergyRef.current(rms),
   }
+  const duoMicSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const leftSession = useMultilingualRealtimeSession({
     ...sharedOptions,
     sourceLanguage: leftSourceLanguage,
@@ -3419,6 +3463,12 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
     true,
   )
   const status = combineDuoStatus(leftSession.status, rightSession.status) as Status
+  const duoMicSilence = useMicSilenceWarning({
+    active: status === 'recording',
+    paused: leftSession.paused && rightSession.paused,
+    hasTranscript: Boolean(leftSession.sourceText.trim() || rightSession.sourceText.trim()),
+  })
+  duoMicSilenceEnergyRef.current = duoMicSilence.onInputAudioEnergy
   useConsumerQuotaRefresh(loggedIn, status, setConsumerQuota)
   const busy = busyStatus(status)
   // 结束前最后 10 秒的提醒（双人）：甲、乙是两条独立会话，取更早结束的那条。
@@ -3926,6 +3976,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
           menuSettingsTouchedRef.current = true
           setOutputMode(value as DuoOutputMode)
         }} /></PanelRow>}
+        <PanelRow label={translate('译音语速')}><DeviceCombobox ariaLabel={translate('选择译音语速')} options={LIVE_TTS_PLAYBACK_RATE_OPTIONS} value={String(ttsPlaybackRate)} disabled={false} onChange={changeTtsPlaybackRate} /></PanelRow>
         {!busy && service !== 'websocket' && <p className="realtime-showcase-settings-note">左右声道输出暂仅支持 WebSocket 服务线路。</p>}
         {(!busy || (recording && (stereoOutput || audioDevices.outputSelectionSupported))) && outputSettings}
         {!busy && <>
@@ -4158,7 +4209,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
       muted={muted}
       busy={busy}
       restoreHeader={completionRequested}
-      infoNotice={leftSession.completionReason === 'session_time_limit' || rightSession.completionReason === 'session_time_limit' ? sessionTimeLimitNotice : leftSession.sourceWarning || rightSession.sourceWarning}
+      infoNotice={leftSession.completionReason === 'session_time_limit' || rightSession.completionReason === 'session_time_limit' ? sessionTimeLimitNotice : leftSession.sourceWarning || rightSession.sourceWarning || (duoMicSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined)}
       endingNotice={sessionEnding.notice}
       liveSnapshot={sessionMode === 'consumer' && checkpointSessionIDs.length === 2 ? { ...(checkpointInput || { sessionId: checkpointSessionIDs.join(':'), sourceLanguage: leftSourceLanguage, targetLanguage: leftTargetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), targetLanguages: [...new Set([...leftTargetLanguages, ...rightTargetLanguages])] } : undefined}
       liveStatus={terminalStatus(status) ? 'ended' : leftSession.paused && rightSession.paused ? 'paused' : 'live'}

@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"simultrans/core"
 	"simultrans/providers/aliyun"
+	"simultrans/providers/gemini"
 	"simultrans/providers/lunapublic"
 	"simultrans/providers/openai"
 	"simultrans/providers/qwenasr"
@@ -31,6 +32,7 @@ import (
 type Config struct {
 	DataDir, Password, LunaKey, LunaURL, AliyunKey, Workspace, Region, ASRURL, EmbeddingURL, Build string
 	OpenAIKey, OpenAIURL, OpenAIModel, OpenAIVoice, OpenAITranscribeModel                          string
+	GeminiKey, GeminiURL, GeminiModel, GeminiVoice                                                 string
 	LunaHotwords                                                                                   string
 	Demo, LunaEnableVAD                                                                            bool
 }
@@ -43,6 +45,8 @@ func FromEnv() Config {
 		OpenAIKey: os.Getenv("OPENAI_API_KEY"), OpenAIURL: env("OPENAI_REALTIME_URL", openai.DefaultEndpoint),
 		OpenAIModel: env("OPENAI_REALTIME_MODEL", openai.DefaultModel), OpenAIVoice: env("OPENAI_REALTIME_VOICE", openai.DefaultVoice),
 		OpenAITranscribeModel: env("OPENAI_TRANSCRIBE_MODEL", openai.DefaultTranscribeModel),
+		GeminiKey: os.Getenv("GEMINI_API_KEY"), GeminiURL: env("GEMINI_LIVE_URL", gemini.DefaultEndpoint),
+		GeminiModel: env("GEMINI_LIVE_MODEL", gemini.DefaultModel), GeminiVoice: os.Getenv("GEMINI_LIVE_VOICE"),
 		AliyunKey: os.Getenv("DASHSCOPE_API_KEY"), Workspace: os.Getenv("DASHSCOPE_WORKSPACE_ID"),
 		Region: env("DASHSCOPE_REGION", "cn-beijing"), ASRURL: os.Getenv("DASHSCOPE_ASR_URL"),
 		EmbeddingURL: os.Getenv("DASHSCOPE_EMBEDDING_URL"), Build: env("BUILD_SHA", "development"),
@@ -74,10 +78,13 @@ type App struct {
 	mu               sync.Mutex
 	state            State
 	tickets          map[string]ticket
+	preAuthTotal     int
+	preAuthByIP      map[string]int
 	secret, password []byte
 	providers        map[string]core.Provider
 	asr              core.Provider
 	slots            chan struct{}
+	overlay          *overlayHub
 	mux              *http.ServeMux
 }
 
@@ -110,7 +117,7 @@ func New(cfg Config) (*App, error) {
 	if len(password) < 12 {
 		return nil, errors.New("ADMIN_PASSWORD must contain at least 12 characters")
 	}
-	app := &App{cfg: cfg, secret: secret, password: []byte(password), state: State{Records: map[string]map[string]any{}, Shares: map[string]Share{}}, tickets: map[string]ticket{}, slots: make(chan struct{}, 4), providers: map[string]core.Provider{}, mux: http.NewServeMux()}
+	app := &App{cfg: cfg, secret: secret, password: []byte(password), state: State{Records: map[string]map[string]any{}, Shares: map[string]Share{}}, tickets: map[string]ticket{}, preAuthByIP: map[string]int{}, slots: make(chan struct{}, 4), overlay: newOverlayHub(), providers: map[string]core.Provider{}, mux: http.NewServeMux()}
 	data, err := os.ReadFile(filepath.Join(cfg.DataDir, "state.json"))
 	if err == nil {
 		if err = json.Unmarshal(data, &app.state); err != nil {
@@ -134,6 +141,11 @@ func New(cfg Config) (*App, error) {
 			app.providers["openai"] = openai.Adapter{
 				APIKey: cfg.OpenAIKey, Endpoint: cfg.OpenAIURL, Model: cfg.OpenAIModel,
 				Voice: cfg.OpenAIVoice, TranscribeModel: cfg.OpenAITranscribeModel,
+			}
+		}
+		if strings.TrimSpace(cfg.GeminiKey) != "" {
+			app.providers["gemini"] = gemini.Adapter{
+				APIKey: cfg.GeminiKey, Endpoint: cfg.GeminiURL, Model: cfg.GeminiModel, Voice: cfg.GeminiVoice,
 			}
 		}
 	}
@@ -254,7 +266,7 @@ func (a *App) routes() {
 	})
 	a.mux.HandleFunc("GET /legal/{page}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>社区版数据与许可说明</title><body><main><h1>社区版数据与许可说明</h1><p>此实例由部署者独立运营。应用源码采用 Apache-2.0；模型服务由部署者自行配置。</p><p>开始真实同传会发送所选音频到所配置的 Luna / OpenAI / 百炼服务。历史及输入、译音保存在本实例数据卷。生成分享链接会向链接持有者公开所选快照与音频。请只提交您有权处理的音频。</p><p>同一部署密码的使用者共享此工作区。隐私或数据删除请求请联系本实例部署者。删除历史会撤销分享并清理无其他记录引用的归档音频。</p><p>本页为软件数据流程说明；远程公开运营所需的联系信息、隐私政策及其他安排由部署者维护。</p><a href="https://github.com/VUILabsAI/Luna-Translator/blob/main/LICENSE">查看开源许可证</a> · <a href="/">返回工作区</a></main></body></html>`))
+		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>社区版数据与许可说明</title><body><main><h1>社区版数据与许可说明</h1><p>此实例由部署者独立运营。应用源码采用 Apache-2.0；模型服务由部署者自行配置。</p><p>开始真实同传会发送所选音频到所配置的 Luna / OpenAI / Gemini / 百炼服务。历史及输入、译音保存在本实例数据卷。生成分享链接会向链接持有者公开所选快照与音频。请只提交您有权处理的音频。</p><p>同一部署密码的使用者共享此工作区。隐私或数据删除请求请联系本实例部署者。删除历史会撤销分享并清理无其他记录引用的归档音频。</p><p>本页为软件数据流程说明；远程公开运营所需的联系信息、隐私政策及其他安排由部署者维护。</p><a href="https://github.com/VUILabsAI/Luna-Translator/blob/main/LICENSE">查看开源许可证</a> · <a href="/">返回工作区</a></main></body></html>`))
 	})
 
 	a.mux.HandleFunc("GET /api/consumer/meetings/capabilities", func(w http.ResponseWriter, r *http.Request) {
@@ -289,6 +301,12 @@ func (a *App) routes() {
 	a.mux.HandleFunc("POST /api/consumer/quota/consume", a.auth(quota))
 	a.mux.HandleFunc("POST /api/consumer/ws/session", a.auth(a.preflight))
 	a.mux.HandleFunc("GET /ws/translate", a.translate)
+	a.mux.HandleFunc("GET /overlay", a.overlayPage)
+	a.mux.HandleFunc("GET /api/overlay", a.overlayPage)
+	a.mux.HandleFunc("GET /api/overlay/token", a.auth(a.getOverlayToken))
+	a.mux.HandleFunc("POST /api/overlay/token", a.auth(a.createOverlayToken))
+	a.mux.HandleFunc("DELETE /api/overlay/token", a.auth(a.deleteOverlayToken))
+	a.mux.HandleFunc("GET /ws/overlay", a.overlayStream)
 	a.mux.HandleFunc("GET /api/consumer/history", a.auth(a.listHistory))
 	a.mux.HandleFunc("POST /api/consumer/history", a.auth(a.createHistory))
 	a.mux.HandleFunc("GET /api/consumer/history/lookup", a.auth(a.lookupHistory))
@@ -309,7 +327,7 @@ func (a *App) routes() {
 func (a *App) publicConfig(w http.ResponseWriter, r *http.Request) {
 	providers := []map[string]any{}
 	defaultID := ""
-	for _, id := range []string{"demo", "luna", "openai", "aliyun"} {
+	for _, id := range []string{"demo", "luna", "openai", "gemini", "aliyun"} {
 		if p := a.providers[id]; p != nil {
 			ready := p.Ready()
 			if ready && defaultID == "" {
@@ -319,9 +337,13 @@ func (a *App) publicConfig(w http.ResponseWriter, r *http.Request) {
 			if m := strings.TrimSpace(a.cfg.OpenAIModel); m != "" {
 				openaiLabel = "OpenAI Realtime (" + m + ")"
 			}
+			geminiLabel := "Gemini Live"
+			if m := strings.TrimSpace(a.cfg.GeminiModel); m != "" {
+				geminiLabel = "Gemini Live (" + m + ")"
+			}
 			entry := map[string]any{
 				"id": id, "ready": ready, "configured": ready, "voiceClone": false,
-				"model":  map[string]string{"demo": "模拟体验（非真实翻译）", "luna": "LunaLT Flash v3", "openai": openaiLabel, "aliyun": "Qwen LiveTranslate"}[id],
+				"model":  map[string]string{"demo": "模拟体验（非真实翻译）", "luna": "LunaLT Flash v3", "openai": openaiLabel, "gemini": geminiLabel, "aliyun": "Qwen LiveTranslate"}[id],
 				"reason": "Configure provider credentials in the backend .env",
 			}
 			if ready {

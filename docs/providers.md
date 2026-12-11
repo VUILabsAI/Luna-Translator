@@ -4,27 +4,9 @@
 
 本项目只公开应用及调用端。使用模型需要您自己的服务账号、API 权限及额度。
 
-## OpenAI Realtime API（全球通用 BYOK）
+## Luna 公共 API（首选，专用同传）
 
-只要有 OpenAI API Key，无需本地 GPU 即可在 1 分钟内跑通真实双语实时同传：
-
-```dotenv
-DEMO_MODE=false
-OPENAI_API_KEY=sk-...
-# 可选覆盖（以下为默认值）
-OPENAI_REALTIME_MODEL=gpt-realtime
-OPENAI_REALTIME_VOICE=alloy
-OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
-OPENAI_REALTIME_URL=wss://api.openai.com/v1/realtime
-```
-
-- 适配器位于 `backend/providers/openai/`。客户端向 `/ws/translate` 发送 16 kHz 单声道 PCM16 音频，适配器在服务端连续重采样为 OpenAI Realtime 要求的 **24 kHz PCM16** 后推流，并将服务端返回的 24 kHz PCM16 译音及字幕归一化为统一事件流。
-- 未配置 `LUNA_API_KEY` 时，设置 `DEMO_MODE=false` 与 `OPENAI_API_KEY` 后，工作区默认自动选中 `openai`；同时配置多个服务商时可在设置中自由切换。
-- 支持 18 种输入语言（含 `zh`、`en`、`ja`、`ko`、`de`、`fr`、`es`、`it` 等）及 18 种目标语言的文本与语音输出，亦可通过 `OPENAI_REALTIME_URL` 接入兼容 OpenAI Realtime 协议的自定义网关。
-
-## Luna 公共 API
-
-文档：https://simultrans.lunalabs.cn/api-docs
+文档与密钥申请：https://simultrans.lunalabs.cn/api-docs （支持 **14 种输入语言、19 种输出语言**，含粤语音轨、结构化术语热词与可选 VAD；也欢迎参与 [Issue #90 多 API 同传评测与数据集共建](https://github.com/VUILabsAI/Luna-Translator/issues/90)）。
 
 后端用 `Authorization: Bearer <your-key>` 连接 `LUNA_WS_URL`。服务端代码位于 `backend/providers/lunapublic/`，凭据不下发浏览器。
 
@@ -48,6 +30,42 @@ LUNA_HOTWORDS='[{"source":"西湖","target":"West Lake"}]'
 ### 双段协议检查
 
 `go -C backend test ./providers/lunapublic -run TestBearerTwoSegments -v -count=1` 使用本地模拟服务。在 VAD 开和关两组中分别通过同一条连接发送两段输入，校验两段译文、合成语音帧、独立语音段编号及模拟用量。真实复测时建议使用两句易区分且有权提交的录音，中间插入约 2 秒静音，两段发完才 `finish`。记录第二段的文本和对应 PCM、`usage`、`completed`，按同一 `session_id` 核对上游收据。
+
+## OpenAI Realtime API（全球通用 BYOK）
+
+只要有 OpenAI API Key，无需本地 GPU 即可在 1 分钟内跑通真实双语实时同传：
+
+```dotenv
+DEMO_MODE=false
+OPENAI_API_KEY=sk-...
+# 可选覆盖（以下为默认值）
+OPENAI_REALTIME_MODEL=gpt-realtime
+OPENAI_REALTIME_VOICE=alloy
+OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
+OPENAI_REALTIME_URL=wss://api.openai.com/v1/realtime
+```
+
+- 适配器位于 `backend/providers/openai/`。客户端向 `/ws/translate` 发送 16 kHz 单声道 PCM16 音频，适配器在服务端连续重采样为 OpenAI Realtime 要求的 **24 kHz PCM16** 后推流，并将服务端返回的 24 kHz PCM16 译音及字幕归一化为统一事件流。
+- 未配置 `LUNA_API_KEY` 时，设置 `DEMO_MODE=false` 与 `OPENAI_API_KEY` 后，工作区默认自动选中 `openai`；同时配置多个服务商时可在设置中自由切换。
+- 支持 18 种输入语言（含 `zh`、`en`、`ja`、`ko`、`de`、`fr`、`es`、`it` 等）及 18 种目标语言的文本与语音输出，亦可通过 `OPENAI_REALTIME_URL` 接入兼容 OpenAI Realtime 协议的自定义网关。
+
+## Google Gemini Live API（全球通用 BYOK）
+
+只要有 Gemini API Key，即可使用 `gemini-4-live-translate` 模型进行实时语音到语音同传：
+
+```dotenv
+DEMO_MODE=false
+GEMINI_API_KEY=...
+# 可选覆盖（以下为默认值）
+GEMINI_LIVE_MODEL=gemini-4-live-translate
+GEMINI_LIVE_VOICE=
+GEMINI_LIVE_URL=wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent
+```
+
+- 适配器位于 `backend/providers/gemini/`。客户端向 `/ws/translate` 发送的 16 kHz 单声道 PCM16 音频无需重采样，直接以 `audio/pcm;rate=16000` 推流；服务端返回 24 kHz PCM16 译音，输入/输出转写归一化为统一的字幕事件流。收到 `setupComplete` 后才开始发送音频，字幕仅在 `turnComplete` 或 `interrupted` 时提交分段（`generationComplete` 不结束分段；被打断的分段在 `turnComplete` 或下一次生成前保持同一 ID；排空结束时会提交剩余草稿）。格式错误的 JSON 帧按脱敏的协议错误上报，未知字段会被忽略。结束时发送 `audioStreamEnd` 并排空：默认等待 3 秒空闲窗口；若最后一轮结束后仍发送过音频，则使用 8 秒首次响应宽限，总计不超过 30 秒上限。上限时仍未完成的生成，或在 `turnComplete` 之前被正常关闭截断，均按错误上报而非正常结束。`echoTargetLanguage` 为 `false`，因此当输入已是目标语言时，Gemini 可能保持静默（不产生译音或译文），而不会重复原话。
+- Gemini 每个会话只支持一种目标语言，因此多目标语言时后端会为每个目标各建立一个上游会话。`zh` 自动映射为 `zh-Hans`，`pt` 映射为 `pt-BR`；源语言由模型自动识别。
+- 默认由 Gemini 复刻说话人音色；设置 `GEMINI_LIVE_VOICE`（如 `Kore`）可固定使用预设音色。翻译模型支持建立会话时的翻译类系统指令但不支持工具调用，本适配器目前不设置系统指令。`GEMINI_LIVE_URL` 仅允许对回环地址使用 `ws://`。API Key 通过 `key` 查询参数传给 Google，不会写入日志或错误信息。
+- 设置 `GEMINI_API_KEY` 后后端自动注册 `gemini`（显示为 `Gemini Live`），并通过 `GET /api/config` 对外声明。
 
 ## 百炼
 

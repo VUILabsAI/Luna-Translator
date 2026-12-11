@@ -4,6 +4,9 @@ import { sessionRecoveryNotice, sessionTimeLimitNotice } from './sessionRecovery
 import type { ConsumerHistoryRecord, ConsumerHistoryUnit } from './consumerHistory'
 import type { DuoShowcaseBubble, MultilingualShowcaseRow } from './multilingualShowcase'
 import type { FinishedSessionData, MeetingFinishedRow } from '../components/FinishedSessionView'
+import { conversationHistoryRowSessionId } from './conversationAudio'
+import type { SearchSegment } from './historySearch'
+import { asrDisplayText } from './showcaseTranscript'
 
 /**
  * 会议记录（scene=meeting）逐句多带的字段：原文语言、说话人。成员 id 只在本人的历史详情里有
@@ -112,7 +115,7 @@ const MEETING_PLACEHOLDER_SPEAKER = /^参会者\d*$/
  */
 export function meetingFinishedRows(rows: readonly SharedSessionRow[], selfMemberId: string, fallbackLanguage: string, speakerIdsStripped = false): MeetingFinishedRow[] {
   let previous = ''
-  return rows.map((row) => {
+  return rows.map((row, index) => {
     const entries = Object.entries(row.translations)
     const language = entries.find(([, text]) => typeof text === 'string' && text.trim() !== '')?.[0]
       ?? entries[0]?.[0]
@@ -130,6 +133,7 @@ export function meetingFinishedRows(rows: readonly SharedSessionRow[], selfMembe
     if (key !== '') previous = key
     return {
       id: row.id,
+      searchKey: String(index),
       source: row.source,
       startMs: row.startMs ?? 0,
       committed: true,
@@ -144,6 +148,22 @@ export function meetingFinishedRows(rows: readonly SharedSessionRow[], selfMembe
   })
 }
 
+/** Segments for in-session keyword search; startMs stays undefined when the record stored no timing. */
+export function historySearchSegments(rows: readonly SharedSessionRow[], sessionIds: readonly string[], meeting: boolean): SearchSegment[] {
+  return rows.map((row, index) => ({
+    id: row.id,
+    key: String(index),
+    sessionId: meeting ? ''
+      : row.side === 'b' ? sessionIds[1] || sessionIds[0] || ''
+        : row.side === 'a' ? sessionIds[0] || ''
+          : conversationHistoryRowSessionId(row.id, sessionIds) || sessionIds[0] || '',
+    ...(typeof row.startMs === 'number' && Number.isFinite(row.startMs) && row.startMs >= 0 ? { startMs: row.startMs } : {}),
+    // Same displayed text as the transcript views, so search never matches hidden characters.
+    source: asrDisplayText(row.source),
+    translations: row.translations,
+  }))
+}
+
 /** 记录 → 结束页视图数据：单人按主语言分组的行，双人按甲/乙的气泡。 */
 export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): FinishedSessionData {
   const shared = buildSharedSessionRows(record)
@@ -152,6 +172,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
   const recoveryNotice = sessionRecoveryNotice(record.abnormalExit, record.completionReason, hasSource, hasTranslation)
   const infoNotice = !record.abnormalExit && record.completionReason === 'session_time_limit' ? sessionTimeLimitNotice : undefined
   const sessionIds = record.sessionId.split(':').map((id) => id.trim()).filter(Boolean)
+  const searchSegments = historySearchSegments(shared, sessionIds, historyScene(record) === 'meeting')
   if (historyScene(record) === 'meeting') {
     // 会议记录没有音频（会中只存文字），也没有甲 / 乙之分：一条列表 + 逐句说话人。
     // 公开分享页的会议记录每句都带 self（布尔），本人的记录没有：据此知道成员 id 已被去掉。
@@ -167,6 +188,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
       recoveryNotice,
       infoNotice,
       sessionIds,
+      searchSegments,
       mode: 'solo',
       durationMs: record.durationMs,
       createdAt: record.createdAt,
@@ -178,6 +200,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
   }
   const toRow = (row: SharedSessionRow): MultilingualShowcaseRow => ({
     id: row.id,
+    searchKey: String(shared.indexOf(row)),
     source: row.source,
     startMs: row.startMs ?? 0,
     committed: true,
@@ -210,6 +233,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
       recoveryNotice,
       infoNotice,
       sessionIds,
+      searchSegments,
       mode: 'duo',
       durationMs: record.durationMs,
       createdAt: record.createdAt,
@@ -240,6 +264,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
     recoveryNotice,
     infoNotice,
     sessionIds,
+    searchSegments,
     mode: 'solo',
     durationMs: record.durationMs,
     createdAt: record.createdAt,

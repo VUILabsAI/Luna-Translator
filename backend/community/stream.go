@@ -36,6 +36,8 @@ func sourceLanguagesForProvider(provider string) []string {
 		return []string{"zh", "en", "de", "es", "it", "sv", "fr", "nl", "da"}
 	case "openai":
 		return []string{"zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it", "ar", "id", "vi", "th", "tr", "nl", "sv", "da"}
+	case "gemini":
+		return []string{"zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it", "ar", "id", "vi", "th", "ms", "ur", "tr", "sw", "nl", "sv", "da"}
 	case "demo", "luna":
 		return []string{"zh", "en"}
 	default:
@@ -47,7 +49,7 @@ func targetLanguagesForProvider(provider string) []string {
 	switch provider {
 	case "luna":
 		return append(slices.Clone(commonTargetLanguages), "yue")
-	case "aliyun", "openai", "demo":
+	case "aliyun", "openai", "gemini", "demo":
 		return commonTargetLanguages
 	default:
 		return nil
@@ -83,30 +85,94 @@ func providerError(err error) core.Event {
 	return core.Event{Type: "error", Code: "provider_error", Error: "The translation service returned an error. Please try again."}
 }
 
-func (a *App) translate(w http.ResponseWriter, r *http.Request) {
-	select {
-	case a.slots <- struct{}{}:
-		defer func() { <-a.slots }()
-	default:
-		problem(w, 429, "This deployment is at session capacity")
-		return
+const (
+	maxPreAuthGlobal      = 32
+	maxPreAuthPerIP       = 12
+	preAuthReadLimitBytes = 8 << 10
+	preAuthReadTimeout    = 5 * time.Second
+)
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		return host
 	}
+	return strings.TrimSpace(r.RemoteAddr)
+}
+
+func (a *App) hasValidQueryTicket(key string) bool {
+	if key == "" {
+		return false
+	}
+	now := time.Now()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t, ok := a.tickets[key]
+	return ok && !now.After(t.Expires)
+}
+
+func (a *App) acquirePreAuth(ip string) (func(), bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.preAuthTotal >= maxPreAuthGlobal || a.preAuthByIP[ip] >= maxPreAuthPerIP {
+		return nil, false
+	}
+	a.preAuthTotal++
+	a.preAuthByIP[ip]++
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			a.mu.Lock()
+			a.preAuthTotal--
+			if a.preAuthByIP[ip] <= 1 {
+				delete(a.preAuthByIP, ip)
+			} else {
+				a.preAuthByIP[ip]--
+			}
+			a.mu.Unlock()
+		})
+	}, true
+}
+
+func (a *App) translate(w http.ResponseWriter, r *http.Request) {
+	qTicket := strings.TrimSpace(r.URL.Query().Get("ticket"))
+	releasePreAuth := func() {}
+	if qTicket != "" {
+		if !a.hasValidQueryTicket(qTicket) {
+			problem(w, 401, "Invalid or expired session ticket")
+			return
+		}
+	} else {
+		var ok bool
+		releasePreAuth, ok = a.acquirePreAuth(clientIP(r))
+		if !ok {
+			problem(w, 429, "Too many pending connections")
+			return
+		}
+	}
+	defer releasePreAuth()
+
 	ws, err := (&websocket.Upgrader{HandshakeTimeout: 10 * time.Second}).Upgrade(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer ws.Close()
-	ws.SetReadLimit(1 << 20)
-	_ = ws.SetReadDeadline(time.Now().Add(10 * time.Second))
+	ws.SetReadLimit(preAuthReadLimitBytes)
+	_ = ws.SetReadDeadline(time.Now().Add(preAuthReadTimeout))
 	var frame startFrame
 	if ws.ReadJSON(&frame) != nil || frame.Type != "start" {
 		_ = ws.WriteJSON(core.Event{Type: "error", Error: "A start frame is required"})
+		return
+	}
+	if qTicket != "" && frame.Ticket != qTicket {
+		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid or expired session ticket"})
 		return
 	}
 	a.mu.Lock()
 	t, ok := a.tickets[frame.Ticket]
 	delete(a.tickets, frame.Ticket)
 	a.mu.Unlock()
+	releasePreAuth()
 	if !ok || time.Now().After(t.Expires) || t.Session != frame.SessionID || t.Provider != frame.Provider {
 		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid or expired session ticket"})
 		return
@@ -124,6 +190,15 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		}
 		seen[lang] = true
 	}
+	select {
+	case a.slots <- struct{}{}:
+		defer func() { <-a.slots }()
+	default:
+		_ = ws.WriteJSON(core.Event{Type: "error", Code: "session_capacity", Error: "This deployment is at session capacity"})
+		_ = ws.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "session capacity"), time.Now().Add(2*time.Second))
+		return
+	}
+	ws.SetReadLimit(1 << 20)
 	_ = ws.SetReadDeadline(time.Now().Add(30 * time.Minute))
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
 	defer cancel()
@@ -211,6 +286,12 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	}
 	go func() { workers.Wait(); close(done) }()
 	_ = ws.WriteJSON(map[string]any{"type": "session_started", "sessionId": frame.SessionID, "eventSchemaVersion": 1})
+	a.overlay.publish(overlayEvent{
+		Type:            "session_started",
+		SessionID:       frame.SessionID,
+		SourceLanguage:  frame.SourceLanguage,
+		TargetLanguages: slices.Clone(frame.TargetLanguages),
+	})
 	buffers := map[string]*bytes.Buffer{"input": {}}
 	rates := map[string]int{"input": 16000}
 	outputRates := map[string]int{}
@@ -226,6 +307,11 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		// below is authoritative for this composed community stream.
 		if e.Type == "translation_complete" || (e.Type == "state" && e.State == "finished") {
 			return true
+		}
+		if strings.HasPrefix(e.Type, "source_") {
+			e.Text = core.StripASRReplacementRunes(e.Text)
+			e.SegmentText = core.StripASRReplacementRunes(e.SegmentText)
+			e.EpochText = core.StripASRReplacementRunes(e.EpochText)
 		}
 		if e.Type == "audio_config" {
 			outputRates[e.TargetLanguage] = e.SampleRate
@@ -244,6 +330,9 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 			buffers[key].Write(pcm)
 			rates[key] = outputRates[e.TargetLanguage]
+		}
+		if ev, ok := overlayEventFromCore(frame.SessionID, e); ok {
+			a.overlay.publish(ev)
 		}
 		return send(e)
 	}
@@ -345,6 +434,11 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					for _, lang := range frame.TargetLanguages {
 						send(core.Event{Type: "state", State: "finished", TargetLanguage: lang})
 					}
+					a.overlay.publish(overlayEvent{
+						Type:      "state",
+						SessionID: frame.SessionID,
+						State:     "finished",
+					})
 					return
 				}
 			}

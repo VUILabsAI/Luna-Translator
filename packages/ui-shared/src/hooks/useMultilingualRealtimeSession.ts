@@ -10,6 +10,7 @@ import {
   createRecorder,
   pcmChunksToWav,
   pcm16HasSignal,
+  pcm16Rms,
   type AudioProcessingDiagnostics,
   type BrowserAudioProcessingOptions,
   type PCMStreamPlayer,
@@ -41,6 +42,7 @@ import {
 import type { HistoryEntry, ServerEvent, TimedTranscriptSegment } from '../types/history'
 import { CONNECTION_TIMEOUT_MS, PROCESSING_TIMEOUT_MS, appendPCMArchiveChunk, type Status } from './useSessionRuntime'
 import { createMultilingualMonitor } from './multilingualMonitor'
+import { watchBackgroundCapture, type BackgroundCapture } from '../lib/backgroundCapture'
 
 // ---------------------------------------------------------------------------
 // Consumer 认证通道（竖屏 showcase 生产链路）。
@@ -125,7 +127,15 @@ export const QUOTA_EXHAUSTED_MESSAGE = '今日免费额度已用完，将于明�
 /** 同账号已有补译在跑（后端 409 backfill_busy）：结束页以 toast 提示，不排队。 */
 export const BACKFILL_BUSY_MESSAGE = '有任务正在翻译，请稍后再试'
 const PAUSE_VAD_DRAIN_MS = 2_100
-const PAUSE_VAD_CHUNK_MS = 100
+const STOP_VAD_DRAIN_MS = 1_200
+const VAD_TAIL_CHUNK_MS = 100
+
+function sendVADTail(send: (pcm: ArrayBuffer) => void, durationMs: number) {
+  const chunkBytes = 16_000 * 2 * VAD_TAIL_CHUNK_MS / 1000
+  for (let elapsedMs = 0; elapsedMs < durationMs; elapsedMs += VAD_TAIL_CHUNK_MS) {
+    send(new ArrayBuffer(chunkBytes))
+  }
+}
 
 export type ConsumerFetcher = (path: string, init?: RequestInit) => Promise<Response>
 
@@ -354,6 +364,8 @@ export type MultilingualRealtimeOptions = {
   mode?: MultilingualSessionMode
   /** Product Web pages own their foreground session; omitted by other hosts. */
   endOnPageExit?: boolean
+  /** Keep an established session briefly while the page is hidden, with its microphone off. */
+  pauseOnBackground?: boolean
   /** Explicit fetcher for isolated, metered guest credentials. */
   guestFetcher?: ConsumerFetcher
   sessionLayout?: 'solo' | 'duo'
@@ -397,9 +409,13 @@ export type MultilingualRealtimeOptions = {
   monitorVolume?: number
   /** Local translated playback gain; callers that omit it retain full volume. */
   playbackVolume?: number
+  /** 译文语音倍速；省略时保持 1.0x。只影响之后入队的分片。 */
+  playbackRate?: number
   mutedLanguages: Set<string>
   refreshAudioDevices: () => void
   onSessionRecorded: (entry: HistoryEntry, audio: HistoryAudioArchive) => void
+  /** Called with normalized RMS energy [0, 1] for each captured input PCM chunk. */
+  onInputAudioEnergy?: (rms: number) => void
   /** Omitted for existing Prod/eval callers. */
   privacyGate?: MultilingualPrivacyGate
 }
@@ -488,9 +504,11 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     monitorOutputDeviceId = null,
     monitorVolume = 1,
     playbackVolume = 1,
+    playbackRate = 1,
   } = options
   const mode: MultilingualSessionMode = options.mode || 'eval'
   const endOnPageExit = options.endOnPageExit === true
+  const pauseOnBackground = endOnPageExit && options.pauseOnBackground === true
   const service = options.service || (options.transport === 'webrtc' ? 'volc-rtc' : 'websocket')
   const transport = service === 'websocket' ? 'websocket' : 'webrtc'
   const backendProvider = options.baseProviderId?.trim() || provider
@@ -524,6 +542,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const [monitorDeviceSwitching, setMonitorDeviceSwitching] = useState(false)
 
   const statusRef = useRef<Status>('idle')
+  const onInputAudioEnergyRef = useRef(options.onInputAudioEnergy)
+  onInputAudioEnergyRef.current = options.onInputAudioEnergy
   const privacyGateRef = useRef(options.privacyGate)
   privacyGateRef.current = options.privacyGate
   const privacyRuntimeRef = useRef<{ fence: ReturnType<typeof createMultilingualPrivacyFence>; initialized: boolean } | null>(null)
@@ -573,6 +593,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const drainingTurnRef = useRef(false)
   const finishWaitersRef = useRef(new Set<(completed: boolean) => void>())
   const pausedRef = useRef(false)
+  const pauseTailSentRef = useRef(false)
   const playbackSuppressedRef = useRef(false)
   const completionTimerRef = useRef<number | null>(null)
   const translationCompleteRef = useRef(new Set<string>())
@@ -583,6 +604,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const mutedLanguagesRef = useRef(mutedLanguages)
   const playbackVolumeRef = useRef(playbackVolume)
   playbackVolumeRef.current = playbackVolume
+  const playbackRateRef = useRef(playbackRate)
+  playbackRateRef.current = playbackRate
   const onSessionRecordedRef = useRef(onSessionRecorded)
   const onQuotaRef = useRef(onQuota)
   const quotaMinuteIndexRef = useRef(0)
@@ -601,6 +624,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   // asynchronous start continuation that belongs to an older page generation.
   const pageExitedRef = useRef(false)
   const pageGenerationRef = useRef(0)
+  const pauseBackgroundCaptureRef = useRef<() => BackgroundCapture | null>(() => null)
   const capturePageLease = () => {
     const generation = pageGenerationRef.current
     return () => mountedRef.current && generation === pageGenerationRef.current && !pageExitedRef.current
@@ -626,6 +650,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     setStatus(next)
   }
   const setPausedState = (next: boolean) => {
+    pauseTailSentRef.current = false
     pausedRef.current = next
     setPaused(next)
   }
@@ -681,6 +706,10 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   }, [playbackVolume])
 
   useEffect(() => {
+    for (const player of [...playersRef.current.values(), ...drainingPlayersRef.current]) player.setPlaybackRate?.(playbackRate)
+  }, [playbackRate])
+
+  useEffect(() => {
     monitor.setSupported(service === 'websocket')
   }, [monitor, service])
 
@@ -703,7 +732,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     mountedRef.current = true
     const release = () => {
       // Fence PCM, late device promises and socket callbacks before touching
-      // resources. Browser pagehide/lock handlers cannot wait for async cleanup.
+      // resources. Browser pagehide handlers cannot wait for async cleanup.
       sessionGenerationRef.current += 1
       recorderGenerationRef.current += 1
       inputDeviceSwitchingRef.current = false
@@ -762,7 +791,10 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     const visible = () => {
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') pageExitedRef.current = false
     }
-    const visibility = () => { if (document.visibilityState === 'hidden') exit(); else visible() }
+    const visibility = () => {
+      if (document.visibilityState !== 'hidden') visible()
+      else if (!pauseOnBackground || statusRef.current === 'connecting') exit()
+    }
     if (endOnPageExit) {
       window.addEventListener('pagehide', exit)
       window.addEventListener('pageshow', visible)
@@ -776,7 +808,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       pageGenerationRef.current += 1
       release()
     }
-  }, [endOnPageExit])
+  }, [endOnPageExit, pauseOnBackground])
 
   const reset = () => {
     setError('')
@@ -1056,7 +1088,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     if (event.type === 'session_ending' && event.reason === 'session_time_limit') {
       completionReasonRef.current = event.reason
       setCompletionReason(event.reason)
-      void stop()
+      void stop('session_time_limit')
       return
     }
     if (statusRef.current === 'processing') armCompletionTimer()
@@ -1252,8 +1284,9 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     }
     if (event.type === 'translation_complete') {
       translationCompleteRef.current.add(targetLanguage)
+      // WebSocket providers may send more audio after text completes.
       if (
-        stopRequestedRef.current && !drainingTurnRef.current && completionReasonRef.current !== 'session_time_limit'
+        service !== 'websocket' && stopRequestedRef.current && !drainingTurnRef.current && completionReasonRef.current !== 'session_time_limit'
         && allTargetTranslationsComplete(targetLanguages, translationCompleteRef.current, outputsRef.current)
       ) {
         void finish({ serverFinalizationContinues: true })
@@ -1276,7 +1309,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       }
       publishOutputs()
       if (
-        stopRequestedRef.current && !drainingTurnRef.current && completionReasonRef.current !== 'session_time_limit'
+        service !== 'websocket' && stopRequestedRef.current && !drainingTurnRef.current && completionReasonRef.current !== 'session_time_limit'
         && translationCompleteRef.current.size > 0
         && allTargetTranslationsComplete(targetLanguages, translationCompleteRef.current, outputsRef.current)
       ) {
@@ -1405,6 +1438,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         }
         const pcmCopy = pcm.slice(0)
         const chunk = new Uint8Array(pcmCopy)
+        if (onInputAudioEnergyRef.current) onInputAudioEnergyRef.current(pcm16Rms(chunk))
         const archived = appendPCMArchiveChunk(
           inputChunksRef.current,
           inputBytesRef.current,
@@ -1444,6 +1478,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       activeRecorderFactoryRef.current = runtime.createRecorder
       readyPlayers.forEach(([targetLanguage, player]) => {
         player.setVolume?.(playbackVolumeRef.current)
+        player.setPlaybackRate?.(playbackRateRef.current)
         player.setMuted(mutedLanguagesRef.current.has(targetLanguage))
       })
       const preparedRecorder = parallelRecorderSetup ? await parallelRecorderSetup : null
@@ -1468,6 +1503,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         // Permission/socket setup can outlast a slider or mute change. These
         // players were not in playersRef when the preference effect ran.
         player.setVolume?.(playbackVolumeRef.current)
+        player.setPlaybackRate?.(playbackRateRef.current)
         player.setMuted(mutedLanguagesRef.current.has(targetLanguage))
         playersRef.current.set(targetLanguage, player)
       })
@@ -1613,7 +1649,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         : activeRecorderFactoryRef.current
           ? await activeRecorderFactoryRef.current(consumeNextPCM, nextInputDeviceId)
           : await createRecorder(consumeNextPCM, nextInputDeviceId, { processing: inputProcessing, browserAudioProcessing, signal: captureAbortRef.current?.signal })
-      if (!isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !privacyAllowed()) {
+      if (!isCurrentSession(generation) || statusRef.current !== 'recording' || pausedRef.current || finishingRef.current
+        || recorderGenerationRef.current + 1 !== nextGeneration || !privacyAllowed()) {
         await releaseMultilingualRecorder(nextRecorder)
         return false
       }
@@ -1718,8 +1755,9 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   // the user's gesture. The controlled prop remains the saved page selection.
   const changeMonitorOutput = (nextDeviceId: string | null) => monitor.configure(nextDeviceId)
 
-  const pause = async () => {
-    if (statusRef.current !== 'recording' || pausedRef.current || finishingRef.current || inputDeviceSwitchingRef.current) return false
+  const pause = async (releaseInputImmediately = false) => {
+    if (statusRef.current !== 'recording' || pausedRef.current || finishingRef.current
+      || (inputDeviceSwitchingRef.current && !releaseInputImmediately)) return false
     const generation = sessionGenerationRef.current
     inputDeviceSwitchingRef.current = true
     setInputDeviceSwitching(true)
@@ -1733,16 +1771,17 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     const recorder = recorderRef.current
     recorderRef.current = null
     setInputTrack(null)
+    if (releaseInputImmediately) recorderGenerationRef.current += 1
     try {
-      await recorder?.stop()
-      if (!isCurrentSession(generation)) return false
+      // A screen lock can freeze the worklet before its stop acknowledgement.
+      if (releaseInputImmediately) await releaseMultilingualRecorder(recorder)
+      else await recorder?.stop()
+      if (!isCurrentSession(generation) || statusRef.current !== 'recording') return false
       // Pausing removes the microphone immediately. Feed a short synthetic
       // silent tail through the normal archive/socket path so server-side VAD
       // can close the last utterance and return all text already spoken.
-      const silenceBytes = 16_000 * 2 * PAUSE_VAD_CHUNK_MS / 1000
-      for (let elapsedMs = 0; elapsedMs < PAUSE_VAD_DRAIN_MS; elapsedMs += PAUSE_VAD_CHUNK_MS) {
-        consumePCMRef.current(new ArrayBuffer(silenceBytes))
-      }
+      sendVADTail(consumePCMRef.current, PAUSE_VAD_DRAIN_MS)
+      pauseTailSentRef.current = true
       refreshAudioDevices()
       return true
     } catch (caught) {
@@ -1757,8 +1796,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     }
   }
 
-  const resume = async () => {
-    if (!privacyAllowed()) return false
+  const resume = async (canResume: () => boolean = () => true) => {
+    if (!canResume() || !privacyAllowed()) return false
     if (statusRef.current !== 'recording' || !pausedRef.current || finishingRef.current || inputDeviceSwitchingRef.current) return false
     const generation = sessionGenerationRef.current
     inputDeviceSwitchingRef.current = true
@@ -1773,18 +1812,19 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     try {
       const runtime = await createRuntime(inputDeviceId, outputDeviceId)
       readyPlayers = [...runtime.players.entries()]
-      if (!isCurrentSession(generation) || !privacyAllowed() || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current) {
+      if (!canResume() || !isCurrentSession(generation) || !privacyAllowed() || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current) {
         await Promise.all(readyPlayers.map(([, player]) => player.close().catch(() => undefined)))
         return false
       }
       activeRecorderFactoryRef.current = runtime.createRecorder
       readyPlayers.forEach(([targetLanguage, player]) => {
         player.setVolume?.(playbackVolumeRef.current)
+        player.setPlaybackRate?.(playbackRateRef.current)
         player.setMuted(mutedLanguagesRef.current.has(targetLanguage))
       })
       const readyRecorder = await runtime.createRecorder(consumeNextPCM, inputDeviceId)
       recorder = readyRecorder
-      if (!isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current || !privacyAllowed()) {
+      if (!canResume() || !isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current || !privacyAllowed()) {
         await releaseMultilingualRecorder(recorder)
         await Promise.all(readyPlayers.map(([, player]) => player.close().catch(() => undefined)))
         return false
@@ -1793,6 +1833,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         // Resume also creates new players while microphone permission/setup is
         // pending; adopt the latest choices before accepting translated PCM.
         player.setVolume?.(playbackVolumeRef.current)
+        player.setPlaybackRate?.(playbackRateRef.current)
         player.setMuted(mutedLanguagesRef.current.has(targetLanguage))
         playersRef.current.set(targetLanguage, player)
       })
@@ -1817,10 +1858,14 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     }
   }
 
-  const stop = async (reason?: 'session_time_limit') => {
+  const stop = async (reason?: 'session_time_limit' | 'privacy_revoked') => {
+    if (statusRef.current !== 'recording') return
+    const flushTail = service === 'websocket' && !reason && !backfill
+      && !pauseTailSentRef.current && inputBytesRef.current > 0 && privacyAllowed()
+    // Checking the lease can synchronously revoke it and stop this session.
     if (statusRef.current !== 'recording') return
     const generation = sessionGenerationRef.current
-    if (reason) {
+    if (reason === 'session_time_limit') {
       completionReasonRef.current = reason
       setCompletionReason(reason)
     }
@@ -1835,6 +1880,9 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     let stopSent = false
     if (socket?.readyState === WebSocket.OPEN) {
       try {
+        // Stop closes the relay's PCM input. Queue the silence first, without
+        // extending browser-local history or sampling from the microphone.
+        if (flushTail) sendVADTail((pcm) => socket.send(pcm), STOP_VAD_DRAIN_MS)
         socket.send(JSON.stringify({ type: 'stop' }))
         stopSent = true
         armCompletionTimer()
@@ -1866,6 +1914,22 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     void finish()
   }
 
+  pauseBackgroundCaptureRef.current = () => {
+    if (statusRef.current !== 'recording' || pausedRef.current || finishingRef.current) return null
+    const generation = sessionGenerationRef.current
+    return {
+      paused: pause(true),
+      resume: canResume => resume(() => isCurrentSession(generation) && canResume()),
+      expire: () => {
+        if (isCurrentSession(generation) && pausedRef.current) void stop()
+      },
+    }
+  }
+  useEffect(() => {
+    if (!pauseOnBackground) return
+    return watchBackgroundCapture(document, window, () => pauseBackgroundCaptureRef.current())
+  }, [pauseOnBackground])
+
   privacyShutdownRef.current = () => {
     if (!mountedRef.current) return
     startAbortRef.current?.abort()
@@ -1875,7 +1939,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     drainingTurnRef.current = false
     playbackSuppressedRef.current = true
     setError(MULTILINGUAL_PRIVACY_STOPPED_MESSAGE)
-    if (statusRef.current === 'recording') { void stop(); return }
+    if (statusRef.current === 'recording') { void stop('privacy_revoked'); return }
     if (privacyRuntimeRef.current?.initialized && (statusRef.current === 'connecting' || statusRef.current === 'processing')) {
       stopRequestedRef.current = true
       void finish()

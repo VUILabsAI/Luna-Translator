@@ -1,6 +1,8 @@
 import type { AudioFrameData, AutoPlayFailedEvent, IRTCEngine } from '@volcengine/rtc'
 import {
   createPCMStreamTrackPlayer,
+  LIVE_TTS_MAX_PLAYBACK_RATE,
+  LIVE_TTS_MIN_PLAYBACK_RATE,
   echoCancellationSetting,
   type BrowserAudioProcessingOptions,
   floatToPCM16,
@@ -100,6 +102,7 @@ export async function createVolcRTCBridge(options: {
   let blockedPlayback: AutoPlayFailedEvent | null = null
   let playbackMuted = false
   let playbackVolume = 1
+  let playbackRate = 1
   const applyPlaybackVolume = () => {
     if (closePromise || !userEngine) return
     // Change only the receiver's output, never the bridge's published PCM or
@@ -266,7 +269,7 @@ export async function createVolcRTCBridge(options: {
       const scheduledAt = trackPlayer.push(pcm, sampleRate)
       const durationMs = Math.floor(pcm.byteLength / 2) / sampleRate * 1000
       if (!playbackMuted && typeof scheduledAt === 'number' && Number.isFinite(scheduledAt) && Number.isFinite(durationMs) && durationMs > 0) {
-        playbackChunks.push({ callbacks, eligibleAt: scheduledAt, hasSignal: pcm16HasSignal(pcm), remainingMs: durationMs, started: false })
+        playbackChunks.push({ callbacks, eligibleAt: scheduledAt, hasSignal: pcm16HasSignal(pcm), remainingMs: durationMs / playbackRate, started: false })
       } else if (playbackMuted) {
         callbacks?.onEnded?.()
       }
@@ -285,6 +288,13 @@ export async function createVolcRTCBridge(options: {
       if (!Number.isFinite(volume)) return
       playbackVolume = Math.max(0, Math.min(1, volume))
       applyPlaybackVolume()
+    },
+    setPlaybackRate: (rate) => {
+      if (!Number.isFinite(rate)) return
+      // Same clamp as the track player: chunks are published already sped up, so
+      // the observed remote playback of a chunk lasts duration / rate.
+      playbackRate = Math.max(LIVE_TTS_MIN_PLAYBACK_RATE, Math.min(LIVE_TTS_MAX_PLAYBACK_RATE, rate))
+      trackPlayer.setPlaybackRate?.(playbackRate)
     },
     setOutputDevice: async (deviceId) => {
       if (!userEngine) throw new Error('火山 RTC 会话已经关闭。')

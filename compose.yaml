@@ -22,6 +22,10 @@ services:
       OPENAI_REALTIME_MODEL: ${OPENAI_REALTIME_MODEL:-gpt-realtime}
       OPENAI_REALTIME_VOICE: ${OPENAI_REALTIME_VOICE:-alloy}
       OPENAI_TRANSCRIBE_MODEL: ${OPENAI_TRANSCRIBE_MODEL:-gpt-4o-mini-transcribe}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_LIVE_URL: ${GEMINI_LIVE_URL:-wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent}
+      GEMINI_LIVE_MODEL: ${GEMINI_LIVE_MODEL:-gemini-4-live-translate}
+      GEMINI_LIVE_VOICE: ${GEMINI_LIVE_VOICE:-}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       DASHSCOPE_WORKSPACE_ID: ${DASHSCOPE_WORKSPACE_ID:-}
       DASHSCOPE_REGION: ${DASHSCOPE_REGION:-cn-beijing}

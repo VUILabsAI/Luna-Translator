@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -15,6 +16,21 @@ var (
 		"三", "3", "四", "4", "五", "5", "六", "6", "七", "7", "八", "8", "九", "9",
 	)
 )
+
+// StripASRReplacementRunes removes U+FFFD and invalid UTF-8 from a recognition
+// snapshot. Streaming recognizers decode byte-level tokens: when a snapshot (or
+// the rolled-back prefix the model continues from) ends inside a multi-byte
+// character — common for Cantonese characters such as 嘅/哋/咗 — the decoder
+// yields U+FFFD (or a raw partial byte sequence, which JSON decoding turns into
+// U+FFFD), and the model then regenerates the whole character, leaving
+// "全新\uFFFD嘅". A replacement rune never stands for speech, so it is dropped;
+// text without one is returned unchanged.
+func StripASRReplacementRunes(text string) string {
+	if !strings.ContainsRune(text, utf8.RuneError) {
+		return text // IndexRune(RuneError) also matches invalid sequences.
+	}
+	return strings.ReplaceAll(strings.ToValidUTF8(text, ""), string(utf8.RuneError), "")
+}
 
 // NormalizeASRAlphanumericNumbers processes a complete provider snapshot, never
 // a delta against an earlier normalized result. This keeps tail revisions safe.

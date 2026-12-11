@@ -89,6 +89,19 @@ export function pcm16HasSignal(pcm: Uint8Array, minimumPeak = 8) {
   return pcm16Peak(pcm) >= minimumPeak
 }
 
+/** Normalized RMS energy in [0, 1] for little-endian signed 16-bit PCM. */
+export function pcm16Rms(pcm: Uint8Array): number {
+  const sampleCount = Math.floor(pcm.byteLength / 2)
+  if (sampleCount <= 0) return 0
+  const view = new DataView(pcm.buffer, pcm.byteOffset, sampleCount * 2)
+  let sumSquares = 0
+  for (let offset = 0; offset < sampleCount * 2; offset += 2) {
+    const sample = view.getInt16(offset, true) / 32768
+    sumSquares += sample * sample
+  }
+  return Math.sqrt(sumSquares / sampleCount)
+}
+
 export function pcm16DurationMs(byteLength: number, sampleRate: number) {
   if (!Number.isFinite(byteLength) || byteLength < 2 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
     return null
@@ -124,6 +137,8 @@ export type PCMStreamPlayer = {
   setMuted: (muted: boolean) => void
   /** Local translated playback gain (0–1), independent of microphone capture and muting. */
   setVolume?: (volume: number) => void
+  /** 译文语音倍速（夹在 0.75–1.5）；只作用于之后入队的分片，已排队分片保持原速播完。 */
+  setPlaybackRate?: (rate: number) => void
   setOutputDevice: (outputDeviceId: string) => Promise<void>
   /** Optional local monitor; never changes the primary output or publishes PCM. */
   setMonitorOutput?: (deviceId: string | null, onError?: (message: string) => void) => Promise<void>
@@ -142,6 +157,10 @@ type SinkSelectableAudioContext = AudioContext & {
 
 const CONTEXT_OPERATION_TIMEOUT_MS = 5_000
 const DRAIN_GRACE_MS = 5_000
+
+/** 实时译文播放倍速的合法区间；Web 设置层与播放器共用，避免两处各夹一套。 */
+export const LIVE_TTS_MIN_PLAYBACK_RATE = 0.75
+export const LIVE_TTS_MAX_PLAYBACK_RATE = 1.5
 
 export type PCMOutputChannel = 'both' | 'left' | 'right'
 
@@ -218,6 +237,7 @@ async function createPCMStreamOutput(
   const outputGain = context.createGain()
   let playbackVolume = 1
   let playbackMuted = false
+  let playbackRate = 1
   outputGain.gain.value = 1
   outputGain.connect(mediaDestination || context.destination)
 
@@ -408,6 +428,10 @@ async function createPCMStreamOutput(
       playbackVolume = Math.max(0, Math.min(1, volume))
       outputGain.gain.value = playbackMuted ? 0 : playbackVolume
     },
+    setPlaybackRate: (rate) => {
+      if (!Number.isFinite(rate)) return
+      playbackRate = Math.max(LIVE_TTS_MIN_PLAYBACK_RATE, Math.min(LIVE_TTS_MAX_PLAYBACK_RATE, rate))
+    },
     setOutputDevice: async (deviceId) => {
       if (closed || context.state === 'closed') throw new Error('音频播放器已经关闭。')
       // Remove an explicit collision before routing primary audio there, so the
@@ -456,6 +480,10 @@ async function createPCMStreamOutput(
       buffer.copyToChannel(samples, outputChannel === 'right' ? 1 : 0)
       const source = context.createBufferSource()
       source.buffer = buffer
+      // 倍速在入队时固定：已排队分片按各自速率算出的时长首尾相接，不会重叠或留空。
+      const chunkRate = playbackRate
+      source.playbackRate.value = chunkRate
+      const chunkDuration = buffer.duration / chunkRate
       source.connect(outputGain)
       const startTime = Math.max(context.currentTime + 0.03, nextStartTime)
       const timestamp = context.getOutputTimestamp?.()
@@ -466,7 +494,7 @@ async function createPCMStreamOutput(
       let startTimer: number | null = null
       let startObserved = false
       let renderEnded = false
-      const endTime = startTime + buffer.duration
+      const endTime = startTime + chunkDuration
       const playbackTime = () => {
         const output = publishTrack ? undefined : context.getOutputTimestamp?.()
         return output && typeof output.contextTime === 'number' && Number.isFinite(output.contextTime)
@@ -525,7 +553,7 @@ async function createPCMStreamOutput(
         finishSource(source)
         throw error
       }
-      nextStartTime = startTime + buffer.duration
+      nextStartTime = startTime + chunkDuration
       return scheduledAt
     },
     drain: async () => {

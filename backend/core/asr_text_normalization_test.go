@@ -26,3 +26,26 @@ func TestNormalizeASRAlphanumericNumbers(t *testing.T) {
 		})
 	}
 }
+
+func TestStripASRReplacementRunes(t *testing.T) {
+	for _, tc := range []struct{ name, input, want string }{
+		{"clean ascii", "Hello world", "Hello world"},
+		{"clean cjk", "全新即时翻译工具", "全新即时翻译工具"},
+		{"cantonese single fffd", "全新\uFFFD嘅", "全新嘅"},
+		{"multiple fffd bytes", "今日我想同大家介绍\uFFFD\uFFFD一个粤语工具\uFFFD", "今日我想同大家介绍一个粤语工具"},
+		{"raw invalid utf8 bytes", "全新\xe5\x98嘅", "全新嘅"},
+		{"supplementary 4-byte cjk", "𠮶\uFFFD𡃁𨋢", "𠮶𡃁𨋢"},
+		{"only replacement runes", "\uFFFD\uFFFD", ""},
+		{"empty", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := StripASRReplacementRunes(tc.input)
+			if got != tc.want {
+				t.Fatalf("StripASRReplacementRunes(%q) = %q, want %q", tc.input, got, tc.want)
+			}
+			if again := StripASRReplacementRunes(got); again != got {
+				t.Fatalf("not idempotent: %q -> %q", got, again)
+			}
+		})
+	}
+}
