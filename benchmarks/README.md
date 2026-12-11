@@ -186,8 +186,38 @@ benchmarks/
 
 ---
 
-## 7. How to Contribute
+## 7. Automated Multi-Provider Runner & How to Contribute
 
-1. **PR submission (Required for Official Leaderboard):** Create `benchmarks/results/YYYY-MM-DD-<track>-<short-name>/` with the complete artifact bundle above (using [`benchmarks/templates/result-template.md`](templates/result-template.md)), verify no secrets via `python3 scripts/check-public-content.py`, and open a Pull Request referencing `#90`.
-2. **Structured Issue Report:** File the [Model Benchmark Report Form](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) attaching or linking your `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, and `xCOMET` / `MetricX-24` score files.
-3. **Phase B (Coming Next):** An automated one-command multi-provider benchmark runner that streams a `manifest.jsonl` or WAV through `/ws/translate` across all configured providers in `.env`, automatically writes `config.json`, `raw-events.jsonl`, `predictions.jsonl`, `summary.json`, and `README.md`, and plugs directly into `xCOMET` & `MetricX-24` scoring.
+Run all configured providers in `.env` (`luna`, `openai`, `gemini`, `aliyun`, or `demo`) on identical `16 kHz` WAV clips with one command (requires Node.js 22+, zero extra dependencies):
+
+```sh
+# 1. Stream a single WAV or a FLEURS / RealSI manifest.jsonl across all ready providers
+node benchmarks/scripts/run-benchmark.mjs \
+  --wav solutions/classroom/sample-zh.wav \
+  --url http://127.0.0.1:8088 \
+  --password-file data/admin-password \
+  --providers auto \
+  --source zh --target en \
+  --track custom \
+  --out benchmarks/results/$(date +%F)-custom-run
+
+# Or run a full FLEURS / RealSI manifest.jsonl:
+node benchmarks/scripts/run-benchmark.mjs \
+  --manifest path/to/manifest.jsonl \
+  --url http://127.0.0.1:8088 \
+  --password-file data/admin-password \
+  --providers luna,openai,gemini \
+  --track fleurs \
+  --out benchmarks/results/$(date +%F)-fleurs-zh-en
+
+# 2. Run xCOMET & MetricX-24 using the commands printed in <out>/README.md, then merge scores:
+node benchmarks/scripts/merge-scores.mjs --dir benchmarks/results/$(date +%F)-fleurs-zh-en
+```
+
+The runner automatically writes the full auditable bundle (`config.json`, `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, `xcomet/<provider>/{src,hyp,ref}.txt`, `summary.json`, and `README.md`) without ever saving API keys or workspace passwords.
+
+### Submitting to the Official Leaderboard
+
+1. **PR submission (Required for Official Leaderboard):** Commit your `benchmarks/results/YYYY-MM-DD-<track>-<short-name>/` bundle (including `scores-xcomet-*.json` and/or `scores-metricx24.jsonl`), verify no secrets via `python3 scripts/check-public-content.py`, and open a Pull Request referencing `#90`.
+2. **Structured Issue Report:** File the [Model Benchmark Report Form](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) linking your PR or artifact bundle.
+3. **Discussion & Listening Reviews:** Share subjective impressions in [Discussion #95](https://github.com/VUILabsAI/Luna-Translator/discussions/95).

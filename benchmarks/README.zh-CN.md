@@ -186,8 +186,38 @@ benchmarks/
 
 ---
 
-## 七、如何参与评测
+## 七、一键多模型自动评测脚本（CLI）与参与方式
 
-1. **PR 入榜（推荐，正式榜单必选）：** 在 `benchmarks/results/YYYY-MM-DD-<track>-<name>/` 下放入上述完整过程与结果数据包（汇总文档参考 [`benchmarks/templates/result-template.md`](templates/result-template.md)），运行 `python3 scripts/check-public-content.py` 确认无密钥泄露后提 PR 并关联 `#90`。
-2. **结构化表单提交：** 填写 [同传模型评测报告表单](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml)，附上数据包链接或 PR 链接。
-3. **下一步（阶段 B 规划）：** 提供一键自动评测 CLI 脚本，自动将同一段 WAV 或 `FLEURS`/`RealSI` `manifest.jsonl` 走 `/ws/translate` 跑完 `.env` 里配好的全部模型，自动生成 `config.json`、`raw-events.jsonl`、`predictions.jsonl`、`summary.json` 与 `README.md`，直接无缝对接 `xCOMET` 与 `MetricX-24` 评分。
+使用仓库内置零依赖脚本（需 Node.js 22+），一条命令即可把同一段 `16 kHz` WAV 或 `FLEURS` / `RealSI` `manifest.jsonl` 自动走本地 `/ws/translate` 跑完 `.env` 里已配好的全部模型，并自动生成整套可审计的过程与结果数据包：
+
+```sh
+# 1. 用单个 WAV 快速跑完所有已就绪服务商（--providers auto）
+node benchmarks/scripts/run-benchmark.mjs \
+  --wav solutions/classroom/sample-zh.wav \
+  --url http://127.0.0.1:8088 \
+  --password-file data/admin-password \
+  --providers auto \
+  --source zh --target en \
+  --track custom \
+  --out benchmarks/results/$(date +%F)-custom-run
+
+# 或批量评测 FLEURS / RealSI 的 manifest.jsonl：
+node benchmarks/scripts/run-benchmark.mjs \
+  --manifest path/to/manifest.jsonl \
+  --url http://127.0.0.1:8088 \
+  --password-file data/admin-password \
+  --providers luna,openai,gemini \
+  --track fleurs \
+  --out benchmarks/results/$(date +%F)-fleurs-zh-en
+
+# 2. 按生成目录 README.md 中的命令跑完 xCOMET / MetricX-24 评分后，一键回填汇总表：
+node benchmarks/scripts/merge-scores.mjs --dir benchmarks/results/$(date +%F)-fleurs-zh-en
+```
+
+脚本会自动产出 `config.json`（不含密钥与密码）、`dataset-manifest.jsonl`、`raw-events.jsonl`、`predictions.jsonl`、`xcomet/<provider>/{src,hyp,ref}.txt`、`summary.json` 与 `README.md`。
+
+### 正式入榜提交流程
+
+1. **PR 入榜（正式榜单必选）：** 将包含 `scores-xcomet-*.json` 与/或 `scores-metricx24.jsonl` 的完整 `benchmarks/results/YYYY-MM-DD-<track>-<name>/` 目录运行 `python3 scripts/check-public-content.py` 核验无密钥泄露后提 PR 并关联 `#90`。
+2. **结构化表单提交：** 填写 [同传模型评测报告表单](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) 附数据包或 PR 链接。
+3. **社区听感讨论：** 欢迎在 [Discussion #95](https://github.com/VUILabsAI/Luna-Translator/discussions/95) 交流各模型主观体验与场景对比。
