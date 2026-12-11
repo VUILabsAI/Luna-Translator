@@ -12,12 +12,12 @@ English · [简体中文](roadmap.zh-CN.md)
 
 ---
 
-## Shipped Foundation (`v0.3.0`)
+## Shipped Foundation (`v0.3.0–v0.3.3`)
 
 | Layer | Shipped Capabilities |
 | --- | --- |
-| **Streaming Relay & Deployment** | Go WebSocket relay (`/ws/translate`), **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)** ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), Luna Public API, Alibaba Model Studio (ASR / LiveTranslate / Embedding), 60-second Docker Compose (`./start.sh`), and public multi-arch (`linux/amd64`, `linux/arm64`) GHCR container images (`compose.images.yaml`). |
-| **Multi-Platform Community Clients** | **Web** (solo interpreting, ZH↔EN turn-taking, keyboard shortcuts, history, replay, revocable sharing), **iOS** (SwiftUI), **macOS** (`LunaCommunityMac` + ScreenCaptureKit zero-driver system-audio capture + always-on-top bilingual floating subtitles), and **Android** (Kotlin + Jetpack Compose + foreground audio service). |
+| **Streaming Relay, Benchmarks & Deployment** | Go WebSocket relay (`/ws/translate`), **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)** ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), Luna Public API, Alibaba Model Studio (ASR / LiveTranslate / Embedding), crash-free **OBS `/overlay` Browser Source** ([#75](https://github.com/VUILabsAI/Luna-Translator/pull/75)), hardened pre-auth session-slot security ([#81](https://github.com/VUILabsAI/Luna-Translator/pull/81)), **Open `FLEURS`/`RealSI` (`xCOMET` · `MetricX-24`) Benchmark Suite & CLI** ([#93](https://github.com/VUILabsAI/Luna-Translator/pull/93), [#94](https://github.com/VUILabsAI/Luna-Translator/pull/94), [#97](https://github.com/VUILabsAI/Luna-Translator/pull/97)), 60-second Docker Compose (`./start.sh`), and public multi-arch (`linux/amd64`, `linux/arm64`) GHCR container images (`compose.images.yaml`). |
+| **Multi-Platform Community Clients** | **Web** (solo interpreting, ZH↔EN turn-taking, keyboard shortcuts, live TTS speed `0.75x–1.5x`, saved session keyword search & timestamp seek, **SRT / WebVTT export**, background-tab auto-pause, 5s mic silence warning, trailing zero-PCM stop flush, replay & revocable sharing), **iOS** (SwiftUI), **macOS** (`LunaCommunityMac` + ScreenCaptureKit zero-driver system-audio capture + customizable always-on-top bilingual floating subtitles), and **Android** (Kotlin + Jetpack Compose + foreground audio service). |
 
 ---
 
@@ -67,7 +67,7 @@ English · [简体中文](roadmap.zh-CN.md)
 
 | Priority | Scenario / Module | Capabilities & Open-Source Deliverables | Demand Source | Tracking Issue | Status |
 | --- | --- | --- | --- | --- | --- |
-| **P0** | **Standard subtitle export (`.srt` / `.vtt` / `.md`)** | One-click export of saved interpreting sessions into timestamped bilingual/single-language SRT, WebVTT, and Markdown files. | Community export requests (`#2`, `#42`) for video editors and note-taking workflows. | [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) | Community active |
+| **P0** | **Standard subtitle export (`.srt` / `.vtt` / `.md`)** | One-click export of saved interpreting sessions into timestamped bilingual/single-language SRT and WebVTT files (**shipped** via [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92), closing [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42)). | Community export requests (`#2`, `#42`) for video editors and note-taking workflows. | [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) | **Shipped** ([#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)) |
 | **P0** | **In-session glossary & live term correction** | Custom hotwords / domain glossary loading plus one-click live correction of misrecognized names and technical terms with retroactive caption updates. | Domain-specific accuracy pain points in engineering, medical, and finance meetings. | [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) | Planned (`help wanted`) |
 | **P1** | **AI meeting notes, quote linking & 2nd-pass refinement** | Reliable local audio archiving (no lost recordings), structured summaries/action items linked directly to bilingual source quotes and sentence-level audio playback, plus background 2nd-pass subtitle refinement. | End-to-end meeting workflow closure ("understand live, verify & archive accurately"). | [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) | Planned (`help wanted`) |
 

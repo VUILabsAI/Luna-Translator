@@ -12,12 +12,12 @@
 
 ---
 
-## 已交付底座（`v0.3.0`）
+## 已交付底座（`v0.3.0–v0.3.3`）
 
 | 模块 | 已开源能力 |
 | --- | --- |
-| **流式同传内核与自托管部署** | Go WebSocket 中继（`/ws/translate`），支持 **OpenAI Realtime API（BYOK）**、**Google Gemini Live API（BYOK）**（[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）、Luna 公共 API 与阿里云百炼；60 秒 Docker Compose 启动（`./start.sh`）及公开多架构（`linux/amd64` / `linux/arm64`）GHCR 容器镜像（`compose.images.yaml`）。 |
-| **四端开源社区客户端** | **Web**（单人同传、中英轮流对话、快捷键、历史回放与可撤销分享）、**iOS**（SwiftUI）、**macOS**（`LunaCommunityMac` + ScreenCaptureKit 免虚拟声卡系统音直采 + 置顶双语悬浮字幕）、**Android**（Kotlin + Jetpack Compose + 前台音频服务）。 |
+| **流式同传内核、公开评测与自托管部署** | Go WebSocket 中继（`/ws/translate`），支持 **OpenAI Realtime API（BYOK）**、**Google Gemini Live API（BYOK）**（[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）、Luna 公共 API 与阿里云百炼；进程外 **OBS `/overlay` 透明字幕源**（[#75](https://github.com/VUILabsAI/Luna-Translator/pull/75)）、鉴权前槽位安全加固（[#81](https://github.com/VUILabsAI/Luna-Translator/pull/81)）、**`FLEURS` / `RealSI`（`xCOMET` · `MetricX-24`）公开评测框架与一键 CLI**（[#93](https://github.com/VUILabsAI/Luna-Translator/pull/93)、[#94](https://github.com/VUILabsAI/Luna-Translator/pull/94)、[#97](https://github.com/VUILabsAI/Luna-Translator/pull/97)）；60 秒 Docker Compose 启动（`./start.sh`）及公开多架构（`linux/amd64` / `linux/arm64`）GHCR 容器镜像（`compose.images.yaml`）。 |
+| **四端开源社区客户端** | **Web**（单人同传、中英轮流对话、快捷键、实时译音倍速 `0.75x–1.5x`、历史关键词搜索与时间戳跳播、**SRT / WebVTT 导出**、切后台自动暂停、开麦 5 秒静音提示、尾部补零防尾句截断、回放与可撤销分享）、**iOS**（SwiftUI）、**macOS**（`LunaCommunityMac` + ScreenCaptureKit 免虚拟声卡系统音直采 + 可定制置顶双语悬浮字幕）、**Android**（Kotlin + Jetpack Compose + 前台音频服务）。 |
 
 ---
 
@@ -67,7 +67,7 @@
 
 | 优先级 | 场景 / 模块 | 核心能力与开源交付物 | 需求来源 | 关联 Issue | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
-| **P0** | **标准双语字幕导出（`.srt` / `.vtt` / `.md`）** | 会话结束一键导出带精确时间轴的 SRT、WebVTT 与 Markdown 文件，直接对接剪辑软件与笔记工具。 | 社区导出需求（`#2`、`#42`）及内容创作者工作流。 | [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) | 社区推进中 |
+| **P0** | **标准双语字幕导出（`.srt` / `.vtt` / `.md`）** | 会话结束一键导出带精确时间轴的双语/单语 SRT 与 WebVTT 文件，直接对接剪辑软件与笔记工具（**已交付** [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)，关闭 [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42)）。 | 社区导出需求（`#2`、`#42`）及内容创作者工作流。 | [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) | **已交付**（[#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)） |
 | **P0** | **会中术语表与热词即时纠错** | 加载行业词典/人名热词表，会中一键修正误识别术语并自动回溯更新前文双语字幕。 | 技术评审、医疗与金融会议中的专有名词准确率痛点。 | [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) | 规划中（开放 PR） |
 | **P1** | **AI 会议纪要、双语原话定位与二阶段字幕校准** | 防丢失本地录音归档，生成结构化纪要/待办并支持**点击要点直达双语原话与逐句录音回放**，会后后台进行二阶段高精度字幕重校准。 | 形成“会中听得懂、会后可复盘可溯源”的完整同传闭环。 | [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) | 规划中（开放 PR） |
 

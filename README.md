@@ -24,14 +24,9 @@
 </p>
 
 <p align="center">
-  <strong>Official websites</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China / 国内官网 (lunalabs.cn)</a><br />
-  <strong>Official apps</strong> · iOS App Store (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">US</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">Hong Kong</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">Mainland China</a>) · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
-  <strong>Open-source community</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Hear a sample</a> · <a href="examples/quickstart/README.en.md">Go&nbsp;API</a> · <a href="ios/README.en.md">iOS</a> · <a href="macos/README.en.md">macOS</a> · <a href="android/README.en.md">Android</a>
-</p>
-
-<p align="center">
-  English · <a href="README.zh-CN.md">简体中文（Luna 同传：实时语音同传 / 双语字幕 + 译音播报）</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a><br />
-  <strong>X</strong> · <a href="https://x.com/VUILabsAI">@VUILabsAI</a> · <a href="https://x.com/chaunceylee2030">@chaunceylee2030</a>
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China / 国内官网 (lunalabs.cn)</a> · <strong>iOS</strong> (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">US</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">HK</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">CN</a>)<br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.3)</a> · <a href="#open-benchmarks">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Sample&nbsp;Audio</a> · <a href="examples/quickstart/README.en.md">Go&nbsp;API</a> · <a href="https://x.com/VUILabsAI">X (@VUILabsAI)</a><br />
+  English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a>
 </p>
 
 ## Live demo
@@ -73,8 +68,19 @@ Supports **Luna Public API (Dedicated Interpreting — 14 input / 19 output lang
 | **Best for** | Everyday users who want instant, reliable live interpreting on phone or desktop | Developers, teams & self-hosters who want BYOK, private control, or custom workflows |
 | **Setup time** | **10 seconds** — install from App Store or open Welcome, no API keys required | **60 seconds** — Docker Compose + your own OpenAI / Gemini / Luna / Model Studio key |
 | **Clients** | Ready-to-use iOS App Store ([**US**](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**HK**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**CN**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)), [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest), [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) & Web via [**Welcome**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | Open-source Web, iOS (Xcode), macOS (SwiftPM), Android (Gradle) & Go backend |
-| **Key capabilities** | Managed Luna interpreting models, voice cloning, multi-device sync & automatic updates | BYOK OpenAI Realtime, Gemini Live, Luna API, OBS `/overlay` & extensible Go relay |
+| **Key capabilities** | Managed Luna interpreting models, zero-backlog live captions across source corrections, customizable macOS floating subtitles, voice cloning, multi-device sync & automatic updates | BYOK OpenAI Realtime, Gemini Live & Luna API, crash-free OBS `/overlay`, SRT/WebVTT export, history search/seek & open benchmark CLI |
 | **Get started** | [**Global (`vuilabs.ai`) →**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**China (`lunalabs.cn`) →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · **iOS:** [US](https://apps.apple.com/us/app/luna-translator/id6806330215) / [HK](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [CN](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60-second Docker Quick Start →**](#installation-and-quick-start) |
+
+### Why Luna Translator?
+
+| Dimension | **Luna Translator** | Local Whisper / ASR Caption Tools | Built-in Meeting Captions (Zoom / Teams / Meet) | Single-Model Realtime Demos |
+| --- | :---: | :---: | :---: | :---: |
+| **Real-time translated speech (S2ST)** | ✅ Live captions + low-latency TTS | ❌ Captions only | ❌ Usually captions only | ⚠️ Single vendor only |
+| **No local GPU required** | ✅ 60s Docker or 10s Official App | ❌ Heavy VRAM / CPU load | ✅ Cloud-hosted | ✅ Cloud API |
+| **Multi-provider switching (BYOK)** | ✅ Luna · OpenAI Realtime · Gemini Live · Model Studio | ❌ Local ASR stack only | ❌ Locked to meeting app | ❌ Hard-coded to 1 API |
+| **Cross-platform native clients** | ✅ Web · iOS · macOS (system audio + floating captions) · Android | ⚠️ Usually CLI / single OS | ❌ Locked inside 1 meeting app | ❌ Web prototype only |
+| **Crash-free OBS livestream captions** | ✅ Out-of-process `/overlay` Browser Source | ⚠️ Native plugins can crash OBS | ❌ Not supported | ❌ Not supported |
+| **Open `FLEURS` / `RealSI` benchmarks** | ✅ One-command CLI (`xCOMET` · `MetricX-24`) | ❌ No unified S2ST eval | ❌ Closed / opaque | ❌ No reproducible eval |
 
 > **Entity note:** **Luna Translator** (*Luna 同传*) by [VUI Labs](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) is a real-time **speech-to-speech simultaneous interpreting** app & open-source project. It is unrelated to the Japanese visual novel / Galgame text-hook project *LunaTranslator*.
 
@@ -94,7 +100,7 @@ Luna Translator is evolving around a **model-agnostic simultaneous interpreting 
 
 | Client | Status | Community edition scope |
 |---|---|---|
-| Web | **Open source** | Solo interpreting, Chinese–English turn-taking, keyboard shortcuts, history, replay, and revocable sharing. Browse the [Web source](web/) or [self-hosting guide](#installation-and-quick-start). |
+| Web | **Open source** | Solo interpreting, ZH↔EN turn-taking, live TTS speed (`0.75x–1.5x`), keyword search &amp; timestamp audio seek, **SRT / WebVTT export**, background-tab auto-pause, mic silence warning, OBS `/overlay`, and revocable sharing. Browse the [Web source](web/) or [self-hosting guide](#installation-and-quick-start). |
 | iOS | **Open source** | Native SwiftUI client for solo Quick Interpreting with microphone input, live captions, and translated audio. See the [iOS source](ios/) and [Xcode build guide](ios/README.en.md). |
 | Android | **Open source** | Native Kotlin + Jetpack Compose client reusing Luna's audio core (`AudioRecord` + `LinearResampler` + `AudioTrack` recovery + foreground service) against the self-hosted Go backend. See the [Android source](android/) and [Gradle guide](android/README.en.md). |
 | macOS | **Open source** | Standalone Swift 5.9 package (`LunaCommunityMac` SwiftUI client + `LunaAudioHelper` audio/subtitle engine) with microphone, ScreenCaptureKit system-audio capture, and always-on-top bilingual floating subtitles. See the [macOS source](macos/) and [build guide](macos/README.en.md). |
@@ -110,7 +116,7 @@ All community clients run in simulation mode without a model API key. Live recog
 | **P0** | **Model & streaming core** | **Gemini Live (BYOK)** adapter (**shipped** via [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), **fully local pipeline** (Whisper/SenseVoice + local LLM + Kokoro/Piper TTS), pluggable **TEN/Silero VAD**, anti-flicker/anti-repeat captions, translation guardrails & latency telemetry. | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
 | **P0** | **[Meetings & call interpreting](solutions/calls/README.en.md)** | **Virtual microphone routing** (`BlackHole` / `VB-CABLE` / `PipeWire`) for bidirectional interpreting in Zoom, Teams, Meet, Tencent Meeting & Feishu, plus audio-source diagnostics. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49) |
 | **P0** | **[OBS livestreaming](solutions/livestream/README.en.md)** | **Shipped**: crash-free **out-of-process OBS Browser Source** bilingual caption overlay (`/overlay` + `/ws/overlay`) running via the Go relay instead of unstable native C++ OBS plugins. | [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45) |
-| **P0** | **Desktop, Chrome extension & subtitle export** | **Chrome Extension** (`chrome.tabCapture` tab-audio + in-page bilingual captions), **Windows & Linux** desktop clients (WASAPI / PipeWire system audio + floating bilingual subtitles), one-click **SRT / WebVTT** export, and in-session glossary / live term correction. | [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
+| **P0** | **Desktop, Chrome extension & subtitle export** | **Shipped**: one-click **SRT / WebVTT** export ([#92](https://github.com/VUILabsAI/Luna-Translator/pull/92), closing [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42)). **Planned**: **Chrome Extension** (`chrome.tabCapture` tab-audio + in-page bilingual captions), **Windows & Linux** desktop clients (WASAPI / PipeWire system audio + floating bilingual subtitles), and in-session glossary / live term correction. | [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
 | **P1** | **[Lectures, 1-to-N conferences](solutions/classroom/README.en.md) & face-to-face** | **1-to-N QR-code room broadcast** (browser zero-install multi-language listeners) and **split-screen face-to-face turn-taking** with automatic language detection (**Auto-LID**). | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58) |
 | **P1** | **[Multi-speaker meetings](solutions/meeting/README.en.md) & post-session notes** | **Speaker diarization**, hybrid-meeting echo dedup, **structured AI meeting notes** with bilingual quote linking & sentence audio playback, and 2nd-pass subtitle refinement. | [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
 | **P1** | **Voice cloning, OBS audio tracks & distribution** | **Speaker voice preservation / zero-shot TTS** adapters, **OBS independent translated audio track**, weak-network on-device fallback captions, and **Homebrew / Release APK / F-Droid** packaging. | [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62), [#51](https://github.com/VUILabsAI/Luna-Translator/issues/51) |
@@ -127,8 +133,29 @@ All community clients run in simulation mode without a model API key. Live recog
 
 </details>
 
+## Open Benchmarks
+
+**FLEURS · RealSI · xCOMET · MetricX-24** — we believe "fastest, most accurate, and most scenario-ready" should be **verifiable with open data**, not marketing claims. Luna Translator ships an open, reproducible benchmark suite and zero-dependency Node 22+ CLI to compare **Luna Public API**, **OpenAI Realtime API**, **Google Gemini Live API**, and **Alibaba Model Studio** over the exact same `/ws/translate` audio pacing.
+
+| Evaluation Track | Public Benchmark / Scenarios | Standardized Metrics | Required Evidence |
+| --- | --- | --- | --- |
+| **Track 1 · Multilingual Baseline** | **Google FLEURS** (102 languages) | **xCOMET** (`[0, 1]` ↑) · **MetricX-24** (`[0, 25]` ↓) | `dataset-manifest.jsonl` + `raw-events.jsonl` |
+| **Track 2 · Simultaneous Latency** | **RealSI** (real-time interpreting) | **TTFT** / **TTFA** / **RTF** (P50 & P95) | `predictions.jsonl` + `scores-xcomet*.json` |
+| **Track 3 · Speech Corpus** | **CoVoST 2 · MuST-C · CVSS** | Quality + streaming stability & completion | `scores-metricx24.jsonl` + `summary.json` |
+| **Track 4 · Real-World Scenarios** | Meetings, lectures, accents, code-switching & domain terms | Latency + term accuracy + human playback review | Full reproducible bundle (`config.json` + `README.md`) |
+
+```sh
+# Run a reproducible benchmark pass against your local Luna relay (Node 22+, zero npm install):
+node benchmarks/scripts/run-benchmark.mjs \
+  --provider luna --track fleurs --source-lang zh --target-lang en \
+  --manifest path/to/dataset-manifest.jsonl --out results/luna-fleurs-zh-en
+```
+
+**[Benchmark Guide](benchmarks/README.md)** ([简体中文](benchmarks/README.zh-CN.md)) · **[Community Benchmark Hub (Discussion #95)](https://github.com/VUILabsAI/Luna-Translator/discussions/95)** · **[Submit a Benchmark Report](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml)** · **[Multi-API Evaluation Tracking (#90)](https://github.com/VUILabsAI/Luna-Translator/issues/90)**
+
 ## News
 
+- **2026-12-12 · [v0.3.3](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.3)** · Shipped **5 community-contributed Web upgrades** — one-click **SRT / WebVTT subtitle export** ([#92](https://github.com/VUILabsAI/Luna-Translator/pull/92) by `@Jaym-0`, closing [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42)), **saved session keyword search & timestamp audio seek** ([#89](https://github.com/VUILabsAI/Luna-Translator/pull/89) by `@JuanMCanchala`, closing [#73](https://github.com/VUILabsAI/Luna-Translator/issues/73)), **background-tab auto-pause with 60s grace period** ([#83](https://github.com/VUILabsAI/Luna-Translator/pull/83) by `@zy19940510`, closing [#67](https://github.com/VUILabsAI/Luna-Translator/issues/67)), **5s initial microphone silence warning** ([#88](https://github.com/VUILabsAI/Luna-Translator/pull/88) by `@TssHack`, closing [#71](https://github.com/VUILabsAI/Luna-Translator/issues/71)), and **trailing zero-PCM stop flush** to preserve final utterances ([#82](https://github.com/VUILabsAI/Luna-Translator/pull/82) by `@Gamttae`, closing [#68](https://github.com/VUILabsAI/Luna-Translator/issues/68)) — plus the **Open Simultaneous Interpreting Benchmark Suite & CLI** (`FLEURS` · `RealSI` · `xCOMET` · `MetricX-24`, [#93](https://github.com/VUILabsAI/Luna-Translator/pull/93), [#94](https://github.com/VUILabsAI/Luna-Translator/pull/94), [#97](https://github.com/VUILabsAI/Luna-Translator/pull/97), [Discussion #95](https://github.com/VUILabsAI/Luna-Translator/discussions/95)) and global/China official app availability (`vuilabs.ai`, `lunalabs.cn`, US/HK/CN App Store, macOS DMG, Android APK).
 - **2026-12-11 · [v0.3.2](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.2)** · Shipped crash-free out-of-process **OBS Browser Source bilingual overlay** (`/overlay` + `/ws/overlay`, [#75](https://github.com/VUILabsAI/Luna-Translator/pull/75), closing [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), hardened `/ws/translate` pre-auth session-slot security ([GHSA-w7vj-vf9m-5r9j](https://github.com/VUILabsAI/Luna-Translator/security/advisories/GHSA-w7vj-vf9m-5r9j), [#81](https://github.com/VUILabsAI/Luna-Translator/pull/81)), added persisted Web live TTS playback speed (`0.75x–1.5x`, [#79](https://github.com/VUILabsAI/Luna-Translator/pull/79) by `@JuanMCanchala`), synced macOS floating subtitle & Web caption performance fixes ([#80](https://github.com/VUILabsAI/Luna-Translator/pull/80)), and added automated Android APK & macOS Universal release assets ([#76](https://github.com/VUILabsAI/Luna-Translator/pull/76)).
 - **2026-12-10 · [v0.3.1](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.1)** · Added **Google Gemini Live API (BYOK)** realtime speech-to-speech provider (`backend/providers/gemini/`), contributed by `@JuanMCanchala` ([#64](https://github.com/VUILabsAI/Luna-Translator/pull/64), closing [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41)), synced `Gemini Live` labels across all 4 clients ([#65](https://github.com/VUILabsAI/Luna-Translator/pull/65)), and published multi-arch `:0.3.1` GHCR images.
 - **2026-12-10 · [v0.3.0](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.0)** · Open-sourced native **macOS** ([`macos/`](macos/README.en.md)) and **Android** ([`android/`](android/README.en.md)) community clients alongside Web and iOS, published public multi-arch GHCR images, and launched the [Full-Scenario Simultaneous Interpreting Roadmap](docs/roadmap.md).
@@ -412,16 +439,29 @@ Source data in [docs/rankings.json](docs/rankings.json). [Ranking maintenance](d
 
 ## Community and contributions
 
-Use [Issues](https://github.com/VUILabsAI/Luna-Translator/issues) to report problems, discuss use cases and suggest features. Pull requests are welcome — browse our open [`help wanted`](https://github.com/VUILabsAI/Luna-Translator/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) roadmap issues to jump in.
+Use [GitHub Discussions](https://github.com/VUILabsAI/Luna-Translator/discussions) (including the [Open Benchmark Hub · Discussion #95](https://github.com/VUILabsAI/Luna-Translator/discussions/95)) to share model evaluations and real-world workflows, and [Issues](https://github.com/VUILabsAI/Luna-Translator/issues) to report bugs or request features. Pull requests are welcome — browse our open [`help wanted`](https://github.com/VUILabsAI/Luna-Translator/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) roadmap issues to jump in.
 
 - [Contributing](CONTRIBUTING.md): Development checks and submission guidelines.
+- [Open Benchmarks](benchmarks/README.md): Run `FLEURS` / `RealSI` (`xCOMET` · `MetricX-24`) comparisons and publish reproducible results.
 - [Security](SECURITY.md): Private reporting for credentials, recordings and vulnerabilities.
 - [Third-party notices](THIRD_PARTY_NOTICES.md): Dependency, font and asset licenses.
+
+If Luna Translator helps your meetings, lectures, or livestreams, consider giving the repository a ⭐ to help more people discover open-source simultaneous interpreting.
 
 ### Contributors
 
 <a href="https://github.com/VUILabsAI/Luna-Translator/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=VUILabsAI/Luna-Translator" alt="Luna Translator contributors" />
+</a>
+
+### Star History
+
+<a href="https://www.star-history.com/#VUILabsAI/Luna-Translator&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+  </picture>
 </a>
 
 ## License

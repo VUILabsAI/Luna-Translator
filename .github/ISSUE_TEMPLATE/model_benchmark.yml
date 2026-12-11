@@ -62,7 +62,7 @@ body:
     attributes:
       label: Test Environment, Models & Scorer Checkpoints
       description: Luna release/commit, network region, VAD/hotwords settings, and exact xCOMET / MetricX-24 model IDs.
-      placeholder: "v0.3.2, Singapore, XCOMET-XL + metricx-24-hybrid-xl-v2p6"
+      placeholder: "v0.3.3, Singapore, XCOMET-XL + metricx-24-hybrid-xl-v2p6"
     validations:
       required: true
 
