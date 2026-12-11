@@ -85,30 +85,94 @@ func providerError(err error) core.Event {
 	return core.Event{Type: "error", Code: "provider_error", Error: "The translation service returned an error. Please try again."}
 }
 
-func (a *App) translate(w http.ResponseWriter, r *http.Request) {
-	select {
-	case a.slots <- struct{}{}:
-		defer func() { <-a.slots }()
-	default:
-		problem(w, 429, "This deployment is at session capacity")
-		return
+const (
+	maxPreAuthGlobal      = 32
+	maxPreAuthPerIP       = 12
+	preAuthReadLimitBytes = 8 << 10
+	preAuthReadTimeout    = 5 * time.Second
+)
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		return host
 	}
+	return strings.TrimSpace(r.RemoteAddr)
+}
+
+func (a *App) hasValidQueryTicket(key string) bool {
+	if key == "" {
+		return false
+	}
+	now := time.Now()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t, ok := a.tickets[key]
+	return ok && !now.After(t.Expires)
+}
+
+func (a *App) acquirePreAuth(ip string) (func(), bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.preAuthTotal >= maxPreAuthGlobal || a.preAuthByIP[ip] >= maxPreAuthPerIP {
+		return nil, false
+	}
+	a.preAuthTotal++
+	a.preAuthByIP[ip]++
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			a.mu.Lock()
+			a.preAuthTotal--
+			if a.preAuthByIP[ip] <= 1 {
+				delete(a.preAuthByIP, ip)
+			} else {
+				a.preAuthByIP[ip]--
+			}
+			a.mu.Unlock()
+		})
+	}, true
+}
+
+func (a *App) translate(w http.ResponseWriter, r *http.Request) {
+	qTicket := strings.TrimSpace(r.URL.Query().Get("ticket"))
+	releasePreAuth := func() {}
+	if qTicket != "" {
+		if !a.hasValidQueryTicket(qTicket) {
+			problem(w, 401, "Invalid or expired session ticket")
+			return
+		}
+	} else {
+		var ok bool
+		releasePreAuth, ok = a.acquirePreAuth(clientIP(r))
+		if !ok {
+			problem(w, 429, "Too many pending connections")
+			return
+		}
+	}
+	defer releasePreAuth()
+
 	ws, err := (&websocket.Upgrader{HandshakeTimeout: 10 * time.Second}).Upgrade(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer ws.Close()
-	ws.SetReadLimit(1 << 20)
-	_ = ws.SetReadDeadline(time.Now().Add(10 * time.Second))
+	ws.SetReadLimit(preAuthReadLimitBytes)
+	_ = ws.SetReadDeadline(time.Now().Add(preAuthReadTimeout))
 	var frame startFrame
 	if ws.ReadJSON(&frame) != nil || frame.Type != "start" {
 		_ = ws.WriteJSON(core.Event{Type: "error", Error: "A start frame is required"})
+		return
+	}
+	if qTicket != "" && frame.Ticket != qTicket {
+		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid or expired session ticket"})
 		return
 	}
 	a.mu.Lock()
 	t, ok := a.tickets[frame.Ticket]
 	delete(a.tickets, frame.Ticket)
 	a.mu.Unlock()
+	releasePreAuth()
 	if !ok || time.Now().After(t.Expires) || t.Session != frame.SessionID || t.Provider != frame.Provider {
 		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid or expired session ticket"})
 		return
@@ -126,6 +190,15 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		}
 		seen[lang] = true
 	}
+	select {
+	case a.slots <- struct{}{}:
+		defer func() { <-a.slots }()
+	default:
+		_ = ws.WriteJSON(core.Event{Type: "error", Code: "session_capacity", Error: "This deployment is at session capacity"})
+		_ = ws.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "session capacity"), time.Now().Add(2*time.Second))
+		return
+	}
+	ws.SetReadLimit(1 << 20)
 	_ = ws.SetReadDeadline(time.Now().Add(30 * time.Minute))
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
 	defer cancel()

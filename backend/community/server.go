@@ -78,6 +78,8 @@ type App struct {
 	mu               sync.Mutex
 	state            State
 	tickets          map[string]ticket
+	preAuthTotal     int
+	preAuthByIP      map[string]int
 	secret, password []byte
 	providers        map[string]core.Provider
 	asr              core.Provider
@@ -115,7 +117,7 @@ func New(cfg Config) (*App, error) {
 	if len(password) < 12 {
 		return nil, errors.New("ADMIN_PASSWORD must contain at least 12 characters")
 	}
-	app := &App{cfg: cfg, secret: secret, password: []byte(password), state: State{Records: map[string]map[string]any{}, Shares: map[string]Share{}}, tickets: map[string]ticket{}, slots: make(chan struct{}, 4), overlay: newOverlayHub(), providers: map[string]core.Provider{}, mux: http.NewServeMux()}
+	app := &App{cfg: cfg, secret: secret, password: []byte(password), state: State{Records: map[string]map[string]any{}, Shares: map[string]Share{}}, tickets: map[string]ticket{}, preAuthByIP: map[string]int{}, slots: make(chan struct{}, 4), overlay: newOverlayHub(), providers: map[string]core.Provider{}, mux: http.NewServeMux()}
 	data, err := os.ReadFile(filepath.Join(cfg.DataDir, "state.json"))
 	if err == nil {
 		if err = json.Unmarshal(data, &app.state); err != nil {
