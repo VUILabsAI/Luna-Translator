@@ -248,6 +248,7 @@ const messages: Record<string, [string, string]> = {
   '静音': ['Mute', 'Stummschalten'],
   '已静音': ['Muted', 'Stummgeschaltet'],
   '连接麦克风': ['Connect microphone', 'Mikrofon verbinden'],
+  '未检测到语音，请检查麦克风和输入音量。': ['No speech detected — check your microphone and input volume.', 'Keine Sprache erkannt — bitte überprüfe dein Mikrofon und die Eingangslautstärke.'],
   '环境提示': ['Environment notice', 'Umgebungshinweis'],
   '选择降噪模式': ['Select noise reduction mode', 'Rauschunterdrückung auswählen'],
   '降噪模式': ['Noise reduction mode', 'Rauschunterdrückungsmodus'],

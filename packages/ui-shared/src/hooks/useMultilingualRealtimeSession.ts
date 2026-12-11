@@ -10,6 +10,7 @@ import {
   createRecorder,
   pcmChunksToWav,
   pcm16HasSignal,
+  pcm16Rms,
   type AudioProcessingDiagnostics,
   type BrowserAudioProcessingOptions,
   type PCMStreamPlayer,
@@ -410,6 +411,8 @@ export type MultilingualRealtimeOptions = {
   mutedLanguages: Set<string>
   refreshAudioDevices: () => void
   onSessionRecorded: (entry: HistoryEntry, audio: HistoryAudioArchive) => void
+  /** Called with normalized RMS energy [0, 1] for each captured input PCM chunk. */
+  onInputAudioEnergy?: (rms: number) => void
   /** Omitted for existing Prod/eval callers. */
   privacyGate?: MultilingualPrivacyGate
 }
@@ -535,6 +538,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const [monitorDeviceSwitching, setMonitorDeviceSwitching] = useState(false)
 
   const statusRef = useRef<Status>('idle')
+  const onInputAudioEnergyRef = useRef(options.onInputAudioEnergy)
+  onInputAudioEnergyRef.current = options.onInputAudioEnergy
   const privacyGateRef = useRef(options.privacyGate)
   privacyGateRef.current = options.privacyGate
   const privacyRuntimeRef = useRef<{ fence: ReturnType<typeof createMultilingualPrivacyFence>; initialized: boolean } | null>(null)
@@ -1425,6 +1430,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         }
         const pcmCopy = pcm.slice(0)
         const chunk = new Uint8Array(pcmCopy)
+        if (onInputAudioEnergyRef.current) onInputAudioEnergyRef.current(pcm16Rms(chunk))
         const archived = appendPCMArchiveChunk(
           inputChunksRef.current,
           inputBytesRef.current,
