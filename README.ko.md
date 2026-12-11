@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <strong>공식 앱</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">공식 웹사이트</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">웹 앱</a><br />
+  <strong>공식 앱</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">글로벌 공식 사이트 (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">중국 공식 사이트 (lunalabs.cn)</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">웹 앱</a><br />
   <strong>커뮤니티 에디션</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성 듣기</a> · <a href="examples/quickstart/README.en.md">Go API 빠른 시작</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
@@ -65,7 +65,7 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 |---|---|
 | 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스(영어)](ios/README.en.md) · [macOS 소스(영어)](macos/README.en.md) · [Android 소스(영어)](android/README.en.md) |
 | 실제 번역 예제 | [중국어 원본 음성](solutions/classroom/sample-zh.wav?raw=true) · [영어 번역 음성](solutions/classroom/translation-en.wav?raw=true) · [영어 번역문](solutions/classroom/translation-en.txt) |
-| 공식 서비스 | [영문 제품 소개(Welcome)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| 공식 서비스 | [글로벌 공식 사이트 (vuilabs.ai)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [중국 공식 사이트 (lunalabs.cn)](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 중국 본토용 공식 앱 | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## 로드맵

@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <strong>官方即用版</strong> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">官网 Welcome</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">iOS App Store</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a> · <a href="https://simultrans.lunalabs.cn/">官方网页版</a><br />
+  <strong>官方即用版</strong> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">国内官网（lunalabs.cn）</a> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国际官网（vuilabs.ai）</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">iOS App Store</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
   <strong>开源社区版</strong> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">发行包</a> · <a href="solutions/classroom/translation-en.wav?raw=true">听真实译音</a> · <a href="examples/quickstart/README.md">Go&nbsp;API</a> · <a href="ios/README.md">iOS&nbsp;源码</a> · <a href="macos/README.md">macOS&nbsp;源码</a> · <a href="android/README.md">Android&nbsp;源码</a>
 </p>
 
@@ -42,7 +42,7 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 > [!TIP]
 > **想 10 秒直接用上视频同款 iPhone 实时同传（免 Docker、免配 API Key）？**  
-> 直接前往 [**App Store 下载官方 iOS 版**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)（[国际区](https://apps.apple.com/app/id6806330215)），或访问 [**Luna 同传官网（Welcome）**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) 获取开箱即用的 **iOS / macOS / Android / 网页版**；如需私有自托管或二次开发，请继续看下方 60 秒 Docker 启动。
+> 直接前往 [**App Store 下载官方 iOS 版**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)（[国际区](https://apps.apple.com/app/id6806330215)），或访问 [**国内官网（`lunalabs.cn`）**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) / [**国际官网（`vuilabs.ai`）**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) 获取开箱即用的 **iOS / macOS / Android / 网页版**；如需私有自托管或二次开发，请继续看下方 60 秒 Docker 启动。
 
 ### 60 秒本地启动（BYOK，无需 GPU）
 
@@ -73,7 +73,7 @@ Go 后端（`/ws/translate`）统一支持 **OpenAI Realtime API（全球通用 
 | **上手耗时** | **10 秒** — App Store 下载或打开官网即用，无需配置 API Key | **60 秒** — Docker Compose 启动，自行接入 OpenAI / Gemini / Luna / 百炼密钥 |
 | **客户端形态** | 成品 [**iOS App Store**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)、macOS DMG、Android APK 与网页版（见[**官网**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github)） | 全开源 Web、iOS（Xcode）、macOS（SwiftPM）、Android（Gradle）与 Go 后端 |
 | **核心能力** | 官方托管同传模型、原声克隆、多端同步与持续版本更新 | BYOK OpenAI Realtime / Gemini Live / Luna API、OBS `/overlay` 字幕源与可扩展 Go 中继 |
-| **快速入口** | [**访问官网 Welcome →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [**下载 iOS 官方版 →**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) | [**60 秒 Docker 自托管指南 →**](#安装与快速开始) |
+| **快速入口** | [**国内官网（`lunalabs.cn`）→**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [**国际官网（`vuilabs.ai`）→**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**下载 iOS 官方版 →**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) | [**60 秒 Docker 自托管指南 →**](#安装与快速开始) |
 
 > **说明**：**Luna 同传（Luna Translator）**由 [VUI Labs](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) 团队开源维护，专注于**实时语音到语音同声传译**；与社区中用于日文视觉小说 / Galgame 的文本翻译工具 *LunaTranslator* 为不同项目。
 
@@ -312,11 +312,11 @@ python3 scripts/check-public-content.py
 
 ## 官方网页版与产品介绍
 
-| 地区 | 产品欢迎页 | 官方网页版 |
+| 地区 | 官方网站（Welcome） | 官方网页版 |
 |---|---|---|
-| 中国大陆 | [简体中文](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) | [打开大陆网页版](https://simultrans.lunalabs.cn/) |
-| 国际通用入口 | [English](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | [打开国际网页版](https://simultrans.vuilabs.ai/) |
-| 美国（北美） | [English（北美）](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [打开北美网页版](https://simultrans.vuilabs.ai/us/) |
+| 中国大陆（`lunalabs.cn`） | [国内官网（简体中文）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) | [打开大陆网页版](https://simultrans.lunalabs.cn/) |
+| 国际通用（`vuilabs.ai`） | [国际官网（English）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | [打开国际网页版](https://simultrans.vuilabs.ai/) |
+| 美国（北美） | [北美官网（English）](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [打开北美网页版](https://simultrans.vuilabs.ai/us/) |
 
 官方网页版与独立部署的社区工作区使用各自的账号和数据。国际和北美网页版需要先登录。官方 API 的能力和协议另见[国内同传 API 文档](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)。
 

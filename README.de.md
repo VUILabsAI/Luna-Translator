@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <strong>Offizielle Apps</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Website</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">Web-App</a><br />
+  <strong>Offizielle Websites</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China (lunalabs.cn)</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">Web-App</a><br />
   <strong>Community Edition</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">Audio-Beispiel anhören</a> · <a href="examples/quickstart/README.en.md">Go-API-Schnellstart</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
@@ -65,7 +65,7 @@ Der [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md) nutzt d
 |---|---|
 | Community Edition | [Web-Demo (MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS (EN)](ios/README.en.md) · [macOS (EN)](macos/README.en.md) · [Android (EN)](android/README.en.md) |
 | Echte Übersetzungsprobe | [Chinesisches Original](solutions/classroom/sample-zh.wav?raw=true) · [Englische Sprachausgabe](solutions/classroom/translation-en.wav?raw=true) · [Englischer Übersetzungstext](solutions/classroom/translation-en.txt) |
-| Offizieller Dienst | [Produktwebsite auf Englisch (Welcome)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [Demo auf einem iPhone (MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| Offizieller Dienst | [Globale Website (vuilabs.ai)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [China-Website (lunalabs.cn)](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [Demo auf einem iPhone (MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | Offizielle Apps für das chinesische Festland | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## Roadmap

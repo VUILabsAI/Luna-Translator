@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <strong>公式サービス</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">公式サイト</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">Web アプリ</a><br />
+  <strong>公式サービス</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国際公式サイト（vuilabs.ai）</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">中国本土サイト（lunalabs.cn）</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">Web アプリ</a><br />
   <strong>コミュニティ版</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">翻訳音声を聴く</a> · <a href="examples/quickstart/README.en.md">Go API クイックスタート</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
@@ -65,7 +65,7 @@ API を直接試す場合は [Go API クイックスタート（英語）](examp
 |---|---|
 | コミュニティ版 | [Web 操作デモ（MP4）](docs/assets/community-web-demo.mp4?raw=true) · [iOS ソース（英語）](ios/README.en.md) · [macOS ソース（英語）](macos/README.en.md) · [Android ソース（英語）](android/README.en.md) |
 | 実際の翻訳サンプル | [中国語の原音](solutions/classroom/sample-zh.wav?raw=true) · [英語の翻訳音声](solutions/classroom/translation-en.wav?raw=true) · [英語の翻訳文](solutions/classroom/translation-en.txt) |
-| 公式サービス | [英語の製品サイト（Welcome）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [iPhone 実機デモ（MP4）](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| 公式サービス | [国際公式サイト（vuilabs.ai）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [中国本土サイト（lunalabs.cn）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [iPhone 実機デモ（MP4）](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 中国本土向け公式アプリ | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## ロードマップ
