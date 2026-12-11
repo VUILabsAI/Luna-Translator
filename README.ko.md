@@ -24,11 +24,8 @@
 </p>
 
 <p align="center">
-  <strong>공식 앱</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">글로벌 공식 사이트 (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">중국 공식 사이트 (lunalabs.cn)</a> · iOS App Store (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">미국</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">홍콩</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">중국 본토</a>) · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
-  <strong>커뮤니티 에디션</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성 듣기</a> · <a href="examples/quickstart/README.en.md">Go API 빠른 시작</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
-</p>
-
-<p align="center">
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">글로벌 공식 사이트 (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">중국 공식 사이트 (lunalabs.cn)</a> · <strong>iOS</strong> (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">미국</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">홍콩</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">중국 본토</a>)<br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.3)</a> · <a href="benchmarks/README.md">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성</a> · <a href="examples/quickstart/README.en.md">Go API</a><br />
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · 한국어 · <a href="README.de.md">Deutsch</a>
 </p>
 
@@ -76,9 +73,9 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 
 | 우선순위 | 시나리오 / 영역 | 현황 및 계획 | 추적 이슈 |
 |---|---|---|---|
-| **출시됨** | Web·iOS·macOS·Android &amp; GHCR | 전 플랫폼 커뮤니티 에디션(macOS 시스템 오디오 캡처·플로팅 자막, Android Compose 앱 포함)과 공개 멀티아키텍처 Docker 이미지를 `v0.3.0`에서 제공합니다. | — |
+| **출시됨** | Web·iOS·macOS·Android·OBS &amp; Benchmarks | 전 플랫폼 커뮤니티 에디션(macOS 시스템 오디오 캡처·플로팅 자막, Android Compose 앱), OBS `/overlay`, SRT/WebVTT 내보내기([#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)), 기록 키워드 검색·타임스탬프 이동([#89](https://github.com/VUILabsAI/Luna-Translator/pull/89)), 공개 멀티아키텍처 Docker 이미지 및 `FLEURS` / `RealSI`(`xCOMET`·`MetricX-24`) 자동 벤치마크 CLI를 `v0.3.3`에서 제공합니다. | — |
 | **P0** | 모델 및 스트리밍 코어 | **Gemini Live(BYOK)**(**출시됨** [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), **완전 로컬 파이프라인**(Whisper/SenseVoice + 로컬 LLM + Kokoro/Piper TTS), TEN/Silero VAD, 자막 깜빡임 방지 및 지연 시간 측정. | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
-| **P0** | [회의·양방향 통화](solutions/calls/README.en.md)·[OBS 방송](solutions/livestream/README.en.md)·클라이언트 확장 | 가상 마이크 라우팅(BlackHole / VB-CABLE / PipeWire), OBS 외부 프로세스 자막 오버레이(`/overlay` **출시됨** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), **Chrome 확장 프로그램**(브라우저 탭 오디오 캡처 및 페이지 내 이중 언어 자막), Windows/Linux 데스크톱 클라이언트, SRT/VTT 내보내기. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
+| **P0** | [회의·양방향 통화](solutions/calls/README.en.md)·[OBS 방송](solutions/livestream/README.en.md)·클라이언트 확장 | 가상 마이크 라우팅(BlackHole / VB-CABLE / PipeWire), OBS 외부 프로세스 자막 오버레이(`/overlay` **출시됨** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), SRT/VTT 내보내기(**출시됨** [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)), **Chrome 확장 프로그램**(브라우저 탭 오디오 캡처 및 페이지 내 이중 언어 자막), Windows/Linux 데스크톱 클라이언트. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
 | **P1** | [강의 1:N](solutions/classroom/README.en.md)·대면 대화·회의록·음성 복제 | QR 코드 다국어 룸 브로드캐스트, 자동 언어 감지(Auto-LID) 분할 대면 모드, 화자 분리 및 AI 회의록, 화자 음색 보존/음성 복제, OBS 독립 번역 오디오 트랙, Homebrew / F-Droid 배포. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
 ## Trendshift 공식 기록
@@ -135,6 +132,16 @@ Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확�
 
 ## 커뮤니티 및 라이선스
 
-문제나 기능 제안은 [GitHub Issues](https://github.com/VUILabsAI/Luna-Translator/issues)에 남겨 주세요. [기여 안내](CONTRIBUTING.md)와 [보안 문제 신고 안내](SECURITY.md)도 참고할 수 있습니다.
+모델 벤치마크 비교 및 실전 활용 공유는 [GitHub Discussions(벤치마크 허브 #95)](https://github.com/VUILabsAI/Luna-Translator/discussions/95), 문제나 기능 제안은 [GitHub Issues](https://github.com/VUILabsAI/Luna-Translator/issues)에 남겨 주세요. [기여 안내](CONTRIBUTING.md)와 [보안 문제 신고 안내](SECURITY.md)도 참고할 수 있습니다.
+
+### Star History
+
+<a href="https://www.star-history.com/#VUILabsAI/Luna-Translator&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+  </picture>
+</a>
 
 애플리케이션 코드는 [Apache License 2.0](LICENSE)에 따라 공개합니다. 종속 구성 요소의 라이선스는 [서드파티 고지](THIRD_PARTY_NOTICES.md)를 참고하세요. 자세한 절차와 제약은 [영문 README](README.md)에 정리되어 있습니다.

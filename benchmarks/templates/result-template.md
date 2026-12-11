@@ -2,7 +2,7 @@
 
 - **Date:** YYYY-MM-DD
 - **Contributor:** @your-github-handle
-- **Luna Translator version / commit:** `v0.3.2` (or commit SHA)
+- **Luna Translator version / commit:** `v0.3.3` (or commit SHA)
 - **Dataset & Subset:** e.g. `FLEURS (test, 50 clips)` / `RealSI (zh2en, tech+finance)` / `Custom`
 - **Language Pair(s):** e.g. `zh → en`, `en → zh`, `zh → yue`
 - **Network / Region:** e.g. Tokyo / Singapore / Mainland China / US-West

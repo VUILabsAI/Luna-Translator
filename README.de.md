@@ -24,11 +24,8 @@
 </p>
 
 <p align="center">
-  <strong>Offizielle Websites</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China (lunalabs.cn)</a> · iOS App Store (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">USA</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">Hongkong</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">Festlandchina</a>) · <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
-  <strong>Community Edition</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">Audio-Beispiel anhören</a> · <a href="examples/quickstart/README.en.md">Go-API-Schnellstart</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
-</p>
-
-<p align="center">
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China (lunalabs.cn)</a> · <strong>iOS</strong> (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">USA</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">Hongkong</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">Festlandchina</a>)<br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.3)</a> · <a href="benchmarks/README.md">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Audio-Beispiel</a> · <a href="examples/quickstart/README.en.md">Go API</a><br />
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · Deutsch
 </p>
 
@@ -76,9 +73,9 @@ Luna Translator entwickelt sich rund um einen modellunabhängigen Go-Streaming-K
 
 | Priorität | Szenario / Bereich | Verfügbar und geplant | Issues |
 |---|---|---|---|
-| **Veröffentlicht** | Web, iOS, macOS, Android &amp; GHCR | Alle vier Community-Clients (inkl. macOS ScreenCaptureKit-Systemaudio &amp; schwebende Untertitel sowie Android Compose) und öffentliche Multi-Arch-Docker-Images ab `v0.3.0`. | — |
+| **Veröffentlicht** | Web, iOS, macOS, Android, OBS &amp; Benchmarks | Alle vier Community-Clients (inkl. macOS ScreenCaptureKit-Systemaudio &amp; schwebende Untertitel sowie Android Compose), OBS `/overlay`, SRT/WebVTT-Export ([#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)), Verlaufssuche &amp; Zeitstempel-Sprung ([#89](https://github.com/VUILabsAI/Luna-Translator/pull/89)), Multi-Arch-Docker-Images und die `FLEURS`/`RealSI` (`xCOMET`·`MetricX-24`) Benchmark-CLI in `v0.3.3`. | — |
 | **P0** | Modell- &amp; Streaming-Kern | **Gemini Live (BYOK)** (**veröffentlicht** [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)), **vollständig lokale Pipeline** (Whisper/SenseVoice + lokales LLM + Kokoro/Piper TTS), TEN/Silero-VAD, flimmerfreie Untertitel &amp; Latenz-Telemetrie. | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
-| **P0** | [Meetings, Anrufe](solutions/calls/README.en.md), [OBS-Streams](solutions/livestream/README.en.md) &amp; Clients | Virtuelles Mikrofon (BlackHole / VB-CABLE / PipeWire), absturzsicheres **OBS-Browser-Source-Overlay** (`/overlay` **veröffentlicht** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), **Chrome-Erweiterung** (Tab-Audio &amp; zweisprachige Untertitel), Windows-/Linux-Desktop-Clients und SRT/VTT-Export. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
+| **P0** | [Meetings, Anrufe](solutions/calls/README.en.md), [OBS-Streams](solutions/livestream/README.en.md) &amp; Clients | Virtuelles Mikrofon (BlackHole / VB-CABLE / PipeWire), absturzsicheres **OBS-Browser-Source-Overlay** (`/overlay` **veröffentlicht** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), SRT/VTT-Export (**veröffentlicht** [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)), **Chrome-Erweiterung** (Tab-Audio &amp; zweisprachige Untertitel) und Windows-/Linux-Desktop-Clients. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
 | **P1** | [Vorträge (1-zu-N)](solutions/classroom/README.en.md), Gespräche, Notizen &amp; Voice Cloning | QR-Code-Broadcast für Zuhörende im Browser, Split-Screen-Gesprächsmodus mit Auto-LID, Sprechertrennung &amp; KI-Sitzungsnotizen, Stimmerhaltung/Voice-Cloning, separate OBS-Audiospur sowie Homebrew-/F-Droid-Pakete. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
 ## Offizielle Trendshift-Auszeichnungen
@@ -135,6 +132,16 @@ Datenquelle [docs/rankings.json](docs/rankings.json). [Ranglisten pflegen (Chine
 
 ## Community und Lizenz
 
-Fehlerberichte und Vorschläge sind in den [GitHub Issues](https://github.com/VUILabsAI/Luna-Translator/issues) willkommen. Hinweise stehen in der [Anleitung für Mitwirkende](CONTRIBUTING.md) und den [Sicherheitshinweisen](SECURITY.md).
+Für Modell-Benchmarks und Praxisberichte nutze die [GitHub Discussions (Benchmark-Hub #95)](https://github.com/VUILabsAI/Luna-Translator/discussions/95); Fehlerberichte und Vorschläge sind in den [GitHub Issues](https://github.com/VUILabsAI/Luna-Translator/issues) willkommen. Hinweise stehen in der [Anleitung für Mitwirkende](CONTRIBUTING.md) und den [Sicherheitshinweisen](SECURITY.md).
+
+### Star History
+
+<a href="https://www.star-history.com/#VUILabsAI/Luna-Translator&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+  </picture>
+</a>
 
 Der Anwendungscode steht unter der [Apache License 2.0](LICENSE). Für Abhängigkeiten gelten die Lizenzen in den [Drittanbieterhinweisen](THIRD_PARTY_NOTICES.md). Ausführlichere Anleitungen und Angaben zum Funktionsumfang enthält die [englische README](README.md).

@@ -24,11 +24,8 @@
 </p>
 
 <p align="center">
-  <strong>公式サービス</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国際公式サイト（vuilabs.ai）</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">中国本土サイト（lunalabs.cn）</a> · iOS App Store（<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">米国</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">香港</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">中国本土</a>）· <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest">macOS DMG</a> · <a href="https://simultrans.lunalabs.cn/api/downloads/android/latest">Android APK</a><br />
-  <strong>コミュニティ版</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">翻訳音声を聴く</a> · <a href="examples/quickstart/README.en.md">Go API クイックスタート</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
-</p>
-
-<p align="center">
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国際公式サイト（vuilabs.ai）</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">中国本土サイト（lunalabs.cn）</a> · <strong>iOS</strong>（<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">米国</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">香港</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">中国本土</a>）<br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.3)</a> · <a href="benchmarks/README.md">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">翻訳音声</a> · <a href="examples/quickstart/README.en.md">Go API</a><br />
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · 日本語 · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a>
 </p>
 
@@ -76,9 +73,9 @@ API を直接試す場合は [Go API クイックスタート（英語）](examp
 
 | 優先度 | シーン・領域 | 公開状況と今後の予定 | 関連 Issue |
 |---|---|---|---|
-| **公開済み** | Web・iOS・macOS・Android &amp; GHCR | 全プラットフォームのコミュニティ版（macOS システム音声キャプチャ＆フローティング字幕、Android Compose 版を含む）と公開マルチアーキテクチャ Docker イメージを `v0.3.0` で提供済み。 | — |
+| **公開済み** | Web・iOS・macOS・Android・OBS &amp; Benchmarks | 全プラットフォームのコミュニティ版（macOS システム音声キャプチャ＆フローティング字幕、Android Compose 版）、OBS `/overlay`、SRT/WebVTT 出力（[#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)）、履歴キーワード検索＆時刻シーク（[#89](https://github.com/VUILabsAI/Luna-Translator/pull/89)）、公開マルチアーキテクチャ Docker イメージおよび `FLEURS` / `RealSI`（`xCOMET`・`MetricX-24`）自動ベンチマーク CLI を `v0.3.3` で提供済み。 | — |
 | **P0** | モデル＆ストリーミング基盤 | **Gemini Live（BYOK）**（**公開済み** [#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）、**完全ローカル構成**（Whisper/SenseVoice + ローカル LLM + Kokoro/Piper TTS）、TEN/Silero VAD、字幕ちらつき防止・遅延計測。 | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) |
-| **P0** | [会議・双方向通話](solutions/calls/README.en.md)＆[OBS 配信](solutions/livestream/README.en.md)・クライアント拡張 | 仮想マイク連携（BlackHole / VB-CABLE / PipeWire）、OBS 外部プロセス字幕オーバーレイ（`/overlay` **公開済み** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)）、**Chrome 拡張機能**（タブ音声キャプチャ＆ページ内二言語字幕）、Windows/Linux デスクトップ版、SRT/VTT 出力。 | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
+| **P0** | [会議・双方向通話](solutions/calls/README.en.md)＆[OBS 配信](solutions/livestream/README.en.md)・クライアント拡張 | 仮想マイク連携（BlackHole / VB-CABLE / PipeWire）、OBS 外部プロセス字幕オーバーレイ（`/overlay` **公開済み** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)）、SRT/VTT 出力（**公開済み** [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)）、**Chrome 拡張機能**（タブ音声キャプチャ＆ページ内二言語字幕）、Windows/Linux デスクトップ版。 | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
 | **P1** | [講義 1対N](solutions/classroom/README.en.md)・対面会話・議事録・声質保持 | QR コード参加の多言語ルーム配信、自動言語判定（Auto-LID）付き対面分割画面、話者分離＆AI 議事録、声質保持/ゼロショット音声クローン、OBS 独立翻訳音声トラック、Homebrew / F-Droid 配布。 | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
 ## Trendshift 公式実績
@@ -135,6 +132,16 @@ Trendshift の公式実績を先頭に掲載しています。 各ランキン�
 
 ## コミュニティとライセンス
 
-不具合の報告や機能の提案は [GitHub Issues](https://github.com/VUILabsAI/Luna-Translator/issues) にお寄せください。[コントリビューションガイド](CONTRIBUTING.md) と [セキュリティ報告手順](SECURITY.md) も用意しています。
+モデル比較ベンチマークや活用事例の共有は [GitHub Discussions（ベンチマーク広場 #95）](https://github.com/VUILabsAI/Luna-Translator/discussions/95)、不具合の報告や機能の提案は [GitHub Issues](https://github.com/VUILabsAI/Luna-Translator/issues) にお寄せください。[コントリビューションガイド](CONTRIBUTING.md) と [セキュリティ報告手順](SECURITY.md) も用意しています。
+
+### Star History
+
+<a href="https://www.star-history.com/#VUILabsAI/Luna-Translator&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VUILabsAI/Luna-Translator&amp;type=Date" />
+  </picture>
+</a>
 
 アプリケーションコードは [Apache License 2.0](LICENSE) で公開しています。依存関係のライセンスは [サードパーティー通知](THIRD_PARTY_NOTICES.md) を参照してください。詳しい手順と制約は [英語版 README](README.md) に記載しています。
