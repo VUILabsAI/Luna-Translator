@@ -4,7 +4,7 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">VUI Labs のリアルタイム音声翻訳（Live Translate / Speech-to-Speech）。ライブ字幕と翻訳音声を利用でき、Web・iOS・macOS・Android のコミュニティ版と Go API サンプルを公開しています。</p>
+<p align="center"><strong>世界最速のリアルタイム同時通訳プロダクトを目指して — 最速・最高精度・現場最適の同時通訳プロダクト＆オープンソースソリューション</strong>（VUI Labs / Luna Translator）。Web・iOS・macOS・Android 対応のライブ二言語字幕と翻訳音声を提供し、<a href="benchmarks/README.md">FLEURS / RealSI（xCOMET・MetricX-24）公開ベンチマーク</a>で透明に評価できます。</p>
 
 <!-- rankings:hero:start -->
 <!-- scripts/readme-badges.mjs で生成。更新する場合は docs/rankings.json を編集して再実行してください。 -->

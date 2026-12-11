@@ -5,7 +5,8 @@
 <h1 align="center">Luna Translator</h1>
 
 <p align="center">
-  <strong>VUI Labs 开源实时语音同传（Luna 同传）</strong>：同时输出<strong>双语字幕 + 实时译音播报</strong>，支持系统声音翻译、Web / iOS / macOS / Android 全平台社区版及 Docker 自托管（BYOK OpenAI Realtime / Google Gemini Live / Luna API）。
+  <strong>致力于打造世界上最快的实时同声传译产品（Luna 同传）——最快、最准、最贴合真实场景的同传产品与全场景开源解决方案。</strong><br />
+  同时输出<strong>双语字幕 + 实时译音播报</strong>，覆盖系统声音翻译、Web / iOS / macOS / Android 全平台及 Docker 自托管（支持 Luna 公共 API、OpenAI Realtime、Google Gemini Live），并开放 <a href="benchmarks/README.zh-CN.md">FLEURS / RealSI（xCOMET · MetricX-24）公开评测基准</a>。
 </p>
 
 <!-- rankings:hero:start -->

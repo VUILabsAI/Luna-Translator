@@ -4,7 +4,7 @@
 
 <h1 align="center">Luna Translator</h1>
 
-<p align="center">VUI Labs의 실시간 음성 통역(Live Translate / Speech-to-Speech) 도구입니다. 실시간 자막과 번역 음성을 제공하며 Web·iOS·macOS·Android 커뮤니티 에디션과 Go API 예제를 공개합니다.</p>
+<p align="center"><strong>세계에서 가장 빠른 실시간 동시통역 제품을 목표로 — 가장 빠르고, 가장 정확하며, 실전 시나리오에 최적화된 동시통역 제품 및 오픈소스 솔루션</strong>(VUI Labs / Luna Translator). Web·iOS·macOS·Android 실시간 이중 언어 자막과 번역 음성을 제공하며 <a href="benchmarks/README.md">FLEURS / RealSI(xCOMET·MetricX-24) 공개 벤치마크</a>를 지원합니다.</p>
 
 <!-- rankings:hero:start -->
 <!-- scripts/readme-badges.mjs로 생성했습니다. docs/rankings.json을 수정한 뒤 다시 실행하세요. -->
