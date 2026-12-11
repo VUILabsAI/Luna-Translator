@@ -16,7 +16,14 @@
 <!-- rankings:hero:end -->
 
 <p align="center">
-  <strong><a href="https://simultrans.vuilabs.ai/">웹에서 체험하기</a> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성 듣기</a> · <a href="examples/quickstart/README.en.md">Go API 빠른 시작</a></strong>
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-welcome-ko-dark.svg" /><img src="docs/assets/badges/cta-welcome-ko.svg" alt="공식 웹사이트 →" height="40" /></picture></a>&nbsp;
+  <a href="https://apps.apple.com/app/id6806330215"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-ko-dark.svg" /><img src="docs/assets/badges/cta-appstore-ko.svg" alt="App Store에서 iOS 앱 다운로드" height="40" /></picture></a>&nbsp;
+  <a href="#설치-및-빠른-시작"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-docker-ko-dark.svg" /><img src="docs/assets/badges/cta-docker-ko.svg" alt="Docker 셀프 호스팅" height="40" /></picture></a>
+</p>
+
+<p align="center">
+  <strong>공식 앱</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">공식 웹사이트</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">웹 앱</a><br />
+  <strong>커뮤니티 에디션</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">번역 음성 듣기</a> · <a href="examples/quickstart/README.en.md">Go API 빠른 시작</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
 <p align="center">
@@ -30,6 +37,9 @@
 다른 언어로 진행되는 강의를 듣거나, 여러 언어를 쓰는 청중에게 발표하거나, 대면 대화에서 번갈아 말할 때 쓸 수 있습니다. 원문 자막, 번역문, 번역 음성을 제공하며 세션을 저장해 다시 듣거나 공유할 수 있습니다.
 
 이 저장소에는 자체 호스팅할 수 있는 웹 프런트엔드와 Go 백엔드, SwiftUI 기반 iOS·macOS 커뮤니티 앱(macOS는 ScreenCaptureKit 시스템 오디오 캡처 및 플로팅 이중 언어 자막 지원), Jetpack Compose 기반 Android 커뮤니티 앱이 포함됩니다. 음성 인식과 번역은 설정한 외부 서비스(OpenAI Realtime API BYOK / Google Gemini Live API BYOK / Luna API / Model Studio)를 사용하므로 로컬 GPU가 필요하지 않습니다. 웹 커뮤니티 에디션의 인터페이스는 중국어 간체, 영어, 독일어를 지원합니다.
+
+> [!TIP]
+> **Docker나 API 키 설정 없이 바로 사용해 보고 싶다면** 공식 [**iOS 앱(App Store)**](https://apps.apple.com/app/id6806330215)을 다운로드하거나 [**공식 웹사이트(Welcome)**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github)에서 iOS·macOS·Android·웹 버전을 바로 시작해 보세요. 자체 호스팅은 아래 가이드를 참고하세요.
 
 ## 설치 및 빠른 시작
 
@@ -55,7 +65,7 @@ API만 테스트하려면 [Go API 빠른 시작(영어)](examples/quickstart/REA
 |---|---|
 | 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스(영어)](ios/README.en.md) · [macOS 소스(영어)](macos/README.en.md) · [Android 소스(영어)](android/README.en.md) |
 | 실제 번역 예제 | [중국어 원본 음성](solutions/classroom/sample-zh.wav?raw=true) · [영어 번역 음성](solutions/classroom/translation-en.wav?raw=true) · [영어 번역문](solutions/classroom/translation-en.txt) |
-| 공식 서비스 | [영문 제품 소개](https://simultrans.vuilabs.ai/welcome/en/) · [iOS App Store(미국)](https://apps.apple.com/us/app/luna-translator/id6806330215) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| 공식 서비스 | [영문 제품 소개(Welcome)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | 중국 본토용 공식 앱 | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## 로드맵

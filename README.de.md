@@ -16,7 +16,14 @@
 <!-- rankings:hero:end -->
 
 <p align="center">
-  <strong><a href="https://simultrans.vuilabs.ai/">Online ausprobieren</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Audio-Beispiel anhören</a> · <a href="examples/quickstart/README.en.md">Go-API-Schnellstart</a></strong>
+  <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-welcome-de-dark.svg" /><img src="docs/assets/badges/cta-welcome-de.svg" alt="Offizielle Website →" height="40" /></picture></a>&nbsp;
+  <a href="https://apps.apple.com/app/id6806330215"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-de-dark.svg" /><img src="docs/assets/badges/cta-appstore-de.svg" alt="Laden im App Store" height="40" /></picture></a>&nbsp;
+  <a href="#installation-und-schnellstart"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-docker-en-dark.svg" /><img src="docs/assets/badges/cta-docker-en.svg" alt="Self-Host (Docker)" height="40" /></picture></a>
+</p>
+
+<p align="center">
+  <strong>Offizielle Apps</strong> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Website</a> · <a href="https://apps.apple.com/app/id6806330215">iOS App Store</a> · <a href="https://simultrans.vuilabs.ai/">Web-App</a><br />
+  <strong>Community Edition</strong> · <a href="solutions/classroom/translation-en.wav?raw=true">Audio-Beispiel anhören</a> · <a href="examples/quickstart/README.en.md">Go-API-Schnellstart</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases</a>
 </p>
 
 <p align="center">
@@ -30,6 +37,9 @@
 Luna Translator unterstützt Vorträge, Präsentationen und persönliche Gespräche über Sprachgrenzen hinweg. Die App zeigt Untertitel in der Originalsprache und den übersetzten Text an, spielt die Übersetzung als Audio ab und speichert Sitzungen zum erneuten Anhören und Teilen.
 
 Das Repository enthält ein selbst hostbares Web-Frontend, ein Go-Backend sowie native Community-Clients für iOS (SwiftUI), macOS (`LunaCommunityMac` mit ScreenCaptureKit-Systemaudio-Aufnahme und schwebenden zweisprachigen Untertiteln) und Android (Kotlin + Jetpack Compose). Die Bereitstellung benötigt keine lokale GPU, da konfigurierte externe Dienste (OpenAI Realtime API BYOK, Google Gemini Live API BYOK, Luna API oder Model Studio) die Spracherkennung und Übersetzung übernehmen. Die Web-Oberfläche ist auf vereinfachtem Chinesisch, Englisch und Deutsch verfügbar.
+
+> [!TIP]
+> **Lieber sofort ohne Docker und ohne eigene API-Schlüssel starten?** Hol dir die offizielle [**Luna Translator iOS-App**](https://apps.apple.com/app/id6806330215) im App Store oder besuche die [**offizielle Website (Welcome)**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) für sofort nutzbare iOS-, macOS-, Android- und Web-Apps. Für Self-Hosting einfach unten weiterlesen.
 
 ## Installation und Schnellstart
 
@@ -55,7 +65,7 @@ Der [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md) nutzt d
 |---|---|
 | Community Edition | [Web-Demo (MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS (EN)](ios/README.en.md) · [macOS (EN)](macos/README.en.md) · [Android (EN)](android/README.en.md) |
 | Echte Übersetzungsprobe | [Chinesisches Original](solutions/classroom/sample-zh.wav?raw=true) · [Englische Sprachausgabe](solutions/classroom/translation-en.wav?raw=true) · [Englischer Übersetzungstext](solutions/classroom/translation-en.txt) |
-| Offizieller Dienst | [Produktwebsite auf Englisch](https://simultrans.vuilabs.ai/welcome/en/) · [iOS App Store (USA)](https://apps.apple.com/us/app/luna-translator/id6806330215) · [Demo auf einem iPhone (MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
+| Offizieller Dienst | [Produktwebsite auf Englisch (Welcome)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [iOS App Store](https://apps.apple.com/app/id6806330215) · [Demo auf einem iPhone (MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
 | Offizielle Apps für das chinesische Festland | [Android APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## Roadmap
