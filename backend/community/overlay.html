@@ -254,8 +254,10 @@
         const segId = (ev.segmentId || "").trim();
 
         if (kind === "delta") {
-          if (!text) return;
-          state.draft = (state.draft + text).trimStart();
+          // Tokens carry their own spaces (" everyone,", " "), so append them untrimmed.
+          const delta = ev.text || "";
+          if (!delta) return;
+          state.draft = (state.draft + delta).trimStart();
           return;
         }
 

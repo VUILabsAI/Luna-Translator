@@ -320,3 +320,27 @@ func TestOverlayRoutesAndSolutionsHTMLParity(t *testing.T) {
 		t.Fatalf("%s diverged from backend/community/overlay.html; keep them identical", solutionsPath)
 	}
 }
+
+func TestOverlayKeepsSpacesInStreamedTranslationTokens(t *testing.T) {
+	// Luna streams English as tokens such as "Hello", " everyone,", " ", "welcome".
+	tokens := []string{"Hello", " everyone,", " ", "welcome"}
+	var got strings.Builder
+	for _, token := range tokens {
+		ev, ok := overlayEventFromCore("s1", core.Event{Type: "translation_delta", TargetLanguage: "en", Text: token})
+		if !ok {
+			t.Fatalf("translation_delta %q was dropped", token)
+		}
+		got.WriteString(ev.Text)
+	}
+	if got.String() != "Hello everyone, welcome" {
+		t.Fatalf("overlay text = %q, want %q", got.String(), "Hello everyone, welcome")
+	}
+
+	if _, ok := overlayEventFromCore("s1", core.Event{Type: "translation_delta", TargetLanguage: "en"}); ok {
+		t.Fatal("an empty translation_delta should still be dropped")
+	}
+	if _, ok := overlayEventFromCore("s1", core.Event{Type: "translation_done", TargetLanguage: "en", Text: " "}); ok {
+		t.Fatal("a blank translation_done should still be dropped")
+	}
+
+}

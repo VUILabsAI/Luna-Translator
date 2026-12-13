@@ -50,7 +50,13 @@ func overlayEventFromCore(sessionID string, e core.Event) (overlayEvent, bool) {
 	default:
 		return overlayEvent{}, false
 	}
-	if strings.TrimSpace(e.Text) == "" && strings.TrimSpace(e.SegmentText) == "" {
+	if e.Type == "translation_delta" || e.Type == "source_delta" {
+		// A delta is a token appended as it arrives; a lone " " is the space
+		// between two words, so only an empty token carries nothing.
+		if e.Text == "" && e.SegmentText == "" {
+			return overlayEvent{}, false
+		}
+	} else if strings.TrimSpace(e.Text) == "" && strings.TrimSpace(e.SegmentText) == "" {
 		return overlayEvent{}, false
 	}
 	return overlayEvent{
