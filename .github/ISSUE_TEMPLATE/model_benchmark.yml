@@ -70,10 +70,10 @@ body:
     id: artifacts
     attributes:
       label: Process & Result Data Artifacts (Required for Leaderboard)
-      description: Link your PR folder under `benchmarks/results/YYYY-MM-DD-<track>-<tag>/` or attach links to `config.json`, `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, `scores-xcomet.json`, `scores-metricx24.jsonl`, and `summary.json`.
+      description: Link your PR folder under `benchmarks/results/YYYY-MM-DD-<track>-<tag>/` or attach links to `config.json`, `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, `scores-xcomet-<provider>.json`, `scores-metricx24.jsonl`, and `summary.json`.
       placeholder: |
         - PR / Artifact folder: https://github.com/VUILabsAI/Luna-Translator/pull/...
-        - Includes: config.json, dataset-manifest.jsonl, raw-events.jsonl, predictions.jsonl, scores-xcomet.json, scores-metricx24.jsonl, summary.json
+        - Includes: config.json, dataset-manifest.jsonl, raw-events.jsonl, predictions.jsonl, scores-xcomet-luna.json, scores-metricx24.jsonl, summary.json
     validations:
       required: true
 
