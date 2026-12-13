@@ -450,3 +450,17 @@ export function validateDuoOutputDevices(leftDeviceId: string, rightDeviceId: st
   if (leftDeviceId === rightDeviceId) return '甲、乙不能使用同一个输出设备。'
   return ''
 }
+
+export function resolveBackfillPendingLanguages(
+  primaryLanguage: string,
+  outputs: Record<string, Pick<MultilingualOutput, 'vadTranscriptPairs' | 'segments' | 'translation' | 'modelOutputTranslation'> | undefined>,
+  rows: Pick<MultilingualShowcaseRow, 'translations'>[],
+  community?: boolean,
+): Set<string> {
+  if (community === true || !primaryLanguage) return new Set()
+  const output = outputs[primaryLanguage]
+  const hasOutput = Boolean(
+    output && (output.vadTranscriptPairs.length > 0 || output.segments.length > 0 || output.translation.trim() || output.modelOutputTranslation.trim()),
+  )
+  return new Set(!hasOutput && !rows.some((row) => (row.translations[primaryLanguage] || '').trim()) ? [primaryLanguage] : [])
+}

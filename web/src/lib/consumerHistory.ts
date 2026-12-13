@@ -932,6 +932,15 @@ export async function lookupConsumerHistoryId(
   return typeof body.id === 'string' ? body.id : ''
 }
 
+export async function recoveredConsumerHistoryPath(
+  sessionId: string,
+  fetcher: ConsumerFetcher = consumerFetch,
+): Promise<string> {
+  await retryConsumerHistoryCheckpoints(fetcher).catch(() => false)
+  const id = await lookupConsumerHistoryId(sessionId, fetcher).catch(() => '')
+  return id ? `/history/${encodeURIComponent(id)}` : '/history'
+}
+
 export async function loadConsumerHistory(
   id: string,
   fetcher: ConsumerFetcher = consumerFetch,

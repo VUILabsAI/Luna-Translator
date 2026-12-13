@@ -19,6 +19,7 @@ import {
   loadConsumerHistoryAudio,
   loadConsumerHistory,
   lookupConsumerHistoryId,
+  recoveredConsumerHistoryPath,
   retryConsumerHistoryCheckpoints,
   saveConsumerHistory,
   SUBTITLE_MAX_CUE_MS,
@@ -325,6 +326,42 @@ describe('consumer history snapshots', () => {
 
     await expect(loadConsumerHistoryAudio('history-1', 'cs-1', 'output-en', fetcher)).resolves.toBe(blob)
     expect(fetcher.mock.calls[0][0]).toBe('/api/consumer/history/history-1/audio/output-en?sessionId=cs-1')
+  })
+
+  it('replays pending local checkpoints before resolving the recovered history route', async () => {
+    const values = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    })
+    values.set('consumer_access_token', `e30.${btoa(JSON.stringify({ sub: 'owner-recover' }))}.signature`)
+    checkpointConsumerHistory(buildConsumerHistoryInput({
+      sessionId: 'cs-recover', provider: 'flash-v2', sourceLanguage: 'zh', targetLanguages: ['en'], durationMs: 1200,
+      rows: [{ id: 'row-1', source: '待恢复', startMs: 0, translations: { en: 'Pending recovery' } }],
+    }))
+    let savedId = ''
+    const calls: string[] = []
+    const fetcher: ConsumerFetcher = async (path, init) => {
+      calls.push(`${init?.method || 'GET'} ${path}`)
+      if (path === '/api/consumer/history' && init?.method === 'POST') {
+        savedId = 'history-recovered'
+        return response(201, { id: savedId })
+      }
+      if (path.startsWith('/api/consumer/history/lookup')) {
+        return path.includes('sessionId=cs-recover') && savedId
+          ? response(200, { id: savedId })
+          : response(404, { error: 'not found' })
+      }
+      return response(404, null)
+    }
+
+    await expect(recoveredConsumerHistoryPath('cs-recover', fetcher)).resolves.toBe('/history/history-recovered')
+    expect(calls).toEqual([
+      'POST /api/consumer/history',
+      'GET /api/consumer/history/lookup?sessionId=cs-recover',
+    ])
+    await expect(recoveredConsumerHistoryPath('cs-missing', fetcher)).resolves.toBe('/history')
   })
 })
 

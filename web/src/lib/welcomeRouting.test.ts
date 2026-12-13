@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import nginxConfig from '../../nginx.conf?raw'
+import viteConfig from '../../vite.config'
 import script from '../../public/welcome/welcome.js?raw'
 
 const appStore = 'https://apps.apple.com/cn/app/id6806330215'
@@ -39,5 +41,15 @@ describe('Welcome 立即体验 device routing', () => {
     ['unknown device', {}, '/'],
   ])('%s opens the appropriate destination', (_name, navigator, expected) => {
     expect(resolveExperienceLink(navigator)).toBe(expected)
+  })
+})
+
+describe('Community backend route forwarding', () => {
+  it('proxies /legal and /overlay to the Go backend in Vite and Nginx', () => {
+    const proxy = viteConfig.server?.proxy ?? {}
+    expect(proxy).toHaveProperty('/legal')
+    expect(proxy).toHaveProperty('/overlay')
+    expect(nginxConfig).toMatch(/location\s+\/legal\/\s*\{\s*proxy_pass\s+http:\/\/backend:8080;/)
+    expect(nginxConfig).toMatch(/location\s*=\s*\/overlay\s*\{/)
   })
 })

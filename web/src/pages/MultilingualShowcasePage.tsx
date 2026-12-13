@@ -75,6 +75,7 @@ import {
   appendConsumerHistoryLanguage,
   loadConsumerHistoryAudio,
   lookupConsumerHistoryId,
+  recoveredConsumerHistoryPath,
   retryConsumerHistoryCheckpoints,
   saveConsumerHistory,
   type ConsumerHistoryInput,
@@ -102,6 +103,7 @@ import {
   featuredShowcaseRowId,
   selectDuoLanguageLayouts,
   mergeDuoSpeakerRows,
+  resolveBackfillPendingLanguages,
   showcaseAudioEndMs,
   validateDuoMicrophones,
   validateDuoOutputDevices,
@@ -473,8 +475,7 @@ function useConsumerHistoryCheckpoint(input: ConsumerHistoryInput | null, active
 }
 
 async function openRecoveredSessionHistory(sessionId: string) {
-  const id = await lookupConsumerHistoryId(sessionId).catch(() => '')
-  window.location.assign(id ? `/history/${encodeURIComponent(id)}` : '/history')
+  window.location.assign(await recoveredConsumerHistoryPath(sessionId))
 }
 
 function selectedAudioDeviceLabel(
@@ -2015,9 +2016,7 @@ export default function MultilingualShowcasePage({ sessionMode: requestedMode = 
 type AudioDevices = ReturnType<typeof useAudioDevices>
 
 type ShowcaseSessionOutput = ReturnType<typeof useMultilingualRealtimeSession>['outputs'][string]
-const showcaseOutputHasContent = (output: ShowcaseSessionOutput | undefined) => Boolean(
-  output && (output.vadTranscriptPairs.length > 0 || output.segments.length > 0 || output.translation.trim() || output.modelOutputTranslation.trim()),
-)
+
 type ShowcaseBackfillState = {
   language: string
   historyId: string
@@ -2139,6 +2138,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const archiveRef = useRef<HistoryAudioArchive | null>(null)
   const [historySaving, setHistorySaving] = useState(false)
   const [completionRequested, setCompletionRequested] = useState(false)
+  const finalizedSessionIdRef = useRef('')
   const [echoCancellationSetupOpen, setEchoCancellationSetupOpen] = useState(false)
   // 手机浏览器的两个提示弹窗：环境提示（每天一次，可勾选以后不再提示；确认后才开始）与连接麦克风。
   const [environmentNoticeOpen, setEnvironmentNoticeOpen] = useState(false)
@@ -2217,6 +2217,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const session = useMultilingualRealtimeSession({
     endOnPageExit: true,
+    pauseOnBackground: true,
     recorderFactory: communityRecorder,
     privacyGate: sessionMode !== 'eval' ? canaryAIPrivacyGate : undefined,
     guestFetcher: sessionMode === 'guest' ? canaryGuestFetch : undefined,
@@ -2420,6 +2421,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   }, [captureArchivedAudio, returnView?.sessionId])
 
   const startBackfill = async (language: string) => {
+    if (config?.community === true) return
     const pageLease = backfillSession.capturePageLease()
     if (!pageLease()) return
     if (!visibleSessionId) return
@@ -2535,12 +2537,19 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     if (session.completionReason === 'session_time_limit') setCompletionRequested(true)
   }, [session.completionReason])
   useEffect(() => {
+    if (session.status === 'finished' && session.parentSessionID && finalizedSessionIdRef.current !== session.parentSessionID) {
+      finalizedSessionIdRef.current = session.parentSessionID
+      setCompletionRequested(true)
+    }
+  }, [session.parentSessionID, session.status])
+  useEffect(() => {
     if (!completionRequested) return
     if (session.status === 'idle') {
       setCompletionRequested(false)
       return
     }
     if (!terminalStatus(session.status)) return
+    if (session.parentSessionID) finalizedSessionIdRef.current = session.parentSessionID
     setCompletionRequested(false)
     if (sessionMode !== 'consumer' || historyRows.length === 0 || snapshotSavingRef.current) return
     snapshotSavingRef.current = true
@@ -2591,12 +2600,10 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const follow = useTranscriptFollow(visibleRows.map((row) => [row.source, row.translations]), !terminal, immediateQuickCaptions)
   // 需要补译：当前页签语言的会话输出没有内容（勾选新语言时 hook 只建了空占位），
   // 且实际显示的行里也没有它的译文（从历史页返回时输出为空、行来自 returnView）。
-  const backfillPendingLanguages = useMemo(() => new Set(
-    !showcaseOutputHasContent(mergedOutputs[primaryLanguage])
-    && !visibleRows.some((row) => (row.translations[primaryLanguage] || '').trim())
-      ? [primaryLanguage]
-      : [],
-  ), [mergedOutputs, primaryLanguage, visibleRows])
+  const backfillPendingLanguages = useMemo(
+    () => resolveBackfillPendingLanguages(primaryLanguage, mergedOutputs, visibleRows, config?.community),
+    [config?.community, mergedOutputs, primaryLanguage, visibleRows],
+  )
   const displayedRows = useSegmentedShowcaseTypewriter(
     visibleRows,
     primaryLanguage,
@@ -2777,6 +2784,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     setSavedHistoryId('')
     setHistorySaving(false)
     setCompletionRequested(false)
+    finalizedSessionIdRef.current = ''
     clearShowcaseReturnView()
     setReturnView(null)
     playback.clear()
@@ -3000,7 +3008,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
         : session.sourceWarning || (micSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined) || (config?.consumerVoiceCloneRequired ? '已开启音色克隆，译音使用本次说话的音色。' : undefined)}
       infoNoticeDismissible={Boolean(canaryUi && config?.consumerVoiceCloneRequired && !session.sourceWarning && !micSilence.warning && session.completionReason !== 'session_time_limit')}
       endingNotice={sessionEnding.notice}
-      liveSnapshot={sessionMode === 'consumer' && session.parentSessionID ? { ...(checkpointInput || { sessionId: session.parentSessionID, sourceLanguage, targetLanguage: targetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), units: Object.entries(rowsByPrimaryLanguage).flatMap(([layoutLanguage, layoutRows]) => layoutRows.map(row => ({ id: row.id, source: row.source, text: row.translations[layoutLanguage] || '', translations: row.translations, startMs: row.startMs, outputAudioStarts: row.outputAudioStarts, outputAudioEnds: row.outputAudioEnds, layoutLanguage }))), targetLanguages } : undefined}
+      liveSnapshot={sessionMode === 'consumer' && config?.community !== true && session.parentSessionID ? { ...(checkpointInput || { sessionId: session.parentSessionID, sourceLanguage, targetLanguage: targetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), units: Object.entries(rowsByPrimaryLanguage).flatMap(([layoutLanguage, layoutRows]) => layoutRows.map(row => ({ id: row.id, source: row.source, text: row.translations[layoutLanguage] || '', translations: row.translations, startMs: row.startMs, outputAudioStarts: row.outputAudioStarts, outputAudioEnds: row.outputAudioEnds, layoutLanguage }))), targetLanguages } : undefined}
       liveStatus={terminalStatus(session.status) ? 'ended' : session.paused ? 'paused' : 'live'}
       settings={settings}
       toolbar={busy && !completionRequested ? null : (
@@ -3062,7 +3070,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     >
       {scene === 'conversation' && !finishedView ? <ConversationTranscript languages={[targetLanguages[0], targetLanguages[1]]} rowsByLanguage={visibleRowsByPrimaryLanguage} activeSide={conversationSide} onActiveSideChange={setConversationSide} /> : <div className={`realtime-showcase-transcript showcase-multilingual-transcript${terminal ? ' showcase-multilingual-transcript--completed' : ''}${finishedView ? ' showcase-multilingual-transcript--finished' : ''}`} {...follow.playbackGesture} ref={follow.transcriptRef} onScroll={follow.onScroll} onPointerDown={follow.onPointerDown} onPointerUp={follow.onPointerUp} onPointerCancel={follow.onPointerUp}>
         <div className="realtime-showcase-transcript-track">
-          {finishedView && visibleRows.length > 0 && (backfill?.language === primaryLanguage || backfillPendingLanguages.has(primaryLanguage)) && (
+          {finishedView && visibleRows.length > 0 && config?.community !== true && (backfill?.language === primaryLanguage || backfillPendingLanguages.has(primaryLanguage)) && (
             <div className="showcase-backfill" role="status" aria-live="polite">
               {backfill?.language === primaryLanguage && backfill.phase === 'failed' ? (
                 <>
@@ -4221,7 +4229,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
       restoreHeader={completionRequested}
       infoNotice={leftSession.completionReason === 'session_time_limit' || rightSession.completionReason === 'session_time_limit' ? sessionTimeLimitNotice : leftSession.sourceWarning || rightSession.sourceWarning || (duoMicSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined)}
       endingNotice={sessionEnding.notice}
-      liveSnapshot={sessionMode === 'consumer' && checkpointSessionIDs.length === 2 ? { ...(checkpointInput || { sessionId: checkpointSessionIDs.join(':'), sourceLanguage: leftSourceLanguage, targetLanguage: leftTargetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), targetLanguages: [...new Set([...leftTargetLanguages, ...rightTargetLanguages])] } : undefined}
+      liveSnapshot={sessionMode === 'consumer' && config?.community !== true && checkpointSessionIDs.length === 2 ? { ...(checkpointInput || { sessionId: checkpointSessionIDs.join(':'), sourceLanguage: leftSourceLanguage, targetLanguage: leftTargetLanguages[0], durationMs: 0, sourceText: '', translationText: '', units: [] }), targetLanguages: [...new Set([...leftTargetLanguages, ...rightTargetLanguages])] } : undefined}
       liveStatus={terminalStatus(status) ? 'ended' : leftSession.paused && rightSession.paused ? 'paused' : 'live'}
       settings={settings}
       toolbar={busy && !completionRequested ? null : (

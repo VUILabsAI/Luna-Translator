@@ -8,6 +8,7 @@ import {
   buildPrimaryDrivenMultilingualRows,
   combineDuoStatus,
   featuredShowcaseRowId,
+  resolveBackfillPendingLanguages,
   selectDuoLanguageLayouts,
   type DuoShowcaseBubble,
   showcaseAudioEndMs,
@@ -469,5 +470,12 @@ describe('community provider outputs', () => {
     expect(showcaseTargetOptions({ ...provider, ready: false }, ['en'])).toEqual(['en'])
     expect(showcaseTargetOptions({ ...provider, targetLanguages: ['en'] }, ['en'])).toEqual(['en'])
     expect(showcaseTargetOptions({ ...provider, targetLanguages: undefined }, ['en'])).toEqual(['en'])
+  })
+
+  it('suppresses language backfill prompts on Community deployments', () => {
+    const emptyRow = [{ translations: { en: 'Hello', ja: '' } }]
+    expect([...resolveBackfillPendingLanguages('ja', {}, emptyRow, false)]).toEqual(['ja'])
+    expect([...resolveBackfillPendingLanguages('ja', {}, emptyRow, true)]).toEqual([])
+    expect([...resolveBackfillPendingLanguages('en', {}, emptyRow, false)]).toEqual([])
   })
 })
