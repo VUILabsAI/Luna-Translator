@@ -67,9 +67,10 @@ Traditional n-gram metrics (`BLEU`) heavily penalize natural simultaneous interp
 2. **Score with `xCOMET` (`[0, 1]`, ↑ higher is better, includes span-level error annotations)**:
    ```sh
    # Recommended: Unbabel/XCOMET-XL (or Unbabel/XCOMET-XXL when GPU VRAM permits)
-   comet-score -s src.txt -t hyp.txt -r ref.txt \
+   # From the result directory, use the provider ID from this run (here: luna).
+   comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
      --model Unbabel/XCOMET-XL \
-     --to_json scores-xcomet.json
+     --to_json scores-xcomet-luna.json
    ```
 
 3. **Score with `MetricX-24` (`[0, 25]` MQM error scale, ↓ lower is better, `0` = perfect)**:
@@ -149,7 +150,7 @@ benchmarks/
         ├── dataset-manifest.jsonl      # Exact clip IDs, durations, source transcripts & references used
         ├── raw-events.jsonl            # Per-clip timestamped streaming trace (onset, TTFT, TTFA, deltas, stop/finished)
         ├── predictions.jsonl           # Standardized {"id","provider","source","hypothesis","reference"} per clip
-        ├── scores-xcomet.json          # Raw xCOMET output (system + segment scores + error spans)
+        ├── scores-xcomet-<provider>.json # Raw xCOMET output (system + segment scores + error spans)
         ├── scores-metricx24.jsonl      # Raw MetricX-24 output (segment scores in [0, 25])
         └── summary.json                # Aggregated latency, xCOMET, MetricX-24, hotword hit rate & est. cost
 ```
@@ -161,7 +162,7 @@ benchmarks/
 | `dataset-manifest.jsonl` | **Required** | Exact evaluated samples (`FLEURS` / `RealSI` IDs or custom open-licensed audio paths + transcripts/references) |
 | `raw-events.jsonl` | **Required** | Process trace of WebSocket streaming timestamps (`onset_ms`, `first_text_ms`, `first_audio_ms`, deltas, `finished_ms`) |
 | `predictions.jsonl` | **Required** | Raw per-clip model outputs paired with source & reference for independent re-scoring |
-| `scores-xcomet.json` / `scores-metricx24.jsonl` | **Required (at least one, both recommended)** | Unedited raw outputs from `comet-score` (`xCOMET`) and/or `metricx24.predict` (`MetricX-24`) |
+| `scores-xcomet-<provider>.json` / `scores-metricx24.jsonl` | **Required (at least one, both recommended)** | Unedited raw outputs from `comet-score` (`xCOMET`) and/or `metricx24.predict` (`MetricX-24`) |
 | `summary.json` | **Required** | Machine-readable aggregate metrics for leaderboard updates |
 
 ### Standard `manifest.jsonl` Schema

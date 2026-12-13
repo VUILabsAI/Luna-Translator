@@ -16,7 +16,7 @@ Check all files included in this run directory (`benchmarks/results/YYYY-MM-DD-<
 - [ ] `dataset-manifest.jsonl` (exact clip IDs, durations, source transcripts & reference translations)
 - [ ] `raw-events.jsonl` (per-clip streaming timestamps: onset, TTFT, TTFA, deltas, finished)
 - [ ] `predictions.jsonl` (raw hypotheses per clip & provider)
-- [ ] `scores-xcomet.json` (raw `comet-score --to_json` output with segment scores & error spans)
+- [ ] `scores-xcomet-<provider>.json` (raw `comet-score --to_json` output for each scored provider, with segment scores & error spans)
 - [ ] `scores-metricx24.jsonl` (raw `metricx24.predict` output in `[0, 25]`)
 - [ ] `summary.json` (aggregated metrics)
 

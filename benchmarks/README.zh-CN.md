@@ -67,9 +67,10 @@ Luna Translator 通过统一的 Go 流式同传中继（`/ws/translate`）支持
 2. **使用 `xCOMET` 评分（`[0, 1]`，↑ 越高越好，附逐句错误片段标注）**：
    ```sh
    # 推荐 Unbabel/XCOMET-XL（显存充足可用 Unbabel/XCOMET-XXL）
-   comet-score -s src.txt -t hyp.txt -r ref.txt \
+   # 在结果目录中运行，使用本次评测的提供商 ID（此处以 luna 为例）。
+   comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
      --model Unbabel/XCOMET-XL \
-     --to_json scores-xcomet.json
+     --to_json scores-xcomet-luna.json
    ```
 
 3. **使用 `MetricX-24` 评分（`[0, 25]` MQM 误差分，↓ 越低越好，`0` 为满分）**：
@@ -149,7 +150,7 @@ benchmarks/
         ├── dataset-manifest.jsonl      # 实际评测样本清单（FLEURS/RealSI ID、时长、原文与参考译文）
         ├── raw-events.jsonl            # 过程数据：逐句流式时间戳日志（起音、TTFT、TTFA、增量字幕、结束事件）
         ├── predictions.jsonl           # 原始模型译文（{"id","provider","source","hypothesis","reference"}）
-        ├── scores-xcomet.json          # xCOMET 原始打分结果（系统总分 + 逐句分 + 错误片段标注）
+        ├── scores-xcomet-<provider>.json # xCOMET 原始打分结果（系统总分 + 逐句分 + 错误片段标注）
         ├── scores-metricx24.jsonl      # MetricX-24 原始打分结果（逐句 0–25 误差分）
         └── summary.json                # 汇总指标 JSON（延迟分位、xCOMET、MetricX-24、热词命中率、预估成本）
 ```
@@ -161,7 +162,7 @@ benchmarks/
 | `dataset-manifest.jsonl` | **必传** | 明确具体评测的样本集合与参考译文（自定义开放音频可附 `audio/`） |
 | `raw-events.jsonl` | **必传** | 记录 WebSocket 流式全过程时间戳（起音、首字、首音、中间字幕、结束），核验延迟真实性 |
 | `predictions.jsonl` | **必传** | 保留各模型原始输出，支持第三方随时用新指标重新复算 |
-| `scores-xcomet.json` / `scores-metricx24.jsonl` | **至少传其一（强烈建议两者都传）** | `comet-score`（`xCOMET`）与 `metricx24.predict`（`MetricX-24`）未修改原始打分输出 |
+| `scores-xcomet-<provider>.json` / `scores-metricx24.jsonl` | **至少传其一（强烈建议两者都传）** | `comet-score`（`xCOMET`）与 `metricx24.predict`（`MetricX-24`）未修改原始打分输出 |
 | `summary.json` | **必传** | 机器可读的聚合分数，方便自动更新总榜 |
 
 ### `manifest.jsonl` 示例
