@@ -241,8 +241,7 @@
         const clean = (fullText || "").trim();
         if (!clean) return "";
         if (committed && clean.startsWith(committed)) {
-          const suffix = clean.slice(committed.length).trim();
-          if (suffix) return suffix;
+          return clean.slice(committed.length).trim();
         }
         const lines = clean.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
         return lines.length > 0 ? lines[lines.length - 1] : clean;
