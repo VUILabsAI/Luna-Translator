@@ -14,4 +14,4 @@
 ## 选择接入方式
 
 - **运行开源应用。** 用 Docker Compose 启动 Web + Go 社区版。默认模拟模式可免 Key 跑通流程，真实翻译使用部署者配置的模型服务。Luna 社区适配器使用 `Authorization: Bearer`。[部署指南](../docs/deployment.md) · [社区版协议](../docs/providers.md)
-- **将同传接入自己的系统。** 用 Go Quickstart 直连国内同传 v3，握手使用 `X-API-Key`。Web 集成应由自己的服务端持有 Key。[Go Quickstart](../examples/quickstart/README.md) · [同传 v3 文档](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)
+- **将同传接入自己的系统。** 用 Go Quickstart 直连同传 v3，握手使用 `X-API-Key`。Web 集成应由自己的服务端持有 Key。[Go Quickstart](../examples/quickstart/README.md) · [国内同传 v3 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) · [国际同传 v3 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)

@@ -50,7 +50,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 # Or build locally from source: ./start.sh
 ```
 
-Supports **[Luna Public API](https://simultrans.lunalabs.cn/api-docs) (Dedicated Interpreting — 14 input / 19 output languages; ~10 minutes of free simultaneous interpreting quota included upon sign-up)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md).
+Supports **[Luna Public API](https://simultrans.lunalabs.cn/api-docs) (Dedicated Interpreting — 14 input / 19 output languages; ~10 minutes of free simultaneous interpreting quota included upon sign-up)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md). Calling the Simultaneous Interpreting API directly from your own app? See the **[Global / Overseas API Docs (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** or **[Mainland China API Docs (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** (plus the [Go Quickstart](examples/quickstart/README.en.md)).
 
 ### At-a-glance capabilities (live translate + translated voice)
 
@@ -69,7 +69,7 @@ Supports **[Luna Public API](https://simultrans.lunalabs.cn/api-docs) (Dedicated
 | **Setup time** | **10 seconds** — install from App Store or open Welcome, no API keys required | **60 seconds** — Docker Compose + your own OpenAI / Gemini / Luna / Model Studio key |
 | **Clients** | Ready-to-use iOS App Store ([**US**](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**HK**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**CN**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)), [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest), [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) & Web via [**Welcome**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | Open-source Web, iOS (Xcode), macOS (SwiftPM), Android (Gradle) & Go backend |
 | **Key capabilities** | Managed Luna interpreting models, zero-backlog live captions across source corrections, customizable macOS floating subtitles, voice cloning, multi-device sync & automatic updates | BYOK OpenAI Realtime, Gemini Live & Luna API, crash-free OBS `/overlay`, SRT/WebVTT export, history search/seek & open benchmark CLI |
-| **Get started** | [**Global (`vuilabs.ai`) →**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**China (`lunalabs.cn`) →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · **iOS:** [US](https://apps.apple.com/us/app/luna-translator/id6806330215) / [HK](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [CN](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60-second Docker Quick Start →**](#installation-and-quick-start) |
+| **Get started** | [**Global (`vuilabs.ai`) →**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**China (`lunalabs.cn`) →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · **iOS:** [US](https://apps.apple.com/us/app/luna-translator/id6806330215) / [HK](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [CN](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60-second Docker Quick Start →**](#installation-and-quick-start) · **API Docs:** [**Global**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) / [**China**](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) |
 
 ### Why Luna Translator?
 
@@ -204,7 +204,7 @@ Provider credentials stay in the backend. The browser captures and plays audio; 
 
 ## Installation and quick start
 
-> The community edition runs locally in simulation mode without a model API key. If you only need the API, start with the [Go API quickstart](examples/quickstart/README.en.md): the example calls mainland China v3 with `X-API-Key`. The community edition connects to your model service through its [Bearer provider adapter](docs/providers.md#luna-公共-api).
+> The community edition runs locally in simulation mode without a model API key. If you only need to call the Simultaneous Interpreting API directly, see the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** or **[Mainland China API Reference (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** and the [Go API quickstart](examples/quickstart/README.en.md) (`X-API-Key`). The community edition connects to your model service through its [Bearer provider adapter](docs/providers.en.md#option-1-luna-public-api-recommended--dedicated-interpreting).
 
 ### 1. Get the project
 
@@ -338,7 +338,7 @@ python3 scripts/check-public-content.py
 | `backend/providers/` | External model-service client adapters. |
 | [`benchmarks/`](benchmarks/README.md) | Simultaneous interpreting benchmark framework (`FLEURS`, `RealSI`, `CoVoST 2`), result templates, and community leaderboard. |
 | [`solutions/`](solutions/README.en.md) | Integration guides and scope for meetings, classrooms, livestreams, and calls. |
-| [`examples/quickstart/`](examples/quickstart/README.en.md) | Runnable Go example for the mainland China interpretation v3 API. |
+| [`examples/quickstart/`](examples/quickstart/README.en.md) | Runnable Go example for the Simultaneous Interpreting v3 API ([Global](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) & [Mainland China](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)). |
 | `docs/` | Architecture, deployment, provider setup, validation and roadmap. |
 
 ## Deployment scope & validation
@@ -355,7 +355,7 @@ Validation covers synthetic-speech Chinese–English translation in both directi
 | US (North America) | [North America Welcome (English)](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [Open the North America Web app](https://simultrans.vuilabs.ai/us/) |
 | Mainland China (`lunalabs.cn`) | [China Official Website / 国内官网（简体中文）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) | [Open the Mainland China Web app](https://simultrans.lunalabs.cn/) |
 
-The official Web app and self-hosted workspaces use separate accounts and data. The international and North America Web apps require sign-in. For the official service's capabilities and protocol, see the [Mainland China interpretation API reference](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) (in Chinese).
+The official Web app and self-hosted workspaces use separate accounts and data. The international and North America Web apps require sign-in. For direct Simultaneous Interpreting API capabilities and protocol details, see the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** (English) or the **[Mainland China API Reference (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** (Chinese).
 
 ### Official mobile app preview
 

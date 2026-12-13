@@ -56,7 +56,7 @@ Windows の PowerShell では、リポジトリのルートで `./start.ps1` を
 
 初期状態はシミュレーションモードです。API キーなしで固定のサンプル字幕、履歴、共有の操作を確認できます。実際に翻訳するには `.env.example` を `.env` にコピーし、`DEMO_MODE=false` と第 1 推奨の **`LUNA_API_KEY`**（[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)：新規登録で約 10 分間の無料同時通訳枠を付与、14 入力言語・19 出力言語、広東語音声・用語ホットワード・VAD 対応）、または `OPENAI_API_KEY` / `GEMINI_API_KEY` を設定して再起動してください。詳細は [デプロイ手順](docs/deployment.md) と [プロバイダー設定（英語）](docs/providers.en.md) を参照してください。複数 API の比較ベンチマークと評価データセットの投稿は [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90) へご参加ください。
 
-API を直接試す場合は [Go API クイックスタート（英語）](examples/quickstart/README.en.md) を参照してください。中国本土向け v3 API のサンプルは `X-API-Key` を使います。セルフホスト版の Luna 接続は Bearer 認証です。
+同時通訳 API を自社アプリから直接呼び出す場合（`X-API-Key`）は、**[海外・グローバル API ドキュメント（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** または **[中国本土向け API ドキュメント（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)**、および [Go API クイックスタート（英語）](examples/quickstart/README.en.md) を参照してください。セルフホスト版の Luna 接続は Bearer 認証です。
 
 ## デモとダウンロード
 

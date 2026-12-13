@@ -2,11 +2,12 @@
 
 中文 · [English](README.en.md)
 
-这个命令行示例直接接入 [VUI Labs 国内同传 v3](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)，以实时速度发送 WAV 音频，逐段打印译文，并可保存预置音色的译音。无需启动社区版后端；示例不启用声音克隆。
+这个命令行示例直接接入 VUI Labs 同传 v3（中国大陆见 [国内同传 v3 文档](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)，海外用户见 [国际同传 v3 文档](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)），以实时速度发送 WAV 音频，逐段打印译文，并可保存预置音色的译音。无需启动社区版后端；示例不启用声音克隆。
 
 | 链路 | 端点与凭据 |
 |---|---|
-| 本示例：同传 v3 | `wss://api.vuilabs.cn/v1/interpret/stream`；握手使用 `X-API-Key`，从 `VUILABS_API_KEY` 读取。 |
+| 本示例：同传 v3（中国大陆，默认） | `wss://api.vuilabs.cn/v1/interpret/stream`；握手使用 `X-API-Key`，从 `VUILABS_API_KEY` 读取（[国内文档](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)）。 |
+| 本示例：同传 v3（海外 / 国际） | 设置 `VUILABS_WS_BASE_URL=wss://api.vuilabs.ai`（即 `wss://api.vuilabs.ai/v1/interpret/stream`），同样从 `VUILABS_API_KEY` 读取 `X-API-Key`（[国际文档](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)）。 |
 | 当前社区版的模型适配器 | 使用 `LUNA_WS_URL` 与 `Authorization: Bearer`，见[社区版协议](../../docs/providers.md)。不因本示例而改变，凭据和端点不要混用。 |
 
 ## 运行

@@ -161,4 +161,18 @@ func TestWAVAndCLIValidation(t *testing.T) {
 	if code != 2 || !strings.Contains(stderr.String(), "VUILABS_API_KEY") {
 		t.Fatalf("missing credential: code=%d, stderr=%q", code, stderr.String())
 	}
+	if got, err := resolveV3Endpoint(func(string) string { return "" }); err != nil || got != defaultV3Endpoint {
+		t.Fatalf("default endpoint = %q, %v", got, err)
+	}
+	if got, err := resolveV3Endpoint(func(k string) string {
+		if k == "VUILABS_WS_BASE_URL" {
+			return "wss://api.vuilabs.ai"
+		}
+		return ""
+	}); err != nil || got != "wss://api.vuilabs.ai/v1/interpret/stream" {
+		t.Fatalf("global endpoint = %q, %v", got, err)
+	}
+	if _, err := resolveV3Endpoint(func(string) string { return "https://api.vuilabs.ai" }); err == nil {
+		t.Fatal("accepted non-websocket VUILABS_WS_BASE_URL")
+	}
 }

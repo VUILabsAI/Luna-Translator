@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -14,7 +15,27 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-const v3Endpoint = "wss://api.vuilabs.cn/v1/interpret/stream"
+const defaultV3Endpoint = "wss://api.vuilabs.cn/v1/interpret/stream"
+
+func resolveV3Endpoint(getenv func(string) string) (string, error) {
+	raw := strings.TrimSpace(getenv("VUILABS_WS_BASE_URL"))
+	if raw == "" {
+		return defaultV3Endpoint, nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "wss" && u.Scheme != "ws") || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", errors.New("VUILABS_WS_BASE_URL must be a ws:// or wss:// origin (for example wss://api.vuilabs.ai)")
+	}
+	switch strings.TrimRight(u.Path, "/") {
+	case "":
+		u.Path = "/v1/interpret/stream"
+	case "/v1/interpret/stream":
+		u.Path = "/v1/interpret/stream"
+	default:
+		return "", errors.New("VUILABS_WS_BASE_URL path must be empty or /v1/interpret/stream")
+	}
+	return u.String(), nil
+}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -49,6 +70,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		fmt.Fprintln(stderr, "set VUILABS_API_KEY to an authorized VUI Labs v3 API key")
 		return 2
 	}
+	endpoint, err := resolveV3Endpoint(getenv)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
 	if *output != "" {
 		if _, err := os.Lstat(*output); err == nil {
 			fmt.Fprintln(stderr, "output already exists; choose a new file")
@@ -69,7 +95,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute+30*time.Second)
 	defer cancel()
-	result, err := interpret(ctx, websocket.DefaultDialer, v3Endpoint, apiKey, start, pcm, stdout, stderr)
+	result, err := interpret(ctx, websocket.DefaultDialer, endpoint, apiKey, start, pcm, stdout, stderr)
 	if err == nil && !*textOnly {
 		err = writeWAV(*output, result.sampleRate, result.pcm)
 	}
