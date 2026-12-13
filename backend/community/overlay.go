@@ -100,6 +100,10 @@ type overlayHub struct {
 	token  string
 	subs   map[*overlaySub]struct{}
 	recent []overlayEvent
+	// sourceLanguage is the target language whose worker speaks for the
+	// session's source captions. Every target-language worker transcribes the
+	// same audio, so the overlay keeps only one of their source_* streams.
+	sourceLanguage string
 }
 
 func newOverlayHub() *overlayHub {
@@ -186,6 +190,15 @@ func (h *overlayHub) publish(ev overlayEvent) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if ev.Type == "session_started" {
+		h.sourceLanguage = ""
+		if len(ev.TargetLanguages) > 0 {
+			h.sourceLanguage = ev.TargetLanguages[0]
+		}
+	} else if strings.HasPrefix(ev.Type, "source_") && h.sourceLanguage != "" && ev.TargetLanguage != "" &&
+		!strings.EqualFold(ev.TargetLanguage, h.sourceLanguage) {
+		return
+	}
 	switch ev.Type {
 	case "session_started":
 		h.recent = []overlayEvent{ev}

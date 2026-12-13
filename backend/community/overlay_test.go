@@ -344,3 +344,57 @@ func TestOverlayKeepsSpacesInStreamedTranslationTokens(t *testing.T) {
 	}
 
 }
+
+func TestOverlayShowsEachSourceLineOnceForMultiTargetSessions(t *testing.T) {
+	hub := newOverlayHub()
+	all, _, err := hub.subscribe("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ja, _, err := hub.subscribe("ja")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub.publish(overlayEvent{Type: "session_started", SessionID: "s1", SourceLanguage: "zh", TargetLanguages: []string{"en", "ja"}})
+	// Each target-language worker reports the same recognised source sentence.
+	for _, lang := range []string{"en", "ja"} {
+		hub.publish(overlayEvent{Type: "source_done", SessionID: "s1", TargetLanguage: lang, Text: "大家好"})
+		hub.publish(overlayEvent{Type: "translation_done", SessionID: "s1", TargetLanguage: lang, Text: "hello " + lang})
+	}
+
+	count := func(sub *overlaySub) (sources, translations int) {
+		for {
+			select {
+			case ev := <-sub.ch:
+				switch ev.Type {
+				case "source_done":
+					sources++
+				case "translation_done":
+					translations++
+				}
+			default:
+				return
+			}
+		}
+	}
+	if sources, translations := count(all); sources != 1 || translations != 2 {
+		t.Fatalf("overlay without lang: %d source lines, %d translations; want 1 and 2", sources, translations)
+	}
+	if sources, translations := count(ja); sources != 1 || translations != 1 {
+		t.Fatalf("overlay with lang=ja: %d source lines, %d translations; want 1 and 1", sources, translations)
+	}
+
+	_, replay, err := hub.subscribe("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed := 0
+	for _, ev := range replay {
+		if ev.Type == "source_done" {
+			replayed++
+		}
+	}
+	if replayed != 1 {
+		t.Fatalf("replay holds %d source lines, want 1", replayed)
+	}
+}
