@@ -403,6 +403,87 @@
       "rank": 1,
       "url": "https://trendshift.io/?language=TypeScript",
       "snapshot": "2026-11-28 02:05:14 UTC"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "trendshift",
+      "period": "weekly",
+      "scope": "TypeScript",
+      "rank": 11,
+      "url": "https://trendshift.io/weekly?language=TypeScript",
+      "snapshot": "2026-12-13 11:35:19 UTC"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "all",
+      "rank": 1,
+      "url": "https://trendshift.io/",
+      "snapshot": "2026-12-13 00:30:10 UTC"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "TypeScript",
+      "rank": 1,
+      "url": "https://trendshift.io/?language=TypeScript",
+      "snapshot": "2026-12-13 00:40:18 UTC"
+    },
+    {
+      "date": "2026-12-12",
+      "source": "trendshift",
+      "period": "weekly",
+      "scope": "TypeScript",
+      "rank": 13,
+      "url": "https://trendshift.io/weekly?language=TypeScript",
+      "snapshot": "2026-12-12 01:40:15 UTC"
+    },
+    {
+      "date": "2026-12-12",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "all",
+      "rank": 11,
+      "url": "https://trendshift.io/",
+      "snapshot": "2026-12-12 01:05:11 UTC"
+    },
+    {
+      "date": "2026-12-12",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "TypeScript",
+      "rank": 1,
+      "url": "https://trendshift.io/?language=TypeScript",
+      "snapshot": "2026-12-12 02:40:15 UTC"
+    },
+    {
+      "date": "2026-12-11",
+      "source": "trendshift",
+      "period": "weekly",
+      "scope": "TypeScript",
+      "rank": 11,
+      "url": "https://trendshift.io/weekly?language=TypeScript",
+      "snapshot": "2026-12-11 04:40:20 UTC"
+    },
+    {
+      "date": "2026-12-11",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "all",
+      "rank": 24,
+      "url": "https://trendshift.io/",
+      "snapshot": "2026-12-11 00:35:09 UTC"
+    },
+    {
+      "date": "2026-12-11",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "TypeScript",
+      "rank": 3,
+      "url": "https://trendshift.io/?language=TypeScript",
+      "snapshot": "2026-12-11 00:35:13 UTC"
     }
   ],
   "topics": [
@@ -416,7 +497,7 @@
         "de": "Sprache-zu-Sprache-Übersetzung"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "simultaneous-interpretation",
@@ -428,7 +509,7 @@
         "de": "Simultandolmetschen"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "simultaneous-translation",
@@ -440,7 +521,7 @@
         "de": "Simultanübersetzung"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "live-captions",
@@ -452,7 +533,7 @@
         "de": "Live-Untertitel"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "real-time-translation",
@@ -464,7 +545,7 @@
         "de": "Echtzeitübersetzung"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "live-translation",
@@ -476,7 +557,7 @@
         "de": "Live-Übersetzung"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "speech-translation",
@@ -488,7 +569,7 @@
         "de": "Sprachübersetzung"
       },
       "rank": 5,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "voice-translation",
@@ -500,7 +581,7 @@
         "de": "Sprachübersetzung"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "bilingual-subtitles",
@@ -512,7 +593,7 @@
         "de": "Zweisprachige Untertitel"
       },
       "rank": 2,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "translation-api",
@@ -524,7 +605,7 @@
         "de": "Übersetzungs-API"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "realtime-translator",
@@ -536,7 +617,7 @@
         "de": "Echtzeit-Übersetzer"
       },
       "rank": 2,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "speech-to-speech",
@@ -548,7 +629,7 @@
         "de": "Sprache-zu-Sprache"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "ai-translator",
@@ -560,7 +641,7 @@
         "de": "KI-Übersetzer"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "audio-translation",
@@ -572,7 +653,7 @@
         "de": "Audio-Übersetzung"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "live-translate",
@@ -584,7 +665,7 @@
         "de": "Live-Übersetzen"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "meeting-translator",
@@ -596,7 +677,7 @@
         "de": "Meeting-Übersetzer"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "openai-realtime",
@@ -608,7 +689,7 @@
         "de": "OpenAI Realtime"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "simultaneous-interpreting",
@@ -620,7 +701,7 @@
         "de": "Simultandolmetschen"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "voice-translator",
@@ -632,7 +713,7 @@
         "de": "Sprachübersetzer"
       },
       "rank": 1,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     },
     {
       "topic": "voice-cloning",
@@ -644,28 +725,10 @@
         "de": "Stimmklonen"
       },
       "rank": 13,
-      "checkedAt": "2026-12-10"
+      "checkedAt": "2026-12-13"
     }
   ],
   "recordHistory": [
-    {
-      "date": "2026-11-26",
-      "source": "trendshift",
-      "period": "daily",
-      "scope": "TypeScript",
-      "rank": 3,
-      "url": "https://trendshift.io/?language=TypeScript",
-      "observedAt": "2026-11-26T06:23:50Z"
-    },
-    {
-      "date": "2026-11-27",
-      "source": "trendshift",
-      "period": "daily",
-      "scope": "TypeScript",
-      "rank": 1,
-      "url": "https://trendshift.io/?language=TypeScript",
-      "observedAt": "2026-11-27T01:33:34Z"
-    },
     {
       "date": "2026-11-26",
       "source": "trendshift",
@@ -692,6 +755,33 @@
       "rank": 2,
       "url": "https://trendshift.io/",
       "observedAt": "2026-11-27T01:51:46Z"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "all",
+      "rank": 1,
+      "url": "https://trendshift.io/",
+      "observedAt": "2026-12-13T00:30:10Z"
+    },
+    {
+      "date": "2026-11-26",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "TypeScript",
+      "rank": 3,
+      "url": "https://trendshift.io/?language=TypeScript",
+      "observedAt": "2026-11-26T06:23:50Z"
+    },
+    {
+      "date": "2026-11-27",
+      "source": "trendshift",
+      "period": "daily",
+      "scope": "TypeScript",
+      "rank": 1,
+      "url": "https://trendshift.io/?language=TypeScript",
+      "observedAt": "2026-11-27T01:33:34Z"
     },
     {
       "date": "2026-11-28",
