@@ -33,7 +33,7 @@ import { MIC_SILENCE_WARNING_KEY, useMicSilenceWarning } from '../lib/micSilence
 
 type AudioDevices = ReturnType<typeof useAudioDevices>
 type Turn = { side: ConversationSide; sides: ConversationPreferences; revision: number }
-type TurnRows = { sessionId: string; side: ConversationSide; sourceLanguage: string; targetLanguage: string; rows: MultilingualShowcaseRow[] }
+type TurnRows = { sessionId: string; sourceLanguage: string; targetLanguage: string; subtitleStartMs: number; rows: MultilingualShowcaseRow[] }
 const labels = { top: '上方屏幕', bottom: '下方屏幕' }
 const noiseLabels = { weak: '弱', medium_weak: '较弱', default: '默认', medium_strong: '较强', strong: '强' }
 const secondsLabel = (ms: number) => `${String(Math.floor(Math.max(0, ms) / 60000)).padStart(2, '0')}:${String(Math.floor(Math.max(0, ms) / 1000) % 60).padStart(2, '0')}`
@@ -101,6 +101,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const [liveServerId, setLiveServerId] = useState('')
   const [saving, setSaving] = useState(false)
   const startedAt = useRef(0)
+  const turnOffsets = useRef(new Map<string, number>())
   const finishedAt = useRef(0)
   const completionReason = useRef<'client_stopped' | 'session_time_limit'>('client_stopped')
   const limitTriggered = useRef(false)
@@ -118,11 +119,10 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const runtimeRef = useRef<ReturnType<typeof useMultilingualRealtimeSession> | null>(null)
   const recordTurn = (entry: HistoryEntry, audio: HistoryAudioArchive) => {
     if (!isCurrent()) return
-    const snapshot = turnRef.current
-    const target = snapshot.sides[oppositeConversationSide(snapshot.side)].language
+    const target = entry.targetLanguage
     const recordedOutput = entry.multilingualOutputs?.find(output => output.targetLanguage === target)
-    const rows = wholeTurnRows(entry.id, snapshot.sides[snapshot.side].language, target, entry.sourceText || '', recordedOutput?.translationText || '')
-    const value: TurnRows = { sessionId: entry.id, side: snapshot.side, sourceLanguage: snapshot.sides[snapshot.side].language, targetLanguage: target, rows }
+    const rows = wholeTurnRows(entry.id, entry.sourceLanguage, target, entry.sourceText || '', recordedOutput?.translationText || '')
+    const value: TurnRows = { sessionId: entry.id, sourceLanguage: entry.sourceLanguage, targetLanguage: target, subtitleStartMs: turnOffsets.current.get(entry.id) ?? 0, rows }
     completedRef.current = [...completedRef.current.filter(turn => turn.sessionId !== entry.id), value]
     archives.current[entry.id] = audio
     void saveHistoryAudio(entry.id, audio).catch(() => undefined)
@@ -209,7 +209,9 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
       const serverId = await runtimeRef.current!.start({}, current)
       if (!current()) return
       if (typeof serverId !== 'string' || !serverId) throw new Error(runtimeRef.current!.error || '本轮未能开始，请检查设备后重试。')
-      if (!startedRef.current) { startedAt.current = Date.now(); startedRef.current = true; setStarted(true) }
+      const turnStartedAt = Date.now()
+      if (!startedRef.current) { startedAt.current = turnStartedAt; startedRef.current = true; setStarted(true) }
+      turnOffsets.current.set(serverId, Math.max(0, turnStartedAt - startedAt.current))
       setLiveServerId(serverId)
       setPaused(false)
     } catch (error) { if (current()) { setNotice(error instanceof Error ? error.message : '切换失败，请重试。'); setPaused(startedRef.current) } }
@@ -263,7 +265,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   }
   const currentRows = liveServerId && session.parentSessionID === liveServerId
     ? wholeTurnRows(liveServerId, route.sourceLanguage, route.targetLanguage, session.sourceText, session.outputs[route.targetLanguage]?.translation || '') : []
-  const allTurns = [...completedTurns.filter(turn => turn.sessionId !== liveServerId || currentRows.length === 0), ...(liveServerId && currentRows.length > 0 ? [{ sessionId: liveServerId, side: turn.side, sourceLanguage: route.sourceLanguage, targetLanguage: route.targetLanguage, rows: currentRows }] : [])]
+  const allTurns = [...completedTurns.filter(turn => turn.sessionId !== liveServerId || currentRows.length === 0), ...(liveServerId && currentRows.length > 0 ? [{ sessionId: liveServerId, sourceLanguage: route.sourceLanguage, targetLanguage: route.targetLanguage, subtitleStartMs: turnOffsets.current.get(liveServerId) ?? 0, rows: currentRows }] : [])]
   const allRows = allTurns.flatMap(turn => turn.rows.map(row => ({ ...row, sourceLanguage: turn.sourceLanguage })))
   const micSilence = useMicSilenceWarning({
     active: session.status === 'recording',
@@ -274,7 +276,10 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const settings = buildSessionSettings({ mode: 'solo', scene: 'conversation', provider: provider?.id, sourceLanguage: 'auto', targetLanguages: [...new Set(allTurns.flatMap(turn => [turn.sourceLanguage, turn.targetLanguage]))], service: 'websocket', voiceClone: provider?.voiceClone, echoCancellation: true, vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: quickNoiseThreshold(sides[speaker].noiseReduction), fontSize })
   const historyInput = (turns: TurnRows[]): ConsumerHistoryInput => buildConsumerHistoryInput({
     sessionId: [...new Set(turns.map(turn => turn.sessionId))].join(':'), provider: provider?.id || '', sourceLanguage: 'auto', targetLanguages: [...new Set(turns.flatMap(turn => [turn.targetLanguage, turn.sourceLanguage]))], durationMs: startedAt.current ? (finishedAt.current || Date.now()) - startedAt.current : 0,
-    rows: turns.flatMap(turn => turn.rows), settings, startedAt: startedAt.current,
+    rows: turns.flatMap(turn => turn.rows.map(row => ({
+      ...row, subtitleStartMs: turn.subtitleStartMs,
+      translations: { [turn.targetLanguage]: row.translations[turn.targetLanguage] || '' },
+    }))), settings, startedAt: startedAt.current,
     devices: {
       inputs: (['top', 'bottom'] as const).map(side => ({ side: side === 'top' ? 'a' : 'b', label: conversationDeviceOptions(audioDevices.inputDevices, sidesRef.current[side].inputDeviceId, 'input', audioDevices.defaultInputDeviceLabel).find(option => option.value === sidesRef.current[side].inputDeviceId)?.label || '跟随系统麦克风' })),
       outputs: (['top', 'bottom'] as const).map(side => ({ side: side === 'top' ? 'a' : 'b', label: conversationDeviceOptions(audioDevices.outputDevices, sidesRef.current[side].outputDeviceId, 'output', audioDevices.defaultOutputDeviceLabel).find(option => option.value === sidesRef.current[side].outputDeviceId)?.label || '跟随系统输出' })),

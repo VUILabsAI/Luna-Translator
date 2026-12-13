@@ -20,9 +20,12 @@ export type ConsumerHistoryUnit = {
   layoutLanguage?: string
   side?: 'a' | 'b'
   startMs?: number
+  /** Whole-conversation subtitle offset; startMs stays local to the turn's audio file. */
+  subtitleStartMs?: number
+  subtitleTracks?: ConsumerSubtitleTracks
   outputAudioStarts?: Record<string, number>
   outputAudioEnds?: Record<string, number>
-  /** 会议同传记录：这一句的原文语言与说话人（成员 id / 显示名）；其它记录不带。 */
+  /** 会议同传记录：这一句的原文语言与说话人（成员 id / 显示名）；对话记录可带原文语言。 */
   sourceLanguage?: string
   speakerId?: string
   speakerName?: string
@@ -102,6 +105,16 @@ export type ConsumerHistorySummary = ConsumerHistoryTitle & {
 
 export type ConsumerHistoryInput = Omit<ConsumerHistoryRecord, 'id' | 'createdAt' | 'title' | 'titleStatus' | 'share'>
 
+/** Older Conversation records copied source text into the translation map. */
+export function consumerConversationSourceLanguage(unit: ConsumerHistoryUnit): string | undefined {
+  if (!unit.id?.startsWith('conversation-turn/')) return undefined
+  if (unit.sourceLanguage) return unit.sourceLanguage
+  const source = unit.source?.trim()
+  if (!source) return undefined
+  const copies = Object.entries(unit.translations || {}).filter(([, translation]) => translation?.trim() === source)
+  return copies.length === 1 ? copies[0][0] : undefined
+}
+
 export function consumerHistoryTranscript(record: Pick<ConsumerHistoryRecord, 'sourceText' | 'translationText' | 'targetLanguage' | 'units'>) {
   const units = record.units || []
   const hasText = (text: string | undefined): text is string => Boolean(text?.trim())
@@ -110,14 +123,16 @@ export function consumerHistoryTranscript(record: Pick<ConsumerHistoryRecord, 's
     .map(unit => unit.source)
     .filter(hasText)
     .join('\n')
+  const conversation = units.some(unit => unit.id?.startsWith('conversation-turn/'))
   const languages = new Set([record.targetLanguage, ...units.flatMap(unit => Object.keys(unit.translations || {}))])
   const translations = new Map<string, string>()
   for (const language of languages) {
     if (!language) continue
-    const useSavedText = language === record.targetLanguage && hasText(record.translationText)
+    const useSavedText = !conversation && language === record.targetLanguage && hasText(record.translationText)
     const text = useSavedText ? record.translationText : units
       .filter(unit => !unit.layoutLanguage || unit.layoutLanguage === language)
       .map(unit => {
+        if (consumerConversationSourceLanguage(unit) === language) return undefined
         const text = unit.translations?.[language]
         if (hasText(text)) return text
         if (language === record.targetLanguage && !Object.values(unit.translations || {}).some(hasText)) return unit.text
@@ -135,6 +150,24 @@ export type SubtitleFormat = 'srt' | 'vtt'
 export type SubtitleContent = 'source' | 'translation' | 'bilingual'
 
 export type ConsumerSubtitleCue = { startMs: number; endMs: number; text: string }
+
+export type ConsumerSubtitleTracks = {
+  source?: ConsumerSubtitleCue[]
+  translation?: ConsumerSubtitleCue[]
+}
+
+// Each timed track must account for the whole saved text. Otherwise keep the
+// original untimed transcript rather than dropping unchecked fragments.
+export function consumerSubtitleTrack(text: string, segments: readonly ConsumerSubtitleCue[]): ConsumerSubtitleCue[] | undefined {
+  const normalize = (value: string) => value.replace(/\s+/gu, '')
+  const usable = segments.filter(segment => (
+    segment != null && typeof segment.text === 'string' && segment.text.trim()
+    && Number.isFinite(segment.startMs) && segment.startMs >= 0
+    && Number.isFinite(segment.endMs) && segment.endMs >= segment.startMs
+  ))
+  if (!usable.length || normalize(usable.map(segment => segment.text).join('')) !== normalize(text)) return undefined
+  return usable.map(({ startMs, endMs, text }) => ({ startMs: Math.round(startMs), endMs: Math.round(endMs), text }))
+}
 
 /** The last cue has no next sentence to end it, so it is never shorter than this (even if the saved duration ends right after it). */
 export const SUBTITLE_MIN_CUE_MS = 1_000
@@ -173,32 +206,83 @@ export function consumerHistorySubtitleCues(
   const language = options.language || record.targetLanguage
   const wantSource = options.content !== 'translation'
   const wantTranslation = options.content !== 'source'
-  const cues: Array<{ startMs: number; lines: string[] }> = []
+  const legacy: Array<{ startMs: number; lines: string[] }> = []
+  const tracks: Array<ConsumerSubtitleCue & { lane: number }> = []
+  const validStart = (start: unknown): start is number => typeof start === 'number' && Number.isFinite(start) && start >= 0
+  const durationMs = Number.isFinite(record.durationMs) ? record.durationMs : 0
+  const defaultEnd = (start: number) => Math.max(start + SUBTITLE_MIN_CUE_MS,
+    Math.min(durationMs > start ? durationMs : Infinity, start + SUBTITLE_MAX_CUE_MS))
   for (const unit of record.units || []) {
     if (unit.layoutLanguage && unit.layoutLanguage !== language) continue
-    if (typeof unit.startMs !== 'number' || !Number.isFinite(unit.startMs) || unit.startMs < 0) continue
+    const start = validStart(unit.subtitleStartMs) ? unit.subtitleStartMs : unit.startMs
+    if (!validStart(start)) continue
+    const startMs = Math.round(start)
     const translated = unit.translations?.[language]
-    const translation = translated?.trim()
+    const translation = consumerConversationSourceLanguage(unit) === language ? undefined : translated?.trim()
       ? translated
       : language === record.targetLanguage && !Object.values(unit.translations || {}).some(value => value?.trim()) ? unit.text : undefined
+    if (unit.subtitleTracks?.source || unit.subtitleTracks?.translation) {
+      const addTrack = (items: readonly ConsumerSubtitleCue[] | undefined, fallback: string | undefined, lane: number) => {
+        const checked = consumerSubtitleTrack(fallback || '', Array.isArray(items) ? items : [])
+        if (!checked) {
+          const text = cueLines(fallback).join('\n')
+          if (text) tracks.push({ startMs, endMs: defaultEnd(startMs), text, lane })
+          return
+        }
+        checked.forEach((cue, index) => {
+          const next = checked[index + 1]?.startMs
+          const end = cue.endMs > cue.startMs ? cue.endMs : defaultEnd(cue.startMs)
+          const endMs = typeof next === 'number' && next > cue.startMs ? Math.min(end, next) : end
+          tracks.push({ startMs: cue.startMs, endMs, text: cueLines(cue.text).join('\n'), lane })
+        })
+      }
+      if (wantSource) addTrack(unit.subtitleTracks.source, unit.source, 0)
+      if (wantTranslation) addTrack(unit.subtitleTracks.translation, translation, 1)
+      continue
+    }
     const lines = [
       ...(wantSource ? cueLines(unit.source) : []),
       ...(wantTranslation ? cueLines(translation) : []),
     ]
-    if (lines.length > 0) cues.push({ startMs: Math.round(unit.startMs), lines })
+    if (lines.length > 0) legacy.push({ startMs, lines })
   }
-  // Array.prototype.sort is stable, so units that share a start time keep their saved order.
-  cues.sort((a, b) => a.startMs - b.startMs)
-  const durationMs = Number.isFinite(record.durationMs) ? record.durationMs : 0
-  return cues.map((cue, index) => {
-    const next = cues.slice(index + 1).find(candidate => candidate.startMs > cue.startMs)
-    const cap = cue.startMs + SUBTITLE_MAX_CUE_MS
-    // A cue ends where the next sentence starts, so cues never overlap; only the last one falls back to the session duration.
-    const endMs = next
-      ? Math.min(next.startMs, cap)
-      : Math.max(cue.startMs + SUBTITLE_MIN_CUE_MS, Math.min(durationMs > cue.startMs ? durationMs : Infinity, cap))
-    return { startMs: cue.startMs, endMs, text: cue.lines.join('\n') }
-  })
+  // Combine equal starts in legacy records rather than producing overlapping cues.
+  legacy.sort((a, b) => a.startMs - b.startMs)
+  const grouped: typeof legacy = []
+  for (const cue of legacy) {
+    const previous = grouped.at(-1)
+    if (previous?.startMs === cue.startMs) previous.lines.push(...cue.lines)
+    else grouped.push(cue)
+  }
+  const legacyCues = grouped.map((cue, index) => ({
+    startMs: cue.startMs,
+    endMs: grouped[index + 1] ? Math.min(grouped[index + 1].startMs, cue.startMs + SUBTITLE_MAX_CUE_MS) : defaultEnd(cue.startMs),
+    text: cue.lines.join('\n'),
+  }))
+  if (tracks.length === 0) return legacyCues
+
+  // Split at actual track boundaries. A bilingual cue can show two currently
+  // active lines, but never pairs unrelated ASR and translation segments by index.
+  tracks.push(...legacyCues.map(cue => ({ ...cue, lane: 0 })))
+  const edges = tracks.flatMap((cue, id) => [
+    { at: cue.startMs, id, begin: true }, { at: cue.endMs, id, begin: false },
+  ]).sort((a, b) => a.at - b.at || Number(a.begin) - Number(b.begin))
+  const active = new Set<number>()
+  const cues: ConsumerSubtitleCue[] = []
+  let previous = edges[0].at
+  for (const edge of edges) {
+    if (edge.at > previous && active.size > 0) {
+      const text = [...active].sort((a, b) => tracks[a].lane - tracks[b].lane || a - b)
+        .map(id => tracks[id].text).join('\n')
+      const last = cues.at(-1)
+      if (last?.endMs === previous && last.text === text) last.endMs = edge.at
+      else cues.push({ startMs: previous, endMs: edge.at, text })
+    }
+    if (edge.begin) active.add(edge.id)
+    else active.delete(edge.id)
+    previous = edge.at
+  }
+  return cues
 }
 
 /** Serialize cues as a complete .srt / .vtt file body. Returns '' when there is nothing to show. */
@@ -250,6 +334,9 @@ export type ConsumerSnapshotRow = {
   id: string
   source: string
   startMs: number
+  sourceLanguage?: string
+  subtitleStartMs?: number
+  subtitleTracks?: ConsumerSubtitleTracks
   translations: Record<string, string>
   layoutLanguage?: string
   side?: 'a' | 'b'
@@ -302,6 +389,10 @@ export function buildConsumerHistoryInput({
       translations: row.translations,
       ...(row.layoutLanguage ? { layoutLanguage: row.layoutLanguage } : {}),
       ...(row.side ? { side: row.side } : {}),
+      ...(row.sourceLanguage ? { sourceLanguage: row.sourceLanguage } : {}),
+      ...(typeof row.subtitleStartMs === 'number' && Number.isFinite(row.subtitleStartMs) && row.subtitleStartMs >= 0
+        ? { subtitleStartMs: Math.round(row.subtitleStartMs) } : {}),
+      ...(row.subtitleTracks && (row.subtitleTracks.source || row.subtitleTracks.translation) ? { subtitleTracks: row.subtitleTracks } : {}),
       startMs: Math.max(0, Math.round(row.startMs)),
       ...(Object.keys(outputAudioStarts).length > 0 ? { outputAudioStarts } : {}),
       ...(Object.keys(outputAudioEnds).length > 0 ? { outputAudioEnds } : {}),
@@ -314,7 +405,9 @@ export function buildConsumerHistoryInput({
     targetLanguage: primaryLanguage,
     durationMs: Math.max(0, Math.round(durationMs)),
     sourceText: rows.filter((row) => !row.layoutLanguage || row.layoutLanguage === (row.side ? row.primaryLanguage || primaryLanguage : primaryLanguage)).map((row) => row.source).join('\n'),
-    translationText: units.filter((unit, index) => !unit.layoutLanguage || unit.layoutLanguage === (unit.side ? rows[index].primaryLanguage || primaryLanguage : primaryLanguage)).map((unit) => unit.text).join('\n'),
+    translationText: settings?.scene === 'conversation'
+      ? units.flatMap(unit => unit.translations?.[primaryLanguage] || []).join('\n')
+      : units.filter((unit, index) => !unit.layoutLanguage || unit.layoutLanguage === (unit.side ? rows[index].primaryLanguage || primaryLanguage : primaryLanguage)).map(unit => unit.text).join('\n'),
     units,
     ...(devices ? { devices } : {}),
     ...(settings ? {

@@ -66,6 +66,7 @@ import { consumerFetch, isLoggedIn, subscribeConsumerSession } from '@simultrans
 import { buildSessionSettings } from '../lib/sessionSettings'
 import {
   buildConsumerHistoryInput,
+  consumerSubtitleTrack,
   checkpointConsumerHistory,
   clearConsumerHistoryCheckpoint,
   copySnapshotLink,
@@ -2349,16 +2350,23 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const visibleRowsByPrimaryLanguage = Object.values(rowsByPrimaryLanguage).some((layoutRows) => layoutRows.length > 0)
     ? rowsByPrimaryLanguage
     : returnView?.rowsByPrimaryLanguage || {}
-  const historyRows = useMemo(() => Object.entries(rowsByPrimaryLanguage).flatMap(([layoutLanguage, layoutRows]) => (
-    layoutRows.map((row) => ({
-      ...row,
-      translations: { [layoutLanguage]: row.translations[layoutLanguage] || '' },
-      outputAudioStarts: row.outputAudioStarts[layoutLanguage] === undefined ? {} : { [layoutLanguage]: row.outputAudioStarts[layoutLanguage] },
-      outputAudioEnds: row.outputAudioEnds[layoutLanguage] === undefined ? {} : { [layoutLanguage]: row.outputAudioEnds[layoutLanguage] },
-      primaryLanguage: layoutLanguage,
-      layoutLanguage,
-    }))
-  )), [rowsByPrimaryLanguage])
+  const historyRows = useMemo(() => {
+    const source = consumerSubtitleTrack(session.sourceText, session.sourceSegments)
+    return Object.entries(rowsByPrimaryLanguage).flatMap(([layoutLanguage, layoutRows]) => (
+      layoutRows.map((row) => ({
+        ...row,
+        translations: { [layoutLanguage]: row.translations[layoutLanguage] || '' },
+        outputAudioStarts: row.outputAudioStarts[layoutLanguage] === undefined ? {} : { [layoutLanguage]: row.outputAudioStarts[layoutLanguage] },
+        outputAudioEnds: row.outputAudioEnds[layoutLanguage] === undefined ? {} : { [layoutLanguage]: row.outputAudioEnds[layoutLanguage] },
+        primaryLanguage: layoutLanguage,
+        layoutLanguage,
+        subtitleTracks: {
+          source,
+          translation: consumerSubtitleTrack(row.translations[layoutLanguage] || '', mergedOutputs[layoutLanguage]?.segments || []),
+        },
+      }))
+    ))
+  }, [mergedOutputs, rowsByPrimaryLanguage, session.sourceSegments, session.sourceText])
   const actualInputLabel = service === 'websocket' && session.audioProcessingDiagnostics
     ? session.audioProcessingDiagnostics.inputDeviceLabel || '麦克风（名称未公开）'
     : selectedAudioDeviceLabel(audioDevices.inputDevices, inputDeviceId, audioDevices.defaultInputDeviceLabel, '系统默认麦克风（具体设备由系统决定）')

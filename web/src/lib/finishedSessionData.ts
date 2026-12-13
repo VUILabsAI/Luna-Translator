@@ -1,7 +1,7 @@
 // 记录（历史 / 分享）→ 结束页视图数据。历史详情与分享页都用它把 units 变成结束页的行 / 气泡。
 import { historyScene } from '@simultrans/core/historyTitle'
 import { sessionRecoveryNotice, sessionTimeLimitNotice } from './sessionRecovery'
-import type { ConsumerHistoryRecord, ConsumerHistoryUnit } from './consumerHistory'
+import { consumerConversationSourceLanguage, type ConsumerHistoryRecord, type ConsumerHistoryUnit } from './consumerHistory'
 import type { DuoShowcaseBubble, MultilingualShowcaseRow } from './multilingualShowcase'
 import type { FinishedSessionData, MeetingFinishedRow } from '../components/FinishedSessionView'
 import { conversationHistoryRowSessionId } from './conversationAudio'
@@ -60,11 +60,16 @@ export function buildSharedSessionRows(record: ConsumerHistoryRecord): SharedSes
     const unit = units[index] as (ConsumerHistoryUnit & MeetingHistoryUnitFields) | undefined
     const source = (unit?.source || sources[index] || '').trim()
     const fallback = (unit?.text?.trim() || fallbackTranslations[index] || '').trim()
-    const translations = unit?.translations && Object.values(unit.translations).some(text => text.trim())
+    let translations = unit?.translations && Object.values(unit.translations).some(text => text.trim())
       ? unit.translations
       : fallback ? { [record.targetLanguage]: fallback } : {}
     if (!source && !Object.values(translations).some(Boolean)) continue
-    const sourceLanguage = nonEmptyText(unit?.sourceLanguage)
+    const conversationSourceLanguage = unit && consumerConversationSourceLanguage(unit)
+    const sourceLanguage = nonEmptyText(unit?.sourceLanguage) || conversationSourceLanguage
+    if (conversationSourceLanguage && translations[conversationSourceLanguage] !== undefined) {
+      translations = { ...translations }
+      delete translations[conversationSourceLanguage]
+    }
     const speakerId = nonEmptyText(unit?.speakerId)
     const speakerKey = nonEmptyText(unit?.speakerKey)
     const speakerName = nonEmptyText(unit?.speakerName)
@@ -150,18 +155,28 @@ export function meetingFinishedRows(rows: readonly SharedSessionRow[], selfMembe
 
 /** Segments for in-session keyword search; startMs stays undefined when the record stored no timing. */
 export function historySearchSegments(rows: readonly SharedSessionRow[], sessionIds: readonly string[], meeting: boolean): SearchSegment[] {
-  return rows.map((row, index) => ({
-    id: row.id,
-    key: String(index),
-    sessionId: meeting ? ''
+  const sourceLayouts = new Map<string, string>()
+  return rows.map((row, index) => {
+    const sessionId = meeting ? ''
       : row.side === 'b' ? sessionIds[1] || sessionIds[0] || ''
         : row.side === 'a' ? sessionIds[0] || ''
-          : conversationHistoryRowSessionId(row.id, sessionIds) || sessionIds[0] || '',
-    ...(typeof row.startMs === 'number' && Number.isFinite(row.startMs) && row.startMs >= 0 ? { startMs: row.startMs } : {}),
-    // Same displayed text as the transcript views, so search never matches hidden characters.
-    source: asrDisplayText(row.source),
-    translations: row.translations,
-  }))
+          : conversationHistoryRowSessionId(row.id, sessionIds) || sessionIds[0] || ''
+    let source = asrDisplayText(row.source)
+    if (source && row.layoutLanguage && !meeting) {
+      const identity = JSON.stringify([sessionId, row.side, row.id, row.startMs, source])
+      const firstLayout = sourceLayouts.get(identity)
+      if (firstLayout && firstLayout !== row.layoutLanguage) source = ''
+      else sourceLayouts.set(identity, row.layoutLanguage)
+    }
+    return {
+      id: row.id,
+      key: String(index),
+      sessionId,
+      ...(typeof row.startMs === 'number' && Number.isFinite(row.startMs) && row.startMs >= 0 ? { startMs: row.startMs } : {}),
+      source,
+      translations: row.translations,
+    }
+  })
 }
 
 /** 记录 → 结束页视图数据：单人按主语言分组的行，双人按甲/乙的气泡。 */
@@ -202,6 +217,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
     id: row.id,
     searchKey: String(shared.indexOf(row)),
     source: row.source,
+    ...(row.sourceLanguage ? { sourceLanguage: row.sourceLanguage } : {}),
     startMs: row.startMs ?? 0,
     committed: true,
     translations: row.translations,
@@ -209,10 +225,14 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
     outputAudioEnds: row.outputAudioEnds || {},
   })
   const conversation = historyScene(record) === 'conversation'
+    || shared.some(row => Boolean(conversationHistoryRowSessionId(row.id, sessionIds)))
   const duo = !conversation && (record.mode === 'duo' || record.settings?.mode === 'duo' || sessionIds.length > 1 || shared.some((row) => Boolean(row.side)))
   const languagesOf = (rows: SharedSessionRow[]) => [...new Set([
     ...(duo ? [] : [record.targetLanguage]),
-    ...rows.flatMap((row) => Object.keys(row.translations)),
+    ...rows.flatMap((row) => [
+      ...Object.keys(row.translations),
+      ...(conversation && row.sourceLanguage ? [row.sourceLanguage] : []),
+    ]),
   ].filter(Boolean))]
   if (duo) {
     const bubbles: DuoShowcaseBubble[] = shared.filter((row) => row.side).map((row) => ({
@@ -250,6 +270,7 @@ export function finishedSessionDataFromRecord(record: ConsumerHistoryRecord): Fi
   const rowsByPrimaryLanguage = Object.fromEntries(targetLanguages.map((language) => [
     language,
     shared.filter(row => {
+      if (conversation && row.sourceLanguage === language && row.source) return true
       if (row.layoutLanguage) return row.layoutLanguage === language
       if (row.translations[language]?.trim()) return true
       return language === targetLanguages[0] && Boolean(row.source) && !Object.values(row.translations).some(text => text.trim())
