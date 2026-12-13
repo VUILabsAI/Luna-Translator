@@ -120,6 +120,7 @@ import { environmentNoticeAcknowledged, readEnvironmentNoticeState, shouldShowEn
 import type { RecorderFactory } from '@simultrans/ui-shared/src/audio'
 import { BACKFILL_DEFAULT_PACE_FACTOR, createPCMReplayRecorderFactory, wavToPCM16Mono16k } from '../lib/backfillAudio'
 import type { HistoryEntry } from '@simultrans/ui-shared/src/types/history'
+import { groupTimedTranscriptSentences } from '@simultrans/ui-shared/src/lib/transcript'
 import { preferredDJIInputDevice, preferredExternalInputDevice, useAudioDevices, type AudioDeviceOption } from '@simultrans/ui-shared/src/useAudioDevices'
 import { hasExplicitMonitorOutputId, monitorOutputConflict } from '@simultrans/ui-shared/src/lib/audioMonitorDevices'
 import { useAutomaticAudioMonitor } from '@simultrans/ui-shared/src/hooks/useAutomaticAudioMonitor'
@@ -2342,9 +2343,27 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const rowsByPrimaryLanguage = useMemo(() => {
     const translations = Object.fromEntries(targetLanguages.map(language => [language, mergedOutputs[language]?.translation || '']))
     const hasText = Boolean(session.sourceText.trim() || Object.values(translations).some(text => text.trim()))
-    const whole: MultilingualShowcaseRow[] = hasText ? [{id:'community-utterance',source:session.sourceText,startMs:0,committed:terminalStatus(session.status),translations,outputAudioStarts:{},outputAudioEnds:{}}] : []
-    return Object.fromEntries(targetLanguages.map(language => [language,whole]))
-  }, [mergedOutputs, session.sourceText, session.status, targetLanguages])
+
+    let rows: MultilingualShowcaseRow[]
+    if (hasText && session.sourceSegments && session.sourceSegments.length > 0) {
+      const sourceSentences = groupTimedTranscriptSentences(session.sourceSegments)
+      rows = sourceSentences.map((sentence, index) => ({
+        id: sentence.id || `segment-${index}`,
+        source: sentence.text,
+        startMs: sentence.startMs,
+        committed: index < sourceSentences.length - 1,
+        translations: Object.fromEntries(targetLanguages.map(language => [language, mergedOutputs[language]?.translation || ''])),
+        outputAudioStarts: {},
+        outputAudioEnds: {},
+      })).filter((row) => row.source || Object.values(row.translations).some(Boolean))
+    } else if (hasText) {
+      rows = [{id:'community-utterance',source:session.sourceText,startMs:0,committed:terminalStatus(session.status),translations,outputAudioStarts:{},outputAudioEnds:{}}]
+    } else {
+      rows = []
+    }
+
+    return Object.fromEntries(targetLanguages.map(language => [language,rows]))
+  }, [mergedOutputs, session.sourceText, session.sourceSegments, session.status, targetLanguages])
   const rows = rowsByPrimaryLanguage[primaryLanguage] || []
   const visibleRowsByPrimaryLanguage = Object.values(rowsByPrimaryLanguage).some((layoutRows) => layoutRows.length > 0)
     ? rowsByPrimaryLanguage

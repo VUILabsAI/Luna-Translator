@@ -40,9 +40,9 @@ const secondsLabel = (ms: number) => `${String(Math.floor(Math.max(0, ms) / 6000
 
 // The public providers do not share sentence boundaries. Keep one honest pair
 // per speaking turn rather than pairing independent ASR/TTS chunks by index.
-function wholeTurnRows(id:string, sourceLanguage:string, target:string, source:string, translation:string): MultilingualShowcaseRow[] {
+function wholeTurnRows(id:string, sourceLanguage:string, target:string, source:string, translation:string, startMs?: number): MultilingualShowcaseRow[] {
  if (!source.trim() && !translation.trim()) return []
- return [{id:conversationHistoryRowId(id,'whole-turn'),source,sourceLanguage,startMs:0,committed:true,translations:{[sourceLanguage]:source,[target]:translation},outputAudioStarts:{},outputAudioEnds:{}}]
+ return [{id:conversationHistoryRowId(id,'whole-turn'),source,startMs: startMs ?? 0,committed:true,translations:{[target]:translation},outputAudioStarts:{},outputAudioEnds:{}}]
 }
 
 type ConversationShowcaseProps = {
@@ -121,7 +121,8 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     const snapshot = turnRef.current
     const target = snapshot.sides[oppositeConversationSide(snapshot.side)].language
     const recordedOutput = entry.multilingualOutputs?.find(output => output.targetLanguage === target)
-    const rows = wholeTurnRows(entry.id, snapshot.sides[snapshot.side].language, target, entry.sourceText || '', recordedOutput?.translationText || '')
+    const turnStartMs = entry.sourceSegments?.[0]?.startMs ?? 0
+    const rows = wholeTurnRows(entry.id, snapshot.sides[snapshot.side].language, target, entry.sourceText || '', recordedOutput?.translationText || '', turnStartMs)
     const value: TurnRows = { sessionId: entry.id, side: snapshot.side, sourceLanguage: snapshot.sides[snapshot.side].language, targetLanguage: target, rows }
     completedRef.current = [...completedRef.current.filter(turn => turn.sessionId !== entry.id), value]
     archives.current[entry.id] = audio

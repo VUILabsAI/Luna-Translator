@@ -150,18 +150,25 @@ export function meetingFinishedRows(rows: readonly SharedSessionRow[], selfMembe
 
 /** Segments for in-session keyword search; startMs stays undefined when the record stored no timing. */
 export function historySearchSegments(rows: readonly SharedSessionRow[], sessionIds: readonly string[], meeting: boolean): SearchSegment[] {
-  return rows.map((row, index) => ({
-    id: row.id,
-    key: String(index),
-    sessionId: meeting ? ''
-      : row.side === 'b' ? sessionIds[1] || sessionIds[0] || ''
-        : row.side === 'a' ? sessionIds[0] || ''
-          : conversationHistoryRowSessionId(row.id, sessionIds) || sessionIds[0] || '',
-    ...(typeof row.startMs === 'number' && Number.isFinite(row.startMs) && row.startMs >= 0 ? { startMs: row.startMs } : {}),
-    // Same displayed text as the transcript views, so search never matches hidden characters.
-    source: asrDisplayText(row.source),
-    translations: row.translations,
-  }))
+  const seen = new Set<string>()
+  return rows.reduce<SearchSegment[]>((acc, row) => {
+    const displaySource = asrDisplayText(row.source)
+    if (seen.has(displaySource)) return acc
+    seen.add(displaySource)
+    acc.push({
+      id: row.id,
+      key: String(acc.length),
+      sessionId: meeting ? ''
+        : row.side === 'b' ? sessionIds[1] || sessionIds[0] || ''
+          : row.side === 'a' ? sessionIds[0] || ''
+            : conversationHistoryRowSessionId(row.id, sessionIds) || sessionIds[0] || '',
+      ...(typeof row.startMs === 'number' && Number.isFinite(row.startMs) && row.startMs >= 0 ? { startMs: row.startMs } : {}),
+      // Same displayed text as the transcript views, so search never matches hidden characters.
+      source: displaySource,
+      translations: row.translations,
+    })
+    return acc
+  }, [])
 }
 
 /** 记录 → 结束页视图数据：单人按主语言分组的行，双人按甲/乙的气泡。 */
