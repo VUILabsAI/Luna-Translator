@@ -1,5 +1,11 @@
-import type { HistoryAudioArchive } from '@simultrans/ui-shared/src/historyAudio'
+import { hasHistoryAudioSamples, type HistoryAudioArchive } from '@simultrans/ui-shared/src/historyAudio'
 import { showcaseAudioEndMs, type MultilingualShowcaseRow } from './multilingualShowcase'
+
+export function archivedPlaybackTrack(archive: HistoryAudioArchive | undefined, language: string | undefined, allowRawInput: boolean) {
+  if (language) return archive?.outputs?.[language]
+  if (hasHistoryAudioSamples(archive?.modelInput)) return archive.modelInput
+  return allowRawInput ? archive?.input : undefined
+}
 
 // Old archives may have a generic output track. Only assign it when its language is unambiguous.
 export function resolveFinishedArchive(archive: HistoryAudioArchive, languages: string[]): HistoryAudioArchive {

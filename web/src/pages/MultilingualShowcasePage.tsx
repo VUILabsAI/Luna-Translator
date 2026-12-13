@@ -26,6 +26,7 @@ import { moveLeadingTranslationPunctuation } from '../lib/showcasePunctuation'
 import { sessionTimeLimitNotice } from '../lib/sessionRecovery'
 import { earliestSessionEndsAt, useSessionEndingCountdown } from '../hooks/useSessionEndingCountdown'
 import { slicePlaybackWav } from '../lib/playbackWav'
+import { archivedPlaybackTrack, translatedPlaybackRange } from '../lib/finishedAudioPlayback'
 import { useModelInputArchive } from '../hooks/useModelInputArchive'
 import { beginProductAttempt, trackProduct } from '@simultrans/ui-shared/src/lib/productAnalytics'
 import { useProductSessionAnalytics, type ProductAttempt } from '../hooks/useProductSessionAnalytics'
@@ -1213,6 +1214,8 @@ type ArchivedAudioPlayback = {
 }
 
 export function useArchivedAudioPlayback() {
+  const { config } = usePublicConfig()
+  const allowRawInput = config?.community === true
   const mountedRef = useRef(true)
   const archivesRef = useRef(new Map<string, HistoryAudioArchive>())
   const pendingArchivesRef = useRef(new Map<string, HistoryAudioArchive>())
@@ -1274,12 +1277,12 @@ export function useArchivedAudioPlayback() {
 
   const hasTrack = useCallback((sessionId: string, language?: string) => {
     const archive = archivesRef.current.get(sessionId)
-    return hasHistoryAudioSamples(language ? archive?.outputs?.[language] : archive?.modelInput)
-  }, [archiveRevision])
+    return hasHistoryAudioSamples(archivedPlaybackTrack(archive, language, allowRawInput))
+  }, [archiveRevision, allowRawInput])
 
   const play = useCallback(async ({ sessionId, language, startMs, endMs, outputDeviceId, key }: ArchivedAudioPlayback) => {
     const archive = archivesRef.current.get(sessionId)
-    const blob = language ? archive?.outputs?.[language] : archive?.modelInput
+    const blob = archivedPlaybackTrack(archive, language, allowRawInput)
     if (!hasHistoryAudioSamples(blob)) return
     if (playingKeyRef.current === key) {
       stop()
@@ -1287,14 +1290,14 @@ export function useArchivedAudioPlayback() {
     }
     stop()
     const request = playbackRequestRef.current
-    const sourceKey = `${sessionId}:${language || 'input-model'}:${startMs}:${endMs ?? 'end'}`
+    const sourceKey = `${sessionId}:${language || 'source'}:${startMs}:${endMs ?? 'end'}`
     let source = objectURLsRef.current.get(sourceKey)
     if (!source) {
       let clip: Blob
       try { clip = await slicePlaybackWav(blob, startMs, endMs) } catch { return }
       if (request !== playbackRequestRef.current) return
       const currentArchive = archivesRef.current.get(sessionId)
-      if ((language ? currentArchive?.outputs?.[language] : currentArchive?.modelInput) !== blob) return
+      if (archivedPlaybackTrack(currentArchive, language, allowRawInput) !== blob) return
       source = URL.createObjectURL(clip)
       objectURLsRef.current.set(sourceKey, source)
     }
@@ -1323,7 +1326,7 @@ export function useArchivedAudioPlayback() {
     } catch {
       if (audioRef.current === audio) stop()
     }
-  }, [stop])
+  }, [stop, allowRawInput])
 
   useEffect(() => {
     mountedRef.current = true
@@ -2574,7 +2577,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   }, [audioDevices.defaultInputDeviceLabel, audioDevices.defaultOutputDeviceLabel, audioDevices.inputDevices, audioDevices.outputDevices, completionRequested, displayLanguageOrder, historyRows, inputDeviceId, outputDeviceId, provider, session.parentSessionID, session.recordingStartedAt, session.status, session.outputs, session.traceId, sessionMode, sessionSettings, sourceLanguage])
   const feedback = useSentenceFeedback(visibleSessionId)
   const terminal = completionRequested || terminalStatus(session.status) || Boolean(returnView && session.status === 'idle')
-  useModelInputArchive([visibleSessionId], terminal && sessionMode === 'consumer', playback.capture)
+  useModelInputArchive([visibleSessionId], terminal && sessionMode === 'consumer' && config?.community !== true, playback.capture)
   // Quick captions already arrive incrementally. Showing each revision immediately keeps long bursts from queuing.
   const immediateQuickCaptions = sessionMode !== 'eval'
   const follow = useTranscriptFollow(visibleRows.map((row) => [row.source, row.translations]), !terminal, immediateQuickCaptions)
@@ -3081,7 +3084,6 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
             const sourceKey = `source:${row.id}`
             const playableLanguages = new Set(targetLanguages.filter((language) => (
               terminal
-              && typeof row.outputAudioStarts[language] === 'number'
               && playback.hasTrack(visibleSessionId, language)
             )))
             const playingLanguages = new Set([
@@ -3101,6 +3103,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
               sourcePlayable={terminal && playback.hasTrack(visibleSessionId)}
               sourcePlaying={playback.playingKey === sourceKey}
               playableLanguages={playableLanguages}
+              fullTrackLanguages={new Set([...playableLanguages].filter(language => translatedPlaybackRange(visibleRows, rowIndex, language).fullTrack))}
               playingLanguages={playingLanguages}
               highlightReadingTextOnly={highlightReadingTextOnly}
               livePlayback={{ enabled: !terminal && !session.paused, segmentId: session.outputs[primaryLanguage]?.playingTranslationSegmentId || null }}
@@ -3118,8 +3121,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
               onPlayTranslation={(language) => { void playback.play({
                 sessionId: visibleSessionId,
                 language,
-                startMs: row.outputAudioStarts[language],
-                endMs: showcaseAudioEndMs(visibleRows, rowIndex, language),
+                ...translatedPlaybackRange(visibleRows, rowIndex, language),
                 outputDeviceId,
                 key: `translation:${row.id}:${language}`,
               }) }}
@@ -3703,7 +3705,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
     })
   }, [audioDevices.defaultInputDeviceLabel, audioDevices.defaultOutputDeviceLabel, audioDevices.inputDevices, audioDevices.outputDevices, bubbles, historyBubbles, completionRequested, leftSession.outputs, rightSession.outputs, leftDeviceId, leftOutputDeviceId, leftPrimaryLanguage, leftSession.parentSessionID, leftSession.traceId, leftSourceLanguage, leftTargetLanguages, microphoneMode, provider, rightDeviceId, rightOutputDeviceId, rightPrimaryLanguage, rightSession.parentSessionID, rightSourceLanguage, rightTargetLanguages, sessionMode, sessionSettings, status, stereoDeviceId, leftOutputLabel, rightOutputLabel])
   const terminal = completionRequested || terminalStatus(status) || Boolean(returnView && status === 'idle')
-  useModelInputArchive([visibleLeftSessionId, visibleRightSessionId], terminal && sessionMode === 'consumer', playback.capture)
+  useModelInputArchive([visibleLeftSessionId, visibleRightSessionId], terminal && sessionMode === 'consumer' && config?.community !== true, playback.capture)
   const finishedView = terminal && sessionMode === 'consumer'
   const historyTitle = useHistoryTitle(savedHistoryId, undefined, finishedView)
   const follow = useTranscriptFollow(visibleBubbles.map((bubble) => [bubble.source, bubble.translations]), !terminal)

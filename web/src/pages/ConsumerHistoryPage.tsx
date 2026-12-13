@@ -1,6 +1,7 @@
 import { consumerSessionSummaryRows } from '@simultrans/core/consumerSessionSummary'
 import { canaryDesignEnabled, useCanaryMobileDesign } from '../lib/canaryDesign'
 import { pollPendingHistoryTitles } from '@simultrans/core/historyListTitlePolling'
+import { usePublicConfig } from '@simultrans/ui-shared/src/lib/config'
 import { historyScene, historySceneLabel } from '@simultrans/core/historyTitle'
 import { formatMeetingCode, meetingElapsedText, normalizeMeetingCode } from '@simultrans/core/meeting'
 import { isOngoingMeetingCheckpoint } from '@simultrans/core/meetingRecord'
@@ -215,6 +216,8 @@ function ConsumerHistoryTranscriptDownload({ record }: { record: ConsumerHistory
 }
 
 function useConsumerHistoryTracks(record: ConsumerHistoryRecord) {
+  const { config } = usePublicConfig()
+  const modelInputSupported = config?.community !== true
   // 结束页的逐句回放和完整音频共用同一份归档。
   const [archives, setArchives] = useState<Record<string, HistoryAudioArchive> | null>(null)
   const readyTracks = useRef<Record<string, HistoryAudioArchive>>({})
@@ -251,7 +254,9 @@ function useConsumerHistoryTracks(record: ConsumerHistoryRecord) {
       }
       const [input, modelInput, languageTracks] = await Promise.all([
         load('input', ready?.input, local.input),
-        load('input-model', ready?.modelInput, local.modelInput),
+        modelInputSupported
+          ? load('input-model', ready?.modelInput, local.modelInput)
+          : [ready?.modelInput, local.modelInput].find(hasHistoryAudioSamples),
         Promise.all(targetLanguages.map(async (language) => [
           language, await load(`output-${language}`, ready?.outputs?.[language], local.outputs?.[language]),
         ] as const)),
@@ -270,7 +275,7 @@ function useConsumerHistoryTracks(record: ConsumerHistoryRecord) {
       setLoading(false)
     })
     return () => { active = false }
-  }, [record, sessionIds, targetLanguages, hasAudioTracks, attempt])
+  }, [record, sessionIds, targetLanguages, hasAudioTracks, attempt, modelInputSupported])
 
   const canRetry = hasAudioTracks && archives !== null && sessionIds.some(id => {
     const archive = archives[id]

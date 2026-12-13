@@ -1,7 +1,8 @@
 import { historyScene, historySceneLabel } from '@simultrans/core/historyTitle'
 import { SharedLiveSession } from './SharedLiveSession'
 import { asrDisplayText } from '../lib/showcaseTranscript'
-import type { HistoryAudioArchive } from '@simultrans/ui-shared/src/historyAudio'
+import { usePublicConfig } from '@simultrans/ui-shared/src/lib/config'
+import { hasHistoryAudioSamples, type HistoryAudioArchive } from '@simultrans/ui-shared/src/historyAudio'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { ConsumerHistoryRecord, ConsumerHistoryUnit } from '../lib/consumerHistory'
 import '../styles/shared-session.css'
@@ -315,6 +316,8 @@ export function SharedSessionView({
 
 export function SharedSessionReady({ data, token }: { data: SharedSessionData; token?: string }) {
   const { record, expiresAt } = data
+  const { config } = usePublicConfig()
+  const modelInputSupported = config?.community !== true
   const [archives, setArchives] = useState<Record<string, HistoryAudioArchive> | null>(null)
   const [archivePending, setArchivePending] = useState(false)
   // 会议记录的分享（2026-10-21 起允许）：没有音频（会中只存文字，后端分享音频一律 404、sessionId 置空），
@@ -338,19 +341,30 @@ export function SharedSessionReady({ data, token }: { data: SharedSessionData; t
         const response = await fetch(`/api/shares/${encodeURIComponent(token)}/audio/${encodeURIComponent(kind)}?sessionId=${encodeURIComponent(sessionId)}`, { signal: controller.signal })
         if (!response.ok) return undefined
         const blob = await response.blob()
+        if (!hasHistoryAudioSamples(blob)) return undefined
         cached.set(key, blob)
         return blob
       } catch { return undefined }
     }
     let timer: ReturnType<typeof setTimeout> | undefined
     const refresh = () => { void Promise.all(record.sessionId.split(':').filter(Boolean).map(async (sessionId) => {
-      const [input, modelInput, output, outputs] = await Promise.all([
+      const [input, modelInput, languageTracks] = await Promise.all([
         load(sessionId, 'input'),
-        load(sessionId, 'input-model'),
-        load(sessionId, 'output'),
-        Promise.all(languages.map(async (language) => [language, await load(sessionId, `output-${language}`)] as const)),
+        modelInputSupported ? load(sessionId, 'input-model') : undefined,
+        Promise.all(languages.map(async (language) => {
+          const kind = `output-${language}`
+          const track = await load(sessionId, kind)
+          // The unqualified endpoint is an alias for the primary track. Only
+          // fall back to it on servers without the named track.
+          if (track || language !== record.targetLanguage) return [language, track] as const
+          const legacy = await load(sessionId, 'output')
+          if (legacy) cached.set(`${sessionId}/${kind}`, legacy)
+          return [language, legacy] as const
+        })),
       ])
-      return [sessionId, { input, modelInput, output, outputs: Object.fromEntries(outputs.filter((entry): entry is readonly [string, Blob] => Boolean(entry[1]))) }] as const
+      const outputs = Object.fromEntries(languageTracks.filter((entry): entry is readonly [string, Blob] => Boolean(entry[1])))
+      const output = record.targetLanguage ? outputs[record.targetLanguage] : await load(sessionId, 'output')
+      return [sessionId, { input, modelInput, output, outputs }] as const
     })).then((entries) => {
       if (controller.signal.aborted) return
       setArchives(Object.fromEntries(entries))
@@ -360,7 +374,7 @@ export function SharedSessionReady({ data, token }: { data: SharedSessionData; t
     }) }
     refresh()
     return () => { controller.abort(); if (timer) clearTimeout(timer) }
-  }, [record, token, data.live, meeting])
+  }, [record, token, data.live, meeting, modelInputSupported])
   const formattedExpiry = formatShareTimestamp(expiresAt)
   const titleContext = finishedSessionDataFromRecord(record)
   return (
