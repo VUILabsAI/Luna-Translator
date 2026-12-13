@@ -12,6 +12,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import {
   CHUNK_BYTES,
   CHUNK_MS,
@@ -48,31 +49,16 @@ Run & Output:
   --track <name>                Benchmark track tag: fleurs | realsi | covost2 | custom (default: custom)
   --region <label>              Network region label recorded in config.json (default: local)
   --pace <number>               Streaming speed multiplier (default: 1.0; use 1.0 for official runs)
-  --timeout-sec <number>        Max wait seconds after stop frame (default: 30)
+  --timeout-sec <number>        Max wait seconds for session start or after stop (default: 30)
   --out <dir>                   Output directory (default: benchmarks/results/<date>-<track>-run)
 `)
 }
 
-function parseArgs(argv) {
-  const args = {}
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i]
-    if (token === '-h' || token === '--help') {
-      args.help = true
-      continue
-    }
-    if (!token.startsWith('--')) continue
-    const key = token.slice(2)
-    const next = argv[i + 1]
-    if (next && !next.startsWith('--')) {
-      args[key] = next
-      i += 1
-    } else {
-      args[key] = 'true'
-    }
-  }
-  return args
-}
+const valueOptions = [
+  'wav', 'manifest', 'limit', 'url', 'password', 'password-file', 'providers',
+  'source', 'target', 'transcript', 'reference', 'track', 'region', 'pace',
+  'timeout-sec', 'out',
+]
 
 const sleep = ms => new Promise(resolveFn => setTimeout(resolveFn, ms))
 
@@ -107,50 +93,56 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
   let streamStartedAt = 0
   let firstTextMs = null
   let firstAudioMs = null
-  const doneTexts = []
-  const deltaTexts = []
-  const sourceDone = []
-  const sourceDelta = []
+  const translation = { done: '', update: '', deltas: [] }
+  const sourceText = { done: '', update: '', deltas: [] }
+  let outputSampleRate = 24_000
   let totalOutputAudioMs = 0
   let finished = false
   let errorMsg = null
 
-  await new Promise((resolveRun, rejectRun) => {
+  await new Promise(resolveRun => {
     const ws = new WebSocket(wsUrl)
     let startedAcked = false
-    let stopTimer = null
+    let timer
     let settled = false
 
-    const finishRun = err => {
+    const finishRun = () => {
       if (settled) return
       settled = true
-      if (stopTimer) clearTimeout(stopTimer)
+      clearTimeout(timer)
       try { ws.close() } catch { /* ignore */ }
-      if (err) rejectRun(err)
-      else resolveRun()
+      resolveRun()
     }
 
-    ws.addEventListener('error', ev => {
-      errorMsg = ev?.message || 'WebSocket connection error'
-      finishRun(new Error(errorMsg))
-    })
-
-    ws.addEventListener('close', () => {
-      finishRun(null)
-    })
+    const failRun = error => {
+      if (settled) return
+      errorMsg = error
+      const tMs = startedAcked ? Date.now() - streamStartedAt : 0
+      events.push({ clipId: clip.id, provider, t_ms: tMs, type: 'error', error })
+      finishRun()
+    }
+    ws.addEventListener('error', ev => failRun(ev?.message || 'WebSocket connection error'))
+    ws.addEventListener('close', () => failRun('WebSocket closed before the clip finished'))
+    timer = setTimeout(() => failRun(`Timed out waiting ${timeoutMs}ms for session start`), timeoutMs)
 
     ws.addEventListener('open', () => {
-      ws.send(JSON.stringify({
-        type: 'start',
-        sessionId: session.sessionId,
-        ticket: session.ticket,
-        provider,
-        sourceLanguage,
-        targetLanguages: [targetLanguage],
-      }))
+      if (settled) return
+      try {
+        ws.send(JSON.stringify({
+          type: 'start',
+          sessionId: session.sessionId,
+          ticket: session.ticket,
+          provider,
+          sourceLanguage,
+          targetLanguages: [targetLanguage],
+        }))
+      } catch (err) {
+        failRun(err?.message || String(err))
+      }
     })
 
     ws.addEventListener('message', async msg => {
+      if (settled) return
       const now = Date.now()
       const tMs = streamStartedAt > 0 ? now - streamStartedAt : 0
       let payload
@@ -160,7 +152,9 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
         return
       }
 
+      if (!payload || typeof payload.type !== 'string') return
       if (payload.type === 'session_started' && !startedAcked) {
+        clearTimeout(timer)
         startedAcked = true
         streamStartedAt = Date.now()
         events.push({ clipId: clip.id, provider, t_ms: 0, type: 'session_started', speech_onset_ms: onsetMs })
@@ -190,37 +184,41 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
             ws.send(JSON.stringify({ type: 'stop' }))
             events.push({ clipId: clip.id, provider, t_ms: Date.now() - streamStartedAt, type: 'client_stop_sent' })
           }
-          stopTimer = setTimeout(() => {
-            errorMsg = errorMsg || `Timed out waiting ${timeoutMs}ms after stop`
-            finishRun(null)
-          }, timeoutMs)
+          if (settled) return
+          timer = setTimeout(() => failRun(`Timed out waiting ${timeoutMs}ms after stop`), timeoutMs)
         } catch (err) {
-          errorMsg = err?.message || String(err)
-          finishRun(null)
+          failRun(err?.message || String(err))
         }
         return
       }
 
-      if (payload.type === 'translation_delta' || payload.type === 'translation_done') {
-        const text = String(payload.text || payload.delta || '').trim()
-        if (text && firstTextMs === null) {
-          firstTextMs = Math.max(0, tMs - onsetMs)
+      const textEvent = /^(translation|source)_(delta|update|done)$/.exec(payload.type)
+      if (textEvent) {
+        const [, direction, kind] = textEvent
+        const text = String(payload.text ?? payload.delta ?? '')
+        const transcript = direction === 'translation' ? translation : sourceText
+        if (text.trim()) {
+          if (direction === 'translation' && firstTextMs === null) {
+            firstTextMs = Math.max(0, tMs - onsetMs)
+          }
+          // Both update and done are cumulative snapshots, not per-turn appends.
+          if (kind !== 'delta') transcript[kind] = text
         }
-        if (payload.type === 'translation_done' && text) doneTexts.push(text)
-        if (payload.type === 'translation_delta' && text) deltaTexts.push(text)
+        if (kind === 'delta') transcript.deltas.push(text)
         events.push({ clipId: clip.id, provider, t_ms: tMs, type: payload.type, text })
-      } else if (payload.type === 'source_done' || payload.type === 'source_delta') {
-        const text = String(payload.text || payload.delta || '').trim()
-        if (payload.type === 'source_done' && text) sourceDone.push(text)
-        if (payload.type === 'source_delta' && text) sourceDelta.push(text)
-        events.push({ clipId: clip.id, provider, t_ms: tMs, type: payload.type, text })
+      } else if (payload.type === 'audio_config') {
+        if (Number.isFinite(payload.sampleRate) && payload.sampleRate > 0) {
+          outputSampleRate = payload.sampleRate
+          events.push({ clipId: clip.id, provider, t_ms: tMs, type: 'audio_config', sample_rate: outputSampleRate })
+        }
       } else if (payload.type === 'audio' && payload.audio) {
         const raw = Buffer.from(payload.audio, 'base64')
         const hasSignal = pcm16Rms(raw) > 0
         if (hasSignal && firstAudioMs === null) {
           firstAudioMs = Math.max(0, tMs - onsetMs)
         }
-        const rate = Number(payload.sampleRate) || 24_000
+        const rate = Number.isFinite(payload.sampleRate) && payload.sampleRate > 0
+          ? payload.sampleRate : outputSampleRate
         const durMs = typeof payload.audioDurationMs === 'number' && payload.audioDurationMs > 0
           ? payload.audioDurationMs
           : (raw.byteLength / (rate * 2)) * 1000
@@ -230,18 +228,17 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
         events.push({ clipId: clip.id, provider, t_ms: tMs, type: 'state', state: payload.state })
         if (payload.state === 'finished') {
           finished = true
-          finishRun(null)
+          finishRun()
         }
       } else if (payload.type === 'error') {
-        errorMsg = payload.error || payload.code || 'provider_error'
-        events.push({ clipId: clip.id, provider, t_ms: tMs, type: 'error', error: errorMsg })
-        finishRun(null)
+        failRun(payload.error || payload.code || 'provider_error')
       }
     })
   })
 
-  const hypothesis = (doneTexts.length > 0 ? doneTexts.join(' ') : deltaTexts.join('')).trim()
-  const asrSource = (sourceDone.length > 0 ? sourceDone.join(' ') : sourceDelta.join('')).trim()
+  const finalText = input => (input.done || input.update || input.deltas.join('')).trim()
+  const hypothesis = finalText(translation)
+  const asrSource = finalText(sourceText)
   const source = String(clip.transcript || asrSource || '').trim()
   const reference = String(clip.reference_translations?.[targetLanguage] ?? clip.reference ?? '').trim()
 
@@ -264,7 +261,12 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2))
+  const { values: args } = parseArgs({
+    options: Object.fromEntries([
+      ['help', { type: 'boolean', short: 'h' }],
+      ...valueOptions.map(key => [key, { type: 'string' }]),
+    ]),
+  })
   if (args.help || (!args.wav && !args.manifest)) {
     usage()
     process.exit(args.help ? 0 : 1)
@@ -275,6 +277,8 @@ async function main() {
   const targetLanguage = args.target || 'en'
   const pace = Number(args.pace || '1.0')
   const timeoutMs = Number(args['timeout-sec'] || '30') * 1000
+  if (!Number.isFinite(pace) || pace < 0) throw new Error('--pace must be a non-negative number')
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('--timeout-sec must be a positive number')
   const track = args.track || 'custom'
   const region = args.region || 'local'
 
@@ -309,7 +313,10 @@ async function main() {
   const publicCfg = await fetchJson(new URL('/api/config', baseUrl))
   const readyProviders = (publicCfg.providers || []).filter(p => p.ready)
   const requested = (args.providers || 'auto').split(',').map(s => s.trim()).filter(Boolean)
-  const selectedProviders = requested.includes('auto')
+  if (requested.length === 0 || (requested.includes('auto') && requested.length !== 1)) {
+    throw new Error('--providers requires either auto or a comma-separated list of provider IDs')
+  }
+  const selectedProviders = requested[0] === 'auto'
     ? readyProviders
     : requested.map(id => {
         const match = readyProviders.find(p => p.id === id)
@@ -342,16 +349,30 @@ async function main() {
     console.log(`\n[benchmark] Provider: ${prov.id} (${prov.model}) — ${clips.length} clip(s)`)
     const results = []
     for (const clip of clips) {
-      const res = await runSingleClip({
-        baseUrl,
-        token,
-        provider: prov.id,
-        clip,
-        sourceLanguage: clip.source_lang || sourceLanguage,
-        targetLanguage,
-        pace,
-        timeoutMs,
-      })
+      let res
+      try {
+        res = await runSingleClip({
+          baseUrl,
+          token,
+          provider: prov.id,
+          clip,
+          sourceLanguage: clip.source_lang || sourceLanguage,
+          targetLanguage,
+          pace,
+          timeoutMs,
+        })
+      } catch (err) {
+        const error = err?.message || String(err)
+        res = {
+          clipId: clip.id, provider: prov.id, completed: false, error,
+          durationSec: Number(clip.duration_sec) || 0,
+          ttftMs: null, ttfaMs: null, outputAudioSec: 0,
+          source: String(clip.transcript || '').trim(), hypothesis: '',
+          reference: String(clip.reference_translations?.[targetLanguage] ?? clip.reference ?? '').trim(),
+          hotwords: clip.hotwords || [],
+          events: [{ clipId: clip.id, provider: prov.id, t_ms: 0, type: 'error', error }],
+        }
+      }
       results.push(res)
       allRawEvents.push(...res.events)
       allPredictions.push({

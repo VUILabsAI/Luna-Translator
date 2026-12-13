@@ -143,14 +143,15 @@ Luna Translator 正在围绕**模型无关的同传流式内核**（统一 Go �
 | 评测赛道 | 公开数据集 / 场景 | 标准化指标 | 必交可审计产物 |
 | --- | --- | --- | --- |
 | **赛道 1 · 多语种基准** | **Google FLEURS**（102 种语言） | **xCOMET**（`[0, 1]` ↑）· **MetricX-24**（`[0, 25]` ↓） | `dataset-manifest.jsonl` + `raw-events.jsonl` |
-| **赛道 2 · 实时同传延迟** | **RealSI**（真实同传流式场景） | **TTFT** / **TTFA** / **RTF**（P50 & P95） | `predictions.jsonl` + `scores-xcomet*.json` |
+| **赛道 2 · 实时同传延迟** | **RealSI**（真实同传流式场景） | **TTFT** / **TTFA** / **RTF**（P50 & P90） | `predictions.jsonl` + `scores-xcomet*.json` |
 | **赛道 3 · 语音翻译语料** | **CoVoST 2 · MuST-C · CVSS** | 译文质量 + 流式稳定性与完整度 | `scores-metricx24.jsonl` + `summary.json` |
 | **赛道 4 · 真实业务场景** | 会议、讲座、口音、中英夹杂与专有名词 | 延迟 + 术语准确率 + 人工听感回放 | 完整可复现结果包（`config.json` + `README.md`） |
 
 ```sh
 # 零 npm 依赖一键跑通本地同传中继评测（Node 22+）：
 node benchmarks/scripts/run-benchmark.mjs \
-  --provider luna --track fleurs --source-lang zh --target-lang en \
+  --providers luna --track fleurs --source zh --target en \
+  --password-file data/admin-password \
   --manifest path/to/dataset-manifest.jsonl --out results/luna-fleurs-zh-en
 ```
 

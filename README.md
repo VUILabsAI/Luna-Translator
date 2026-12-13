@@ -140,14 +140,15 @@ All community clients run in simulation mode without a model API key. Live recog
 | Evaluation Track | Public Benchmark / Scenarios | Standardized Metrics | Required Evidence |
 | --- | --- | --- | --- |
 | **Track 1 · Multilingual Baseline** | **Google FLEURS** (102 languages) | **xCOMET** (`[0, 1]` ↑) · **MetricX-24** (`[0, 25]` ↓) | `dataset-manifest.jsonl` + `raw-events.jsonl` |
-| **Track 2 · Simultaneous Latency** | **RealSI** (real-time interpreting) | **TTFT** / **TTFA** / **RTF** (P50 & P95) | `predictions.jsonl` + `scores-xcomet*.json` |
+| **Track 2 · Simultaneous Latency** | **RealSI** (real-time interpreting) | **TTFT** / **TTFA** / **RTF** (P50 & P90) | `predictions.jsonl` + `scores-xcomet*.json` |
 | **Track 3 · Speech Corpus** | **CoVoST 2 · MuST-C · CVSS** | Quality + streaming stability & completion | `scores-metricx24.jsonl` + `summary.json` |
 | **Track 4 · Real-World Scenarios** | Meetings, lectures, accents, code-switching & domain terms | Latency + term accuracy + human playback review | Full reproducible bundle (`config.json` + `README.md`) |
 
 ```sh
 # Run a reproducible benchmark pass against your local Luna relay (Node 22+, zero npm install):
 node benchmarks/scripts/run-benchmark.mjs \
-  --provider luna --track fleurs --source-lang zh --target-lang en \
+  --providers luna --track fleurs --source zh --target en \
+  --password-file data/admin-password \
   --manifest path/to/dataset-manifest.jsonl --out results/luna-fleurs-zh-en
 ```
 

@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
   CHUNK_BYTES,
@@ -123,4 +128,106 @@ test('renderMarkdownReport outputs leaderboard table with xCOMET & MetricX-24 co
   assert.match(md, /\| \*\*luna\*\* \| `LunaLT Flash v3` \| 50\/50 \| 420 ms \/ 680 ms \| 790 ms \/ 1120 ms \| 0\.9231 \| 1\.42 \| 96\.5% \| 312\.50 s \|/)
   assert.match(md, /comet-score -s xcomet\/luna\/src\.txt/)
   assert.match(md, /python -m metricx24\.predict/)
+})
+
+const runner = fileURLToPath(new URL('./run-benchmark.mjs', import.meta.url))
+
+test('benchmark CLI rejects unknown and valueless options before processing clips', () => {
+  for (const [args, diagnostic] of [
+    [['--provider', 'luna'], /unknown option.*--provider/i],
+    [['--providers'], /argument.*missing|requires a value/i],
+  ]) {
+    const result = spawnSync(process.execPath, [runner, '--wav', 'not-a-file.wav', ...args],
+      { encoding: 'utf8', timeout: 5_000 })
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, diagnostic)
+  }
+})
+
+test('benchmark CLI records streaming events, cumulative text and failed clips offline', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'luna-benchmark-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const manifest = join(dir, 'manifest.jsonl')
+  writeFileSync(join(dir, 'clip.wav'), makeWav(new Int16Array(160).fill(4_000)))
+  writeFileSync(manifest, ['failed', 'disconnected', 'updates', 'deltas'].map(id =>
+    JSON.stringify({ id, audio_path: 'clip.wav' })).join('\n'))
+  const stub = `
+    let session = 0
+    let clock = 1000
+    Date.now = () => clock
+    globalThis.fetch = async url => {
+      switch (url.pathname) {
+        case '/api/config':
+          return Response.json({ providers: [{ id: 'fixture', ready: true }] })
+        case '/api/community/login':
+          return Response.json({ accessToken: 'fixture' })
+        case '/api/consumer/ws/session':
+          session++
+          return session === 1 ? Response.json('fixture failure', { status: 503 })
+            : Response.json({ ticket: String(session), sessionId: String(session) })
+        default:
+          throw new Error('Unexpected fixture endpoint: ' + url.pathname)
+      }
+    }
+    globalThis.WebSocket = class extends EventTarget {
+      static OPEN = 1
+      readyState = 1
+      constructor(url) {
+        super()
+        this.ticket = new URL(url).searchParams.get('ticket')
+        queueMicrotask(() => this.dispatchEvent(new Event('open')))
+      }
+      close() { this.readyState = 3 }
+      send(message) {
+        if (typeof message !== 'string') return
+        const { type } = JSON.parse(message)
+        if (type === 'start') queueMicrotask(() => this.message({ type: 'session_started' }))
+        if (type === 'stop') queueMicrotask(() => {
+          if (this.ticket === '2') {
+            this.dispatchEvent(new Event('error'))
+            return
+          }
+          this.message({ type: 'audio_config', sampleRate: 16000 })
+          if (this.ticket === '3') {
+            this.message({ type: 'translation_update', text: ' ' })
+            this.message({ type: 'translation_update', text: 'First' })
+            this.message({ type: 'source_update', text: 'One' })
+            this.message({ type: 'translation_done', text: 'First.' })
+            this.message({ type: 'translation_done', text: 'First. Second.' })
+            this.message({ type: 'source_done', text: 'One.' })
+            this.message({ type: 'source_done', text: 'One. Two.' })
+          } else {
+            this.message({ type: 'translation_delta', text: 'Hello' })
+            this.message({ type: 'translation_delta', delta: ' ' })
+            this.message({ type: 'translation_delta', text: 'world' })
+          }
+          this.message({ type: 'audio', audio: Buffer.alloc(3200, 1).toString('base64') })
+          this.message({ type: 'state', state: 'finished' })
+        })
+      }
+      message(payload) {
+        clock += 10
+        this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(payload) }))
+      }
+    }
+  `
+  const result = spawnSync(process.execPath, [
+    '--import', 'data:text/javascript;base64,' + Buffer.from(stub).toString('base64'),
+    runner, '--manifest', manifest, '--out', dir, '--password', 'fixture', '--pace', '0',
+    '--providers', 'fixture',
+  ], { encoding: 'utf8', timeout: 5_000 })
+  assert.equal(result.status, 0, result.stderr)
+  const entries = name => readFileSync(join(dir, name), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  const predictions = entries('predictions.jsonl')
+  assert.equal(predictions.length, 4)
+  assert.equal(predictions[2].hypothesis, 'First. Second.')
+  assert.equal(predictions[2].source, 'One. Two.')
+  assert.equal(predictions[3].hypothesis, 'Hello world')
+  const events = entries('raw-events.jsonl')
+  assert.ok(events.some(e => e.clipId === 'failed' && e.type === 'error' && /fixture failure/.test(e.error)))
+  assert.ok(events.some(e => e.clipId === 'disconnected' && e.type === 'error' && /WebSocket/.test(e.error)))
+  assert.ok(events.some(e => e.type === 'source_update' && e.text === 'One'))
+  assert.ok(events.some(e => e.type === 'translation_delta' && e.text === ' '))
+  assert.ok(events.some(e => e.type === 'audio' && e.duration_ms === 100))
+  assert.match(result.stdout, /updates: completed=true TTFT=30ms/)
 })
