@@ -276,14 +276,13 @@ struct LunaCommunityRootView: View {
                     }
                 } label: {
                     Label(
-                        workspace.phase == .finishing ? "Finishing…" : "Stop Interpreting",
-                        systemImage: "stop.circle.fill"
+                        workspace.phase == .finishing ? "Cancel" : "Stop Interpreting",
+                        systemImage: workspace.phase == .finishing ? "xmark.circle.fill" : "stop.circle.fill"
                     )
                     .frame(minWidth: 150)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.red)
-                .disabled(workspace.phase == .finishing)
                 .keyboardShortcut(.escape, modifiers: [])
             } else {
                 Button {

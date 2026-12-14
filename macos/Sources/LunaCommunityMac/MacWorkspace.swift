@@ -229,7 +229,10 @@ final class MacWorkspace: ObservableObject {
                     }
                     group.cancelAll()
                 }
-                await audio.drain()
+                if phase == .streaming {
+                    phase = .finishing
+                }
+                try await audio.drain()
                 finished = true
             } catch {
                 if !Task.isCancelled {

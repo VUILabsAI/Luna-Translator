@@ -49,7 +49,6 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
     private var continuation: AsyncThrowingStream<Data, Error>.Continuation?
     private var playbackConverters: [Int: AVAudioConverter] = [:]
     private var pendingBuffers = 0
-    private var drainWaiters: [CheckedContinuation<Void, Never>] = []
     private var muted = false
 
     override init() {
@@ -214,16 +213,13 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    func drain() async {
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            stateLock.lock()
-            if pendingBuffers <= 0 {
-                stateLock.unlock()
-                cont.resume()
-                return
+    func drain(timeout: Duration = .seconds(30)) async throws {
+        let deadline = ContinuousClock.now + timeout
+        while currentPendingBuffers() > 0 {
+            guard ContinuousClock.now < deadline else {
+                throw MacCommunityError.audioUnavailable
             }
-            drainWaiters.append(cont)
-            stateLock.unlock()
+            try await Task.sleep(for: .milliseconds(20))
         }
     }
 
@@ -256,25 +252,19 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
         stateLock.lock()
         pendingBuffers = 0
         playbackConverters.removeAll()
-        let waiters = drainWaiters
-        drainWaiters.removeAll()
         stateLock.unlock()
-        for waiter in waiters {
-            waiter.resume()
-        }
+    }
+
+    private func currentPendingBuffers() -> Int {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return pendingBuffers
     }
 
     private func bufferCompleted() {
         stateLock.lock()
         pendingBuffers = max(0, pendingBuffers - 1)
-        let waiters = pendingBuffers == 0 ? drainWaiters : []
-        if pendingBuffers == 0 {
-            drainWaiters.removeAll()
-        }
         stateLock.unlock()
-        for waiter in waiters {
-            waiter.resume()
-        }
     }
 
     private func startMicrophoneCapture() throws {

@@ -55,5 +55,7 @@ let package = Package(
         .testTarget(name: "LunaAudioHelperTests", dependencies: ["LunaAudioHelper"]),
         // Unit tests for the self-hosted macOS client protocol and state models.
         .testTarget(name: "LunaCommunityMacTests", dependencies: ["LunaCommunityMacCore"]),
+        // Needs an audio output device; skips itself when the playback engine cannot start.
+        .testTarget(name: "LunaCommunityMacHostTests", dependencies: ["LunaCommunityMac", "LunaCommunityMacCore"]),
     ]
 )
