@@ -70,7 +70,7 @@ final class MacWorkspace: ObservableObject {
                     self.token = token
                     self.config = config
                     self.provider = config.preferredProviderID()
-                    let pair = config.initialLanguagePair()
+                    let pair = config.initialLanguagePair(for: self.provider)
                     self.source = pair.source
                     self.target = pair.target
                     self.password = ""
@@ -104,10 +104,18 @@ final class MacWorkspace: ObservableObject {
         syncFloatingOverlay()
     }
 
+    func setProvider(_ value: String) {
+        provider = value
+        guard let config else { return }
+        let pair = config.clampedLanguagePair(for: value, currentSource: source, currentTarget: target)
+        source = pair.source
+        target = pair.target
+    }
+
     func setSource(_ value: String) {
         source = value
         if target == value {
-            target = config?.consumerTargetLanguages.first { $0 != value } ?? ""
+            target = config?.targetLanguages(for: provider).first { $0 != value } ?? ""
         }
     }
 

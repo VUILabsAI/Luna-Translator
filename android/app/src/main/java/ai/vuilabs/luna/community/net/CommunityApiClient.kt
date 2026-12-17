@@ -98,7 +98,16 @@ class CommunityApiClient(rawAddress: String) {
                 val obj = entry as? Map<String, Any?> ?: return@mapNotNull null
                 val id = obj["id"] as? String ?: return@mapNotNull null
                 val ready = obj["ready"] as? Boolean ?: false
-                ProviderInfo(id = id, ready = ready)
+                val sourceLangs = (obj["sourceLanguages"] as? List<*>)?.mapNotNull { it as? String }
+                val targetLangs = (obj["targetLanguages"] as? List<*>)?.mapNotNull { it as? String }
+                val audioTargetLangs = (obj["audioTargetLanguages"] as? List<*>)?.mapNotNull { it as? String }
+                ProviderInfo(
+                    id = id,
+                    ready = ready,
+                    sourceLanguages = sourceLangs,
+                    targetLanguages = targetLangs,
+                    audioTargetLanguages = audioTargetLangs,
+                )
             }
             val sources = (map["consumerSourceLanguages"] as? List<*>).orEmpty().mapNotNull { it as? String }
             val targets = (map["consumerTargetLanguages"] as? List<*>).orEmpty().mapNotNull { it as? String }

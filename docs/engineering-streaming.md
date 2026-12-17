@@ -14,6 +14,7 @@ Go Relay (/ws/translate) ──► fans out up to 3 target languages concurrentl
    │
    ├─► providers/lunapublic  (16 kHz PCM16 binary  -> float32 TTS -> 24 kHz PCM16)
    ├─► providers/openai      (continuous 16→24 kHz -> base64 PCM16 -> 24 kHz PCM16)
+   ├─► providers/gemini      (16 kHz base64 PCM16  -> 24 kHz PCM16)
    └─► providers/aliyun      (16 kHz base64 PCM16  -> 24 kHz PCM16)
    │
    ▼
@@ -41,7 +42,8 @@ Browser Web Audio / iOS AVAudioEngine playback + WAV archiving (/data/audio/<ses
 | Provider (`id`) | Auth Env Vars | Input PCM Sent Upstream | Output Audio Rate | Source Languages | Target Languages (Audio) | Best Fit |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | **`openai`** (`backend/providers/openai`) | `OPENAI_API_KEY` | `24 kHz` PCM16 (auto-resampled from `16 kHz`) | `24 kHz` | 18 languages (`en`, `zh`, `ja`, `ko`, `de`, `fr`, ...) | 18 languages (all with audio) | Global BYOK, instant self-hosting |
-| **`luna`** (`backend/providers/lunapublic`) | `LUNA_API_KEY` | `16 kHz` PCM16 binary | Provider-reported (e.g. `24 kHz`) | `zh`, `en` | 19 languages (incl. Cantonese `yue` audio) | Dedicated simultaneous interpreting + hotwords |
+| **`gemini`** (`backend/providers/gemini`) | `GEMINI_API_KEY` | `16 kHz` PCM16 base64 | `24 kHz` | 21 languages (`zh`, `en`, `ja`, `ko`, `de`, `fr`, `es`, `ar`, ...) | 18 languages (all with audio) | Broadest European & multilingual BYOK input |
+| **`luna`** (`backend/providers/lunapublic`) | `LUNA_API_KEY` | `16 kHz` PCM16 binary | Provider-reported (e.g. `24 kHz`) | 14 languages (`zh`, `en`, `ja`, `ko`, `pt`, `de`, `fr`, `ru`, `es`, `it`, `ms`, `yue`, `id`, `th`) | 19 languages (incl. Cantonese `yue` audio) | Dedicated simultaneous interpreting + hotwords |
 | **`aliyun`** (`backend/providers/aliyun`) | `DASHSCOPE_API_KEY` + `DASHSCOPE_WORKSPACE_ID` | `16 kHz` PCM16 base64 | `24 kHz` | 9 languages (`zh`, `en`, `de`, `es`, `it`, `sv`, `fr`, `nl`, `da`) | 18 languages (17 with audio; `sw` text-only) | European inputs + DashScope workspaces |
 | **`demo`** (built-in) | `DEMO_MODE=true` | Local fixture | `16 kHz` | `zh`, `en` | 18 languages (simulated) | Offline UI & protocol verification |
 

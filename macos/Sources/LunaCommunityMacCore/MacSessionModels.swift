@@ -83,10 +83,22 @@ public struct MacWorkspaceConfig: Decodable, Equatable, Sendable {
     public struct Provider: Decodable, Identifiable, Equatable, Sendable {
         public let id: String
         public let ready: Bool
+        public let sourceLanguages: [String]?
+        public let targetLanguages: [String]?
+        public let audioTargetLanguages: [String]?
 
-        public init(id: String, ready: Bool) {
+        public init(
+            id: String,
+            ready: Bool,
+            sourceLanguages: [String]? = nil,
+            targetLanguages: [String]? = nil,
+            audioTargetLanguages: [String]? = nil
+        ) {
             self.id = id
             self.ready = ready
+            self.sourceLanguages = sourceLanguages
+            self.targetLanguages = targetLanguages
+            self.audioTargetLanguages = audioTargetLanguages
         }
 
         public var label: String {
@@ -133,10 +145,46 @@ public struct MacWorkspaceConfig: Decodable, Equatable, Sendable {
         return ready.first { $0.id == defaultProvider }?.id ?? ready.first?.id ?? ""
     }
 
-    public func initialLanguagePair() -> (source: String, target: String) {
-        let source = consumerSourceLanguages.first ?? ""
-        let target = consumerTargetLanguages.first { $0 != source } ?? ""
+    public func sourceLanguages(for providerID: String) -> [String] {
+        if let list = providers.first(where: { $0.id == providerID })?.sourceLanguages, !list.isEmpty {
+            return list
+        }
+        return consumerSourceLanguages
+    }
+
+    public func targetLanguages(for providerID: String) -> [String] {
+        if let list = providers.first(where: { $0.id == providerID })?.targetLanguages, !list.isEmpty {
+            return list
+        }
+        return consumerTargetLanguages
+    }
+
+    public func audioTargetLanguages(for providerID: String) -> [String] {
+        if let list = providers.first(where: { $0.id == providerID })?.audioTargetLanguages, !list.isEmpty {
+            return list
+        }
+        return targetLanguages(for: providerID)
+    }
+
+    public func initialLanguagePair(for providerID: String? = nil) -> (source: String, target: String) {
+        let resolvedProvider = providerID ?? preferredProviderID()
+        let sources = sourceLanguages(for: resolvedProvider)
+        let targets = targetLanguages(for: resolvedProvider)
+        let source = sources.first ?? ""
+        let target = targets.first { $0 != source } ?? ""
         return (source, target)
+    }
+
+    public func clampedLanguagePair(
+        for providerID: String, currentSource: String, currentTarget: String
+    ) -> (source: String, target: String) {
+        let sources = sourceLanguages(for: providerID)
+        let targets = targetLanguages(for: providerID)
+        let nextSource = sources.contains(currentSource) ? currentSource : (sources.first ?? "")
+        let nextTarget = (targets.contains(currentTarget) && currentTarget != nextSource)
+            ? currentTarget
+            : (targets.first { $0 != nextSource } ?? "")
+        return (nextSource, nextTarget)
     }
 }
 

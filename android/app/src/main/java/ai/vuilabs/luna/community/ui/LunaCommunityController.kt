@@ -61,11 +61,15 @@ class LunaCommunityController(private val appContext: Context) {
 
     fun setAddress(value: String) = _state.update { it.copy(address = value) }
     fun setPassword(value: String) = _state.update { it.copy(password = value) }
-    fun setProvider(value: String) = _state.update { it.copy(provider = value) }
+    fun setProvider(value: String) = _state.update { current ->
+        val config = current.config ?: return@update current.copy(provider = value)
+        val (src, tgt) = config.clampLanguagePair(value, current.source, current.target)
+        current.copy(provider = value, source = src, target = tgt)
+    }
 
     fun setSource(value: String) = _state.update { current ->
         val nextTarget = if (current.target == value) {
-            current.config?.consumerTargetLanguages?.firstOrNull { it != value }.orEmpty()
+            current.config?.targetLanguagesFor(current.provider)?.firstOrNull { it != value }.orEmpty()
         } else {
             current.target
         }
@@ -95,12 +99,13 @@ class LunaCommunityController(private val appContext: Context) {
                 }
                 api = client
                 accessToken = token
-                val (src, tgt) = config.initialLanguagePair()
+                val preferredProvider = config.preferredProviderId()
+                val (src, tgt) = config.initialLanguagePair(preferredProvider)
                 _state.update {
                     it.copy(
                         phase = WorkspacePhase.READY,
                         config = config,
-                        provider = config.preferredProviderId(),
+                        provider = preferredProvider,
                         source = src,
                         target = tgt,
                         password = "",

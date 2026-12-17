@@ -68,6 +68,50 @@ class CommunityProtocolTest {
     }
 
     @Test
+    fun parsesPerProviderLanguagesFallsBackAndClampsOnSwitch() {
+        val raw = """
+            {
+              "community": true,
+              "eventSchemaVersion": 1,
+              "defaultProvider": "luna",
+              "providers": [
+                {
+                  "id": "demo",
+                  "ready": true,
+                  "sourceLanguages": ["zh", "en"],
+                  "targetLanguages": ["zh", "en", "ja"],
+                  "audioTargetLanguages": ["zh", "en", "ja"]
+                },
+                {
+                  "id": "luna",
+                  "ready": true,
+                  "sourceLanguages": ["zh", "en", "de", "fr", "yue"],
+                  "targetLanguages": ["zh", "en", "de", "yue"],
+                  "audioTargetLanguages": ["zh", "en", "de", "yue"]
+                },
+                {
+                  "id": "legacy",
+                  "ready": true
+                }
+              ],
+              "consumerSourceLanguages": ["zh", "en"],
+              "consumerTargetLanguages": ["zh", "en", "ja"]
+            }
+        """.trimIndent()
+        @Suppress("UNCHECKED_CAST")
+        val map = MiniJson.parse(raw) as Map<String, Any?>
+        val config = CommunityApiClient.parseWorkspaceConfig(map)
+        assertEquals(listOf("zh", "en", "de", "fr", "yue"), config.sourceLanguagesFor("luna"))
+        assertEquals(listOf("zh", "en", "de", "yue"), config.targetLanguagesFor("luna"))
+        assertEquals(listOf("zh", "en", "de", "yue"), config.audioTargetLanguagesFor("luna"))
+        assertEquals(listOf("zh", "en"), config.sourceLanguagesFor("legacy"))
+        assertEquals(listOf("zh", "en", "ja"), config.targetLanguagesFor("legacy"))
+
+        assertEquals("de" to "yue", config.clampLanguagePair("luna", "de", "yue"))
+        assertEquals("zh" to "en", config.clampLanguagePair("demo", "de", "yue"))
+    }
+
+    @Test
     fun captionStateAppliesTranscriptAudioAndFinishEvents() {
         var state = CaptionState()
         state = state.apply(StreamEvent(type = "source_update", text = "你好")).first

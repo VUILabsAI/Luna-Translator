@@ -5,6 +5,9 @@ import java.util.Base64
 data class ProviderInfo(
     val id: String,
     val ready: Boolean,
+    val sourceLanguages: List<String>? = null,
+    val targetLanguages: List<String>? = null,
+    val audioTargetLanguages: List<String>? = null,
 ) {
     val label: String
         get() = when (id) {
@@ -35,9 +38,42 @@ data class WorkspaceConfig(
             ?: ""
     }
 
-    fun initialLanguagePair(): Pair<String, String> {
-        val source = consumerSourceLanguages.firstOrNull().orEmpty()
-        val target = consumerTargetLanguages.firstOrNull { it != source }.orEmpty()
+    fun sourceLanguagesFor(providerId: String): List<String> {
+        val list = providers.firstOrNull { it.id == providerId }?.sourceLanguages
+        return if (!list.isNullOrEmpty()) list else consumerSourceLanguages
+    }
+
+    fun targetLanguagesFor(providerId: String): List<String> {
+        val list = providers.firstOrNull { it.id == providerId }?.targetLanguages
+        return if (!list.isNullOrEmpty()) list else consumerTargetLanguages
+    }
+
+    fun audioTargetLanguagesFor(providerId: String): List<String> {
+        val list = providers.firstOrNull { it.id == providerId }?.audioTargetLanguages
+        return if (!list.isNullOrEmpty()) list else targetLanguagesFor(providerId)
+    }
+
+    fun initialLanguagePair(providerId: String = preferredProviderId()): Pair<String, String> {
+        val sources = sourceLanguagesFor(providerId)
+        val targets = targetLanguagesFor(providerId)
+        val source = sources.firstOrNull().orEmpty()
+        val target = targets.firstOrNull { it != source }.orEmpty()
+        return source to target
+    }
+
+    fun clampLanguagePair(
+        providerId: String,
+        currentSource: String,
+        currentTarget: String,
+    ): Pair<String, String> {
+        val sources = sourceLanguagesFor(providerId)
+        val targets = targetLanguagesFor(providerId)
+        val source = if (currentSource in sources) currentSource else sources.firstOrNull().orEmpty()
+        val target = if (currentTarget in targets && currentTarget != source) {
+            currentTarget
+        } else {
+            targets.firstOrNull { it != source }.orEmpty()
+        }
         return source to target
     }
 }

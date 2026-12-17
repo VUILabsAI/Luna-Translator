@@ -49,6 +49,7 @@ func TestPublicConfigProviderSourceLanguages(t *testing.T) {
 				t.Fatalf("read config: %d %v", res.Code, err)
 			}
 			wantCommon := []string{"zh", "en"}
+			wantLunaSources := []string{"zh", "en", "ja", "ko", "pt", "de", "fr", "ru", "es", "it", "ms", "yue", "id", "th"}
 			if got.DefaultProvider != "luna" || !reflect.DeepEqual(got.ConsumerSourceLanguages, wantCommon) {
 				t.Fatalf("changed legacy config: %+v", got)
 			}
@@ -56,7 +57,7 @@ func TestPublicConfigProviderSourceLanguages(t *testing.T) {
 			if test.enabled == "true" {
 				count = 2
 			}
-			if len(got.Providers) != count || got.Providers[0].ID != "luna" || !reflect.DeepEqual(got.Providers[0].SourceLanguages, wantCommon) {
+			if len(got.Providers) != count || got.Providers[0].ID != "luna" || !reflect.DeepEqual(got.Providers[0].SourceLanguages, wantLunaSources) {
 				t.Fatalf("unexpected providers: %+v", got.Providers)
 			}
 			if !slices.Contains(got.Providers[0].TargetLanguages, "yue") || !slices.Contains(got.Providers[0].AudioTargetLanguages, "yue") {
@@ -148,14 +149,31 @@ func TestAliyunGermanCommunityStream(t *testing.T) {
 			if err := ws.ReadJSON(&started); err != nil {
 				t.Fatal(err)
 			}
-			if provider != "aliyun" {
+			if provider == "demo" {
 				if started.Type != "error" || started.Error != "Invalid language selection" {
-					t.Fatalf("unexpected German session: %+v", started)
+					t.Fatalf("unexpected German session for demo: %+v", started)
 				}
 				return
 			}
 			if started.Type != "session_started" {
-				t.Fatalf("did not start German session: %+v", started)
+				t.Fatalf("did not start German session for %s: %+v", provider, started)
+			}
+			if provider == "luna" {
+				if err := ws.WriteJSON(map[string]string{"type": "stop"}); err != nil {
+					t.Fatal(err)
+				}
+				for {
+					var event core.Event
+					if err := ws.ReadJSON(&event); err != nil {
+						t.Fatal(err)
+					}
+					if event.Type == "error" {
+						t.Fatalf("Luna German stream failed: %+v", event)
+					}
+					if event.Type == "state" && event.State == "finished" {
+						return
+					}
+				}
 			}
 			if err := ws.WriteMessage(websocket.BinaryMessage, []byte{1, 0, 2, 0}); err != nil {
 				t.Fatal(err)

@@ -56,8 +56,11 @@ final class Workspace: ObservableObject {
                     let available = config.providers.filter(\.ready)
                     provider = available.first { $0.id == config.defaultProvider }?.id
                         ?? available.first?.id ?? ""
-                    source = config.consumerSourceLanguages.first ?? ""
-                    target = config.consumerTargetLanguages.first { $0 != source } ?? ""
+                    let pair = config.clampedLanguagePair(
+                        for: provider, currentSource: source, currentTarget: target
+                    )
+                    source = pair.source
+                    target = pair.target
                     password = ""
                     phase = .ready
                 } catch {
@@ -86,10 +89,20 @@ final class Workspace: ObservableObject {
         phase = .disconnected
     }
 
+    func setProvider(_ value: String) {
+        provider = value
+        if let config {
+            let pair = config.clampedLanguagePair(for: value, currentSource: source, currentTarget: target)
+            source = pair.source
+            target = pair.target
+        }
+    }
+
     func setSource(_ value: String) {
         source = value
         if target == value {
-            target = config?.consumerTargetLanguages.first { $0 != value } ?? ""
+            let targets = config?.targetLanguages(for: provider) ?? []
+            target = targets.first { $0 != value } ?? ""
         }
     }
 

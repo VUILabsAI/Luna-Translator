@@ -372,7 +372,7 @@ func TestSourceLanguagesForProvider(t *testing.T) {
 		want     []string
 	}{
 		{"aliyun", []string{"zh", "en", "de", "es", "it", "sv", "fr", "nl", "da"}},
-		{"luna", []string{"zh", "en"}},
+		{"luna", []string{"zh", "en", "ja", "ko", "pt", "de", "fr", "ru", "es", "it", "ms", "yue", "id", "th"}},
 		{"demo", []string{"zh", "en"}},
 		{"unknown", nil},
 	}
@@ -382,6 +382,49 @@ func TestSourceLanguagesForProvider(t *testing.T) {
 				t.Fatalf("sourceLanguagesForProvider(%q) = %#v, want %#v", tc.provider, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestPublicConfigExposesPerProviderLanguagesForLuna(t *testing.T) {
+	app, err := New(Config{
+		DataDir:  t.TempDir(),
+		Password: "a-long-deployment-test-password",
+		Demo:     false,
+		LunaKey:  "test-luna-key",
+		LunaURL:  "wss://api.example.invalid/ws/translate",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, cfg := request(t, app, "GET", "/api/config", "", nil)
+	if status != http.StatusOK {
+		t.Fatalf("GET /api/config status = %d, body = %v", status, cfg)
+	}
+	providers, ok := cfg["providers"].([]any)
+	if !ok {
+		t.Fatalf("missing providers array: %v", cfg)
+	}
+	var luna map[string]any
+	for _, entry := range providers {
+		m, _ := entry.(map[string]any)
+		if m["id"] == "luna" {
+			luna = m
+			break
+		}
+	}
+	if luna == nil {
+		t.Fatalf("luna provider missing from /api/config: %v", providers)
+	}
+	rawSources, _ := luna["sourceLanguages"].([]any)
+	gotSources := make([]string, 0, len(rawSources))
+	for _, v := range rawSources {
+		if s, ok := v.(string); ok {
+			gotSources = append(gotSources, s)
+		}
+	}
+	wantSources := []string{"zh", "en", "ja", "ko", "pt", "de", "fr", "ru", "es", "it", "ms", "yue", "id", "th"}
+	if !reflect.DeepEqual(gotSources, wantSources) {
+		t.Fatalf("luna sourceLanguages = %#v, want %#v", gotSources, wantSources)
 	}
 }
 

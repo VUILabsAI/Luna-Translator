@@ -90,19 +90,19 @@ struct CommunityScreen: View {
             Text("Quick interpreting").font(.title2.bold())
             VStack {
                 selectionRow("Provider") {
-                    Picker("Provider", selection: $workspace.provider) {
+                    Picker("Provider", selection: Binding(get: { workspace.provider }, set: workspace.setProvider)) {
                         if workspace.provider.isEmpty { Text("No configured provider").tag("") }
                         ForEach(config.providers.filter(\.ready)) { Text($0.label).tag($0.id) }
                     }
                 }
                 selectionRow("Input language") {
                     Picker("Input language", selection: Binding(get: { workspace.source }, set: workspace.setSource)) {
-                        ForEach(config.consumerSourceLanguages.map(Language.init)) { Text($0.label).tag($0.id) }
+                        ForEach(config.sourceLanguages(for: workspace.provider).map(Language.init)) { Text($0.label).tag($0.id) }
                     }
                 }
                 selectionRow("Output language") {
                     Picker("Output language", selection: $workspace.target) {
-                        ForEach(config.consumerTargetLanguages.filter { $0 != workspace.source }.map(Language.init)) {
+                        ForEach(config.targetLanguages(for: workspace.provider).filter { $0 != workspace.source }.map(Language.init)) {
                             Text($0.label).tag($0.id)
                         }
                     }

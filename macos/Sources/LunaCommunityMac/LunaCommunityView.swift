@@ -155,7 +155,10 @@ struct LunaCommunityRootView: View {
     private func controlsCard(config: MacWorkspaceConfig) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Picker("Provider", selection: $workspace.provider) {
+                Picker("Provider", selection: Binding(
+                    get: { workspace.provider },
+                    set: { workspace.setProvider($0) }
+                )) {
                     ForEach(config.readyProviders) { p in
                         Text(p.label).tag(p.id)
                     }
@@ -177,7 +180,7 @@ struct LunaCommunityRootView: View {
                     get: { workspace.source },
                     set: { workspace.setSource($0) }
                 )) {
-                    ForEach(config.consumerSourceLanguages, id: \.self) { code in
+                    ForEach(config.sourceLanguages(for: workspace.provider), id: \.self) { code in
                         Text(MacLanguage(id: code).label).tag(code)
                     }
                 }
@@ -187,7 +190,7 @@ struct LunaCommunityRootView: View {
                     .foregroundStyle(.secondary)
 
                 Picker("Target", selection: $workspace.target) {
-                    ForEach(config.consumerTargetLanguages.filter { $0 != workspace.source }, id: \.self) { code in
+                    ForEach(config.targetLanguages(for: workspace.provider).filter { $0 != workspace.source }, id: \.self) { code in
                         Text(MacLanguage(id: code).label).tag(code)
                     }
                 }

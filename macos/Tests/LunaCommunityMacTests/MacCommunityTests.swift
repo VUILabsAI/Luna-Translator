@@ -47,6 +47,52 @@ final class MacCommunityTests: XCTestCase {
         XCTAssertEqual(pair.target, "en")
     }
 
+    func testWorkspaceConfigUsesPerProviderLanguagesAndClampsOnSwitch() throws {
+        let json = """
+        {
+          "community": true,
+          "eventSchemaVersion": 1,
+          "defaultProvider": "luna",
+          "providers": [
+            {
+              "id": "demo",
+              "ready": true,
+              "sourceLanguages": ["zh", "en"],
+              "targetLanguages": ["zh", "en", "ja"],
+              "audioTargetLanguages": ["zh", "en", "ja"]
+            },
+            {
+              "id": "luna",
+              "ready": true,
+              "sourceLanguages": ["zh", "en", "de", "fr", "yue"],
+              "targetLanguages": ["zh", "en", "de", "yue"],
+              "audioTargetLanguages": ["zh", "en", "de", "yue"]
+            },
+            {
+              "id": "legacy",
+              "ready": true
+            }
+          ],
+          "consumerSourceLanguages": ["zh", "en"],
+          "consumerTargetLanguages": ["zh", "en", "ja"]
+        }
+        """
+        let config = try JSONDecoder().decode(MacWorkspaceConfig.self, from: Data(json.utf8))
+        XCTAssertEqual(config.sourceLanguages(for: "luna"), ["zh", "en", "de", "fr", "yue"])
+        XCTAssertEqual(config.targetLanguages(for: "luna"), ["zh", "en", "de", "yue"])
+        XCTAssertEqual(config.audioTargetLanguages(for: "luna"), ["zh", "en", "de", "yue"])
+        XCTAssertEqual(config.sourceLanguages(for: "legacy"), ["zh", "en"])
+        XCTAssertEqual(config.targetLanguages(for: "legacy"), ["zh", "en", "ja"])
+
+        let kept = config.clampedLanguagePair(for: "luna", currentSource: "de", currentTarget: "yue")
+        XCTAssertEqual(kept.source, "de")
+        XCTAssertEqual(kept.target, "yue")
+
+        let clamped = config.clampedLanguagePair(for: "demo", currentSource: "de", currentTarget: "yue")
+        XCTAssertEqual(clamped.source, "zh")
+        XCTAssertEqual(clamped.target, "en")
+    }
+
     func testCaptionStateAppliesTranscriptAudioAndFinishEvents() throws {
         var state = MacCaptionState()
         XCTAssertEqual(try state.apply(.init(type: "source_update", state: nil, text: "你好", audio: nil, sampleRate: nil, error: nil)), .none)

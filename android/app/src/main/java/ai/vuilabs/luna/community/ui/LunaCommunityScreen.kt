@@ -155,7 +155,7 @@ fun LunaCommunityScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        config.consumerSourceLanguages.forEach { code ->
+                        config.sourceLanguagesFor(state.provider).forEach { code ->
                             FilterChip(
                                 selected = state.source == code,
                                 onClick = { if (!state.busy) controller.setSource(code) },
@@ -170,7 +170,7 @@ fun LunaCommunityScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        config.consumerTargetLanguages.filter { it != state.source }.forEach { code ->
+                        config.targetLanguagesFor(state.provider).filter { it != state.source }.forEach { code ->
                             FilterChip(
                                 selected = state.target == code,
                                 onClick = { if (!state.busy) controller.setTarget(code) },

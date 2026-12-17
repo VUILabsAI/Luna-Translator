@@ -39,7 +39,9 @@ func sourceLanguagesForProvider(provider string) []string {
 		return []string{"zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it", "ar", "id", "vi", "th", "tr", "nl", "sv", "da"}
 	case "gemini":
 		return []string{"zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it", "ar", "id", "vi", "th", "ms", "ur", "tr", "sw", "nl", "sv", "da"}
-	case "demo", "luna":
+	case "luna":
+		return []string{"zh", "en", "ja", "ko", "pt", "de", "fr", "ru", "es", "it", "ms", "yue", "id", "th"}
+	case "demo":
 		return []string{"zh", "en"}
 	default:
 		return nil

@@ -34,6 +34,9 @@ struct WorkspaceConfig: Decodable {
     struct Provider: Decodable, Identifiable {
         let id: String
         let ready: Bool
+        let sourceLanguages: [String]?
+        let targetLanguages: [String]?
+        let audioTargetLanguages: [String]?
 
         var label: String {
             switch id {
@@ -53,6 +56,39 @@ struct WorkspaceConfig: Decodable {
     let providers: [Provider]
     let consumerSourceLanguages: [String]
     let consumerTargetLanguages: [String]
+
+    func sourceLanguages(for providerID: String) -> [String] {
+        if let list = providers.first(where: { $0.id == providerID })?.sourceLanguages, !list.isEmpty {
+            return list
+        }
+        return consumerSourceLanguages
+    }
+
+    func targetLanguages(for providerID: String) -> [String] {
+        if let list = providers.first(where: { $0.id == providerID })?.targetLanguages, !list.isEmpty {
+            return list
+        }
+        return consumerTargetLanguages
+    }
+
+    func audioTargetLanguages(for providerID: String) -> [String] {
+        if let list = providers.first(where: { $0.id == providerID })?.audioTargetLanguages, !list.isEmpty {
+            return list
+        }
+        return targetLanguages(for: providerID)
+    }
+
+    func clampedLanguagePair(
+        for providerID: String, currentSource: String, currentTarget: String
+    ) -> (source: String, target: String) {
+        let sources = sourceLanguages(for: providerID)
+        let targets = targetLanguages(for: providerID)
+        let nextSource = sources.contains(currentSource) ? currentSource : (sources.first ?? "")
+        let nextTarget = (targets.contains(currentTarget) && currentTarget != nextSource)
+            ? currentTarget
+            : (targets.first { $0 != nextSource } ?? "")
+        return (nextSource, nextTarget)
+    }
 }
 
 struct StreamTicket: Decodable {
