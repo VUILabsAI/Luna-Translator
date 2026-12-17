@@ -16,6 +16,7 @@ import {
   type PCMStreamPlayer,
   type PCMOutputChannel,
   type RecorderFactory,
+  type RecorderFactoryOptions,
   type RecorderHandle,
 } from '../audio'
 import { queueHistoryPCMChunk, type HistoryAudioArchive } from '../historyAudio'
@@ -566,7 +567,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     }
   }, [priorityLanguage, status])
   const recorderRef = useRef<RecorderHandle | null>(null)
-  const activeRecorderFactoryRef = useRef<((onPCM: (pcm: ArrayBuffer) => void, inputDeviceId?: string) => Promise<RecorderHandle>) | null>(null)
+  const activeRecorderFactoryRef = useRef<((onPCM: (pcm: ArrayBuffer) => void, inputDeviceId?: string, options?: RecorderFactoryOptions) => Promise<RecorderHandle>) | null>(null)
   const playersRef = useRef(new Map<string, PCMStreamPlayer>())
   const drainingPlayersRef = useRef(new Set<PCMStreamPlayer>())
   const sourceTextRef = useRef('')
@@ -878,7 +879,15 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     window.setTimeout(close, 0)
   }
 
-  const createRuntime = async (runtimeInputDeviceId: string, runtimeOutputDeviceId: string, captureAuthorized = privacyRuntimeRef.current?.fence.allowed, signal = captureAbortRef.current?.signal) => {
+  const createRuntime = async (
+    runtimeInputDeviceId: string,
+    runtimeOutputDeviceId: string,
+    captureAuthorized = privacyRuntimeRef.current?.fence.allowed,
+    signal = captureAbortRef.current?.signal,
+  ): Promise<{
+    players: Map<string, PCMStreamPlayer>
+    createRecorder: (onPCM: (pcm: ArrayBuffer) => void, nextInputDeviceId?: string, recorderOptions?: RecorderFactoryOptions) => Promise<RecorderHandle>
+  }> => {
     if (service === 'volc-rtc') {
       if (outputChannel !== 'both') throw new Error('左右声道输出暂仅支持 WebSocket 服务线路。')
       return createVolcRTCMultilingualRuntime({
@@ -910,8 +919,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     }))
     return {
       players,
-      createRecorder: (onPCM: (pcm: ArrayBuffer) => void, nextInputDeviceId = runtimeInputDeviceId) => (
-        recorderFactory ? recorderFactory(onPCM) : createRecorder(onPCM, nextInputDeviceId, { processing: inputProcessing, browserAudioProcessing, signal })
+      createRecorder: (onPCM: (pcm: ArrayBuffer) => void, nextInputDeviceId = runtimeInputDeviceId, recorderOptions?: RecorderFactoryOptions) => (
+        recorderFactory ? recorderFactory(onPCM, recorderOptions) : createRecorder(onPCM, nextInputDeviceId, { processing: inputProcessing, browserAudioProcessing, signal })
       ),
     }
   }
@@ -1647,7 +1656,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       nextRecorder = nextRecorderFactory
         ? await nextRecorderFactory(consumeNextPCM)
         : activeRecorderFactoryRef.current
-          ? await activeRecorderFactoryRef.current(consumeNextPCM, nextInputDeviceId)
+          ? await activeRecorderFactoryRef.current(consumeNextPCM, nextInputDeviceId, { resume: true })
           : await createRecorder(consumeNextPCM, nextInputDeviceId, { processing: inputProcessing, browserAudioProcessing, signal: captureAbortRef.current?.signal })
       if (!isCurrentSession(generation) || statusRef.current !== 'recording' || pausedRef.current || finishingRef.current
         || recorderGenerationRef.current + 1 !== nextGeneration || !privacyAllowed()) {
@@ -1822,7 +1831,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         player.setPlaybackRate?.(playbackRateRef.current)
         player.setMuted(mutedLanguagesRef.current.has(targetLanguage))
       })
-      const readyRecorder = await runtime.createRecorder(consumeNextPCM, inputDeviceId)
+      const readyRecorder = await runtime.createRecorder(consumeNextPCM, inputDeviceId, { resume: true })
       recorder = readyRecorder
       if (!canResume() || !isCurrentSession(generation) || statusRef.current !== 'recording' || finishingRef.current || !pausedRef.current || !privacyAllowed()) {
         await releaseMultilingualRecorder(recorder)

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryAudioArchive } from '@simultrans/ui-shared/src/historyAudio'
 import { useMultilingualRealtimeSession, type MultilingualRealtimeOptions } from '@simultrans/ui-shared/src/hooks/useMultilingualRealtimeSession'
+import { BACKFILL_FRAME_MS, createPCMReplayRecorderFactory } from './backfillAudio'
 
 // Exercise one mounted session. Mutable refs carry the streaming state without
 // a renderer; the microphone and socket below are entirely local fixtures.
@@ -120,5 +121,38 @@ describe('WebSocket turn completion', () => {
     expect(onSessionRecorded).toHaveBeenCalledOnce()
     const archive: HistoryAudioArchive | undefined = onSessionRecorded.mock.calls[0]?.[1]
     expect(archive?.outputs?.es?.size).toBe(48)
+  })
+
+  it('preserves WAV replay cursor across pause and resume and resets on a new session', async () => {
+    const pcm = new Int16Array(320 * 4)
+    for (let frame = 0; frame < 4; frame += 1) pcm.fill((frame + 1) * 101, frame * 320, (frame + 1) * 320)
+    const onDone = vi.fn()
+    const replayFactory = createPCMReplayRecorderFactory({ pcm, paceFactor: 1, onDone })
+    const sentMarkers = (socket: SocketFixture) => socket.sent
+      .filter((frame): frame is ArrayBuffer => frame instanceof ArrayBuffer && frame.byteLength === 640)
+      .map((frame) => new Int16Array(frame)[0])
+
+    const { session, socket } = await start({ recorderFactory: replayFactory })
+    vi.advanceTimersByTime(BACKFILL_FRAME_MS * 2)
+    expect(sentMarkers(socket)).toEqual([101, 202])
+
+    expect(await session.pause()).toBe(true)
+    vi.advanceTimersByTime(BACKFILL_FRAME_MS * 5)
+    expect(sentMarkers(socket)).toEqual([101, 202])
+
+    expect(await session.resume()).toBe(true)
+    vi.advanceTimersByTime(BACKFILL_FRAME_MS * 3)
+    expect(sentMarkers(socket)).toEqual([101, 202, 303, 404])
+    expect(onDone).toHaveBeenCalledTimes(1)
+
+    await session.stop()
+    socket.receive({ type: 'state', state: 'finished', targetLanguage: 'es' })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(await session.start()).toBeTruthy()
+    const nextSocket = SocketFixture.current
+    vi.advanceTimersByTime(BACKFILL_FRAME_MS * 2)
+    expect(sentMarkers(nextSocket)).toEqual([101, 202])
+    await session.stop()
   })
 })

@@ -117,16 +117,24 @@ export function createPCMReplayRecorderFactory(options: PCMReplayOptions): Recor
   const frameSamples = BACKFILL_SAMPLE_RATE * BACKFILL_FRAME_MS / 1000
   const schedule = options.setInterval ?? ((handler, ms) => setInterval(handler, ms))
   const cancel = options.clearInterval ?? ((id) => clearInterval(id))
-  return async (onPCM): Promise<RecorderHandle> => {
-    const total = options.pcm.length
-    let cursor = 0
+  const total = options.pcm.length
+  let cursor = 0
+  let stopActive: (() => void) | null = null
+  return async (onPCM, factoryOptions): Promise<RecorderHandle> => {
+    stopActive?.()
+    if (!factoryOptions?.resume) cursor = 0
     let timer: ReturnType<typeof setInterval> | null = null
     let done = false
-    const finish = () => {
-      if (done) return
+    const stopTimer = () => {
       done = true
       if (timer !== null) cancel(timer)
       timer = null
+      if (stopActive === stopTimer) stopActive = null
+    }
+    stopActive = stopTimer
+    const finish = () => {
+      if (done) return
+      stopTimer()
       options.onProgress?.(1)
       options.onDone?.()
     }
@@ -149,9 +157,7 @@ export function createPCMReplayRecorderFactory(options: PCMReplayOptions): Recor
         inputSampleRate: BACKFILL_SAMPLE_RATE,
       } as unknown as RecorderHandle['diagnostics'],
       stop: async () => {
-        done = true
-        if (timer !== null) cancel(timer)
-        timer = null
+        stopTimer()
       },
     }
   }

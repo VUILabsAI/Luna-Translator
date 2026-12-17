@@ -2123,9 +2123,9 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const [backfilledOutputs, setBackfilledOutputs] = useState<Record<string, ShowcaseSessionOutput>>({})
   const backfillRecorderRef = useRef<RecorderFactory | null>(null)
   const backfillPageLeaseRef = useRef<(() => boolean) | null>(null)
-  const backfillRecorderFactory = useCallback<RecorderFactory>((onPCM) => {
+  const backfillRecorderFactory = useCallback<RecorderFactory>((onPCM, options) => {
     const factory = backfillRecorderRef.current
-    return factory ? factory(onPCM) : Promise.reject(new Error('没有可回放的录音'))
+    return factory ? factory(onPCM, options) : Promise.reject(new Error('没有可回放的录音'))
   }, [])
   const backfillAudioRef = useRef<HistoryAudioArchive | null>(null)
   const [backfillToast, setBackfillToast] = useState('')

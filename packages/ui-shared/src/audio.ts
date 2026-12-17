@@ -68,7 +68,15 @@ export type RecorderHandle = {
   stop: () => Promise<void>
 }
 
-export type RecorderFactory = (onPCM: (buffer: ArrayBuffer) => void) => Promise<RecorderHandle>
+export type RecorderFactoryOptions = {
+  /** True when recreating a recorder inside the same live session (e.g., pause -> resume). */
+  resume?: boolean
+}
+
+export type RecorderFactory = (
+  onPCM: (buffer: ArrayBuffer) => void,
+  options?: RecorderFactoryOptions,
+) => Promise<RecorderHandle>
 
 export type PCMTrackReaderHandle = {
   capturePipeline: AudioProcessingDiagnostics['capturePipeline']

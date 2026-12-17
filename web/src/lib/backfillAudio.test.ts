@@ -202,4 +202,100 @@ describe('createPCMReplayRecorderFactory', () => {
       vi.useRealTimers()
     }
   })
+
+  it('preserves replay cursor across pause and resume cycles until EOF', async () => {
+    vi.useFakeTimers()
+    try {
+      const pcm = new Int16Array(320 * 4)
+      for (let frame = 0; frame < 4; frame += 1) pcm.fill((frame + 1) * 100, frame * 320, (frame + 1) * 320)
+      const received: number[] = []
+      const progress: number[] = []
+      const onDone = vi.fn()
+      const factory = createPCMReplayRecorderFactory({
+        pcm,
+        paceFactor: 1,
+        onProgress: (fraction) => progress.push(fraction),
+        onDone,
+      })
+      const collect = (buffer: ArrayBuffer) => received.push(new Int16Array(buffer)[0])
+
+      const first = await factory(collect)
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS)
+      expect(received).toEqual([100])
+      await first.stop()
+
+      const resumed = await factory(collect, { resume: true })
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS * 2)
+      expect(received).toEqual([100, 200, 300])
+      expect(onDone).not.toHaveBeenCalled()
+      await resumed.stop()
+
+      const resumedAgain = await factory(collect, { resume: true })
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS * 2)
+      expect(received).toEqual([100, 200, 300, 400])
+      expect(onDone).toHaveBeenCalledTimes(1)
+      expect(progress).toEqual([0.25, 0.5, 0.75, 1, 1])
+      await resumedAgain.stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('resets replay cursor to 0 on a new session', async () => {
+    vi.useFakeTimers()
+    try {
+      const pcm = new Int16Array(320 * 3)
+      for (let frame = 0; frame < 3; frame += 1) pcm.fill((frame + 1) * 11, frame * 320, (frame + 1) * 320)
+      const onDone = vi.fn()
+      const factory = createPCMReplayRecorderFactory({ pcm, paceFactor: 1, onDone })
+
+      const firstReceived: number[] = []
+      const first = await factory((buffer) => firstReceived.push(new Int16Array(buffer)[0]))
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS * 2)
+      expect(firstReceived).toEqual([11, 22])
+      await first.stop()
+
+      const secondReceived: number[] = []
+      const second = await factory((buffer) => secondReceived.push(new Int16Array(buffer)[0]))
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS * 4)
+      expect(secondReceived).toEqual([11, 22, 33])
+      expect(onDone).toHaveBeenCalledTimes(1)
+      await second.stop()
+
+      const thirdReceived: number[] = []
+      const third = await factory((buffer) => thirdReceived.push(new Int16Array(buffer)[0]), { resume: false })
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS)
+      expect(thirdReceived).toEqual([11])
+      await third.stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('finishes without replaying when resumed after the final frame was already sent', async () => {
+    vi.useFakeTimers()
+    try {
+      const pcm = new Int16Array(320 * 2)
+      pcm.fill(5, 0, 320)
+      pcm.fill(6, 320, 640)
+      const received: number[] = []
+      const onDone = vi.fn()
+      const factory = createPCMReplayRecorderFactory({ pcm, paceFactor: 1, onDone })
+      const collect = (buffer: ArrayBuffer) => received.push(new Int16Array(buffer)[0])
+
+      const first = await factory(collect)
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS * 2)
+      expect(received).toEqual([5, 6])
+      expect(onDone).not.toHaveBeenCalled()
+      await first.stop()
+
+      const resumed = await factory(collect, { resume: true })
+      vi.advanceTimersByTime(BACKFILL_FRAME_MS)
+      expect(received).toEqual([5, 6])
+      expect(onDone).toHaveBeenCalledTimes(1)
+      await resumed.stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
