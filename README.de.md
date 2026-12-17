@@ -54,9 +54,9 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 
 Unter Windows führe `./start.ps1` in PowerShell im Repository-Stammverzeichnis aus. Öffne anschließend <http://localhost:8088> und melde dich mit dem beim Start ausgegebenen Workspace-Passwort an.
 
-Standardmäßig startet die App im Simulationsmodus. Mit vorgegebenen Beispieluntertiteln lassen sich Verlauf und Freigabe ohne API-Schlüssel ausprobieren. Für echte Übersetzungen kopiere `.env.example` nach `.env`, setze `DEMO_MODE=false` sowie bevorzugt **`LUNA_API_KEY`** ([Luna Public API](https://simultrans.lunalabs.cn/api-docs): ca. 10 Minuten kostenloses Simultandolmetsch-Kontingent bei der Registrierung, 14 Eingabe- und 19 Ausgabesprachen inkl. Kantonesisch-Audio, Fachbegriff-Hotwords und optionaler VAD) — oder `OPENAI_API_KEY` / `GEMINI_API_KEY` — und starte die App neu. Details stehen in der [Anleitung zur Bereitstellung](docs/deployment.md) und der [Anbieterkonfiguration (EN)](docs/providers.en.md). Für Multi-API-Benchmarks und offene Evaluationsdatensätze siehe [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90).
+Standardmäßig startet die App im Simulationsmodus. Mit vorgegebenen Beispieluntertiteln lassen sich Verlauf und Freigabe ohne API-Schlüssel ausprobieren. Für echte Übersetzungen kopiere `.env.example` nach `.env`, setze `DEMO_MODE=false` sowie bevorzugt **`LUNA_API_KEY`** ([Luna Public API](https://simultrans.lunalabs.cn/api): ca. 10 Minuten kostenloses Simultandolmetsch-Kontingent bei der Registrierung, 14 Eingabe- und 19 Ausgabesprachen inkl. Kantonesisch-Audio, Fachbegriff-Hotwords und optionaler VAD) — oder `OPENAI_API_KEY` / `GEMINI_API_KEY` — und starte die App neu. Details stehen in der [Anleitung zur Bereitstellung](docs/deployment.md) und der [Anbieterkonfiguration (EN)](docs/providers.en.md). Für Multi-API-Benchmarks und offene Evaluationsdatensätze siehe [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90).
 
-Für die direkte Integration der Simultandolmetsch-API (`X-API-Key`) siehe die **[Globale API-Dokumentation (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** (international) bzw. die **[Festlandchina-API-Dokumentation (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** sowie den [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md). Die selbst gehostete Community Edition verbindet sich per Bearer-Authentifizierung mit Luna.
+Für die direkte Integration der Simultandolmetsch-API (`X-API-Key`) siehe die **[Globale API-Dokumentation (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)** (international · [Global Console / API-Key anfordern](https://www.vuilabs.ai?referralCode=gh_interpret)) bzw. die **[Festlandchina-API-Dokumentation (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)** sowie den [Go-API-Schnellstart auf Englisch](examples/quickstart/README.en.md). Die selbst gehostete Community Edition verbindet sich per Bearer-Authentifizierung mit Luna.
 
 ## Demos und Downloads
 
@@ -78,32 +78,38 @@ Luna Translator entwickelt sich rund um einen modellunabhängigen Go-Streaming-K
 | **P0** | [Meetings, Anrufe](solutions/calls/README.en.md), [OBS-Streams](solutions/livestream/README.en.md) &amp; Clients | Virtuelles Mikrofon (BlackHole / VB-CABLE / PipeWire), absturzsicheres **OBS-Browser-Source-Overlay** (`/overlay` **veröffentlicht** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), SRT/VTT-Export (**veröffentlicht** [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)), **Chrome-Erweiterung** (Tab-Audio &amp; zweisprachige Untertitel) und Windows-/Linux-Desktop-Clients. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
 | **P1** | [Vorträge (1-zu-N)](solutions/classroom/README.en.md), Gespräche, Notizen &amp; Voice Cloning | QR-Code-Broadcast für Zuhörende im Browser, Split-Screen-Gesprächsmodus mit Auto-LID, Sprechertrennung &amp; KI-Sitzungsnotizen, Stimmerhaltung/Voice-Cloning, separate OBS-Audiospur sowie Homebrew-/F-Droid-Pakete. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
-## Offizielle Trendshift-Auszeichnungen
-
-| Rangliste | Platz | Erreicht am |
-|---|---:|---|
-| TypeScript-Tagesrangliste | **#1** | 2026-11-29 |
-| Tagesrangliste für alle Sprachen | **#12** | 2026-11-29 |
-| TypeScript-Wochenrangliste | **#6** | [Kalenderwoche 49, 2026](https://trendshift.io/weekly/2026/49?language=TypeScript) |
-
-<p>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Offizielle Trendshift-Auszeichnung · Tagesrangliste für alle Sprachen" width="250" /></a>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Offizielle Trendshift-Auszeichnung · Platz 6 der TypeScript-Wochenrangliste" width="250" /></a>
-</p>
-
 ## Ranglisten
-
-Die Tabelle unten zeigt die besten beobachteten Live-Platzierungen mit Zeitstempel und die Platzierungen in GitHub-Themen.
 
 <!-- rankings:records:start -->
 <!-- Mit scripts/readme-badges.mjs generiert. Zum Aktualisieren docs/rankings.json bearbeiten und das Skript erneut ausführen. -->
 
-Die offizielle Trendshift-Auszeichnung steht an erster Stelle. Jede Rangliste zeigt die beste bestätigte Platzierung. Bei Gleichstand haben sprachübergreifende Ranglisten Vorrang, danach folgen die neueren Ergebnisse. GitHub-Themen sind nach der Gesamtzahl der Stars sortiert.
+### Offizielle Auszeichnungen
+
+Offizielle Auszeichnungs-Badges, verifiziert und gehostet auf der [offiziellen Trendshift-Seite](https://trendshift.io/repositories/379533#achievements).
 
 | Platz | Erreicht (UTC) | Abzeichen | Rangliste |
 |---:|---|---|---|
-| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Offizielle Trendshift-Auszeichnung · TypeScript-Tagesrangliste" width="230" /></a> | Trendshift Tagesrangliste · TypeScript · Offizielle Auszeichnung |
+| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift Tagesrangliste · TypeScript · Offizielle Auszeichnung" width="230" /></a> | Trendshift Tagesrangliste · TypeScript · Offizielle Auszeichnung |
+| **#6** | [Kalenderwoche 49, 2026](https://trendshift.io/weekly/2026/49?language=TypeScript) | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift Wochenrangliste · TypeScript · Offizielle Auszeichnung" width="230" /></a> | Trendshift Wochenrangliste · TypeScript · Offizielle Auszeichnung |
+| **#12** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift Tagesrangliste · Alle Sprachen · Offizielle Auszeichnung" width="230" /></a> | Trendshift Tagesrangliste · Alle Sprachen · Offizielle Auszeichnung |
+
+### Live-Trending-Ranglisten
+
+Beste bestätigte Live-Snapshot-Platzierungen in den Tages- und Wochenranglisten von Trendshift und GitHub Trending (nach Platzierung, sprachübergreifend zuerst, dann neueste).
+
+| Platz | Erreicht (UTC) | Abzeichen | Rangliste |
+|---:|---|---|---|
 | **#1** | 2026-12-13 00:30:10 | <a href="https://trendshift.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-all-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-all-1.svg" alt="Trendshift daily · all languages #1" width="255" height="44" /></picture></a> | Trendshift Tagesrangliste · Alle Sprachen |
+| **#1** | 2026-12-14 00:35:14 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-1.svg" alt="Trendshift weekly · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift Wochenrangliste · TypeScript |
+| **#1** | 2026-11-27 01:33:34 | <a href="https://trendshift.io/?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-typescript-1.svg" alt="Trendshift daily · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift Tagesrangliste · TypeScript |
+| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift Wochenrangliste · Alle Sprachen |
+
+### Themen-Ranglisten
+
+Beste bestätigte Platzierungen in GitHub-Themen zum Simultandolmetschen, sortiert nach der Gesamtzahl der Stars.
+
+| Platz | Erreicht (UTC) | Abzeichen | Rangliste |
+|---:|---|---|---|
 | **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1-de.svg" alt="#1 Repository Of KI-Übersetzer · GitHub-Themen · Nach Stars sortiert" width="255" height="60" /></picture></a> | GitHub-Thema · ai-translator |
 | **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1-de.svg" alt="#1 Repository Of Sprachübersetzer · GitHub-Themen · Nach Stars sortiert" width="255" height="60" /></picture></a> | GitHub-Thema · voice-translator |
 | **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-de.svg" alt="#1 Repository Of Simultandolmetschen · GitHub-Themen · Nach Stars sortiert" width="255" height="60" /></picture></a> | GitHub-Thema · simultaneous-interpreting |
@@ -122,8 +128,6 @@ Die offizielle Trendshift-Auszeichnung steht an erster Stelle. Jede Rangliste ze
 | **#1** | 2026-11-26 08:45:54 | <a href="https://github.com/topics/speech-to-speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-de.svg" alt="#1 Repository Of Sprache-zu-Sprache-Übersetzung · GitHub-Themen · Nach Stars sortiert" width="255" height="60" /></picture></a> | GitHub-Thema · speech-to-speech-translation |
 | **#2** | 2026-12-06 14:37:45 | <a href="https://github.com/topics/realtime-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-realtime-translator-2-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-realtime-translator-2-de.svg" alt="#2 Repository Of Echtzeit-Übersetzer · GitHub-Themen · Nach Stars sortiert" width="255" height="44" /></picture></a> | GitHub-Thema · realtime-translator |
 | **#2** | 2026-12-06 14:35:55 | <a href="https://github.com/topics/bilingual-subtitles?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-de.svg" alt="#2 Repository Of Zweisprachige Untertitel · GitHub-Themen · Nach Stars sortiert" width="255" height="44" /></picture></a> | GitHub-Thema · bilingual-subtitles |
-| **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift Wochenrangliste · TypeScript |
-| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift Wochenrangliste · Alle Sprachen |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5-de.svg" alt="#5 Repository Of Sprachübersetzung · GitHub-Themen · Nach Stars sortiert" width="255" height="44" /></picture></a> | GitHub-Thema · speech-translation |
 | **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-de-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13-de.svg" alt="#13 Repository Of Stimmklonen · GitHub-Themen · Nach Stars sortiert" width="255" height="44" /></picture></a> | GitHub-Thema · voice-cloning |
 

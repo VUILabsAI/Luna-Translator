@@ -86,6 +86,15 @@ export function detectSpeechOnsetMs(pcmBytes, threshold = SPEECH_ONSET_RMS_THRES
   return 0
 }
 
+/**
+ * Wall-clock offset of speech onset at the relay. Audio is sent every
+ * CHUNK_MS / pace, so onset in the stream lands at onsetMs / pace. pace 0 sends
+ * without waiting, so there is no pacing delay to subtract.
+ */
+export function effectiveOnsetMs(onsetMs, pace) {
+  return pace > 0 ? onsetMs / pace : 0
+}
+
 /** Compute nearest-rank percentile (e.g. p=50 or p=90) over finite numbers. */
 export function percentile(values, p) {
   const sorted = values.filter(v => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b)
@@ -143,6 +152,7 @@ export function parseXCometJson(rawText) {
       return {
         systemScore: typeof parsed.system_score === 'number' ? Number(parsed.system_score.toFixed(4)) : null,
         segmentCount: Array.isArray(parsed.segments) ? parsed.segments.length : 0,
+        entryCount: Array.isArray(parsed.segments) ? parsed.segments.length : 0,
         errorSpans: Array.isArray(parsed.segments)
           ? parsed.segments.reduce((n, seg) => n + (Array.isArray(seg.errors) ? seg.errors.length : 0), 0)
           : 0,
@@ -156,7 +166,7 @@ export function parseXCometJson(rawText) {
   const scores = entries.map(e => e?.COMET ?? e?.score).filter(v => typeof v === 'number' && Number.isFinite(v))
   const mean = scores.length > 0 ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(4)) : null
   const errorSpans = entries.reduce((n, seg) => n + (Array.isArray(seg?.errors) ? seg.errors.length : 0), 0)
-  return { systemScore: mean, segmentCount: scores.length, errorSpans }
+  return { systemScore: mean, segmentCount: scores.length, entryCount: entries.length, errorSpans }
 }
 
 /**
@@ -166,6 +176,7 @@ export function parseMetricXJsonl(rawText) {
   const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   const scores = []
   const byProvider = new Map()
+  const unlabelledScores = []
   for (const line of lines) {
     const row = JSON.parse(line)
     const val = row.prediction ?? row.score
@@ -175,6 +186,8 @@ export function parseMetricXJsonl(rawText) {
       const list = byProvider.get(row.provider) || []
       list.push(val)
       byProvider.set(row.provider, list)
+    } else {
+      unlabelledScores.push(val)
     }
   }
   const avg = arr => (arr.length > 0 ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(3)) : null)
@@ -182,7 +195,66 @@ export function parseMetricXJsonl(rawText) {
   for (const [provider, list] of byProvider.entries()) {
     perProvider[provider] = { mean: avg(list), count: list.length }
   }
-  return { overallMean: avg(scores), count: scores.length, perProvider }
+  return {
+    overallMean: avg(scores),
+    count: scores.length,
+    perProvider,
+    unlabelled: { mean: avg(unlabelledScores), count: unlabelledScores.length },
+  }
+}
+
+/**
+ * Pure merge decision for score files. Returns new provider rows with
+ * `xcometScore` / `xcometErrorSpans` / `metricx24Score` filled in, or throws an
+ * Error when a score file does not belong to this run (foreign provider label,
+ * or row/segment count different from the run's `totalClips`).
+ * Count checks are skipped for rows without a numeric `totalClips` (older summaries).
+ */
+export function mergeScoresIntoSummary(summary, { metricx = null, xcometByProvider = {} } = {}) {
+  const rows = Array.isArray(summary?.providers) ? summary.providers : []
+  const names = rows.map(r => r.provider)
+  const hasClips = row => typeof row.totalClips === 'number' && Number.isFinite(row.totalClips)
+
+  let metricxFallback = null
+  if (metricx) {
+    const labelled = Object.keys(metricx.perProvider || {})
+    const foreign = labelled.filter(p => !names.includes(p))
+    if (foreign.length > 0) {
+      throw new Error(`MetricX file has rows for provider(s) not in this run: ${foreign.join(', ')} (run has: ${names.join(', ') || 'none'}). Stale or foreign score file?`)
+    }
+    const unlabelledCount = metricx.unlabelled?.count ?? 0
+    if (unlabelledCount > 0) {
+      if (labelled.length > 0) {
+        throw new Error('MetricX file mixes provider-labelled and unlabelled rows; cannot tell which provider the unlabelled rows belong to.')
+      }
+      if (names.length !== 1) {
+        throw new Error(`MetricX file has unlabelled rows but the run has ${names.length} providers; add a "provider" field to each row.`)
+      }
+      metricxFallback = metricx.unlabelled
+    }
+  }
+
+  return rows.map(row => {
+    const next = { ...row }
+    const xc = xcometByProvider[row.provider]
+    if (xc) {
+      // entryCount counts segments regardless of score validity; 0 with a system score means no segment list (skip check).
+      const xcCountKnown = xc.entryCount > 0 || xc.systemScore === null
+      if (hasClips(row) && xcCountKnown && xc.entryCount !== row.totalClips) {
+        throw new Error(`xCOMET file for "${row.provider}" has ${xc.entryCount} segment(s) but the run has ${row.totalClips} clip(s).`)
+      }
+      next.xcometScore = xc.systemScore
+      next.xcometErrorSpans = xc.errorSpans
+    }
+    const mx = metricx?.perProvider?.[row.provider] || metricxFallback
+    if (mx) {
+      if (hasClips(row) && mx.count !== row.totalClips) {
+        throw new Error(`MetricX file has ${mx.count} row(s) for "${row.provider}" but the run has ${row.totalClips} clip(s).`)
+      }
+      next.metricx24Score = mx.mean
+    }
+    return next
+  })
 }
 
 function fmtMs(val) {

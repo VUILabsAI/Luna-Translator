@@ -63,6 +63,8 @@ func (a Adapter) Run(
 		return fmt.Errorf("连接 Qwen ASR Realtime 失败: %w", err)
 	}
 	defer connection.Close()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	go func() {
 		<-ctx.Done()
 		_ = connection.Close()

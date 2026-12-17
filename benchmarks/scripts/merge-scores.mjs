@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { parseMetricXJsonl, parseXCometJson, renderMarkdownReport } from './benchmark-lib.mjs'
+import { mergeScoresIntoSummary, parseMetricXJsonl, parseXCometJson, renderMarkdownReport } from './benchmark-lib.mjs'
 
 function parseArgs(argv) {
   const args = {}
@@ -37,18 +37,26 @@ if (existsSync(metricxFile)) {
   scorers.add(args['metricx-model'] || 'MetricX-24 ([0, 25] ↓)')
 }
 
+const xcometByProvider = {}
 for (const row of summary.providers || []) {
   const xcometFile = join(dir, `scores-xcomet-${row.provider}.json`)
   if (existsSync(xcometFile)) {
-    const xc = parseXCometJson(readFileSync(xcometFile, 'utf8'))
-    row.xcometScore = xc.systemScore
-    row.xcometErrorSpans = xc.errorSpans
+    xcometByProvider[row.provider] = parseXCometJson(readFileSync(xcometFile, 'utf8'))
     scorers.add(args['xcomet-model'] || 'xCOMET ([0, 1] ↑)')
   }
-  if (metricxParsed?.perProvider?.[row.provider]) {
-    row.metricx24Score = metricxParsed.perProvider[row.provider].mean
-  } else if (metricxParsed && (summary.providers || []).length === 1 && metricxParsed.overallMean !== null) {
-    row.metricx24Score = metricxParsed.overallMean
+}
+
+try {
+  summary.providers = mergeScoresIntoSummary(summary, { metricx: metricxParsed, xcometByProvider })
+} catch (err) {
+  console.error(`[merge-scores] ${err.message}`)
+  process.exit(1)
+}
+
+for (const row of summary.providers) {
+  const scored = row.xcometScore !== undefined || row.metricx24Score !== undefined
+  if (scored && !(typeof row.totalClips === 'number' && Number.isFinite(row.totalClips))) {
+    console.warn(`[merge-scores] Warning: "${row.provider}" has no totalClips in summary.json; score count checks were skipped.`)
   }
 }
 

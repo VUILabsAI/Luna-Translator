@@ -19,6 +19,7 @@ import {
   STOP_SILENCE_MS,
   computeHotwordHitRate,
   detectSpeechOnsetMs,
+  effectiveOnsetMs,
   loadManifest,
   parsePcm16Wav,
   pcm16Rms,
@@ -49,6 +50,7 @@ Run & Output:
   --track <name>                Benchmark track tag: fleurs | realsi | covost2 | custom (default: custom)
   --region <label>              Network region label recorded in config.json (default: local)
   --pace <number>               Streaming speed multiplier (default: 1.0; use 1.0 for official runs)
+                                TTFT/TTFA subtract speech onset scaled by pace; 0 streams without waiting
   --timeout-sec <number>        Max wait seconds for session start or after stop (default: 30)
   --out <dir>                   Output directory (default: benchmarks/results/<date>-<track>-run)
 `)
@@ -82,6 +84,7 @@ function toWsUrl(baseUrl, pathAndQuery) {
 async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, targetLanguage, pace, timeoutMs }) {
   const wav = parsePcm16Wav(readFileSync(clip.resolved_audio_path))
   const onsetMs = detectSpeechOnsetMs(wav.pcmBytes)
+  const wallOnsetMs = effectiveOnsetMs(onsetMs, pace)
   const session = await fetchJson(new URL('/api/consumer/ws/session', baseUrl), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -157,7 +160,7 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
         clearTimeout(timer)
         startedAcked = true
         streamStartedAt = Date.now()
-        events.push({ clipId: clip.id, provider, t_ms: 0, type: 'session_started', speech_onset_ms: onsetMs })
+        events.push({ clipId: clip.id, provider, t_ms: 0, type: 'session_started', speech_onset_ms: onsetMs, effective_onset_ms: wallOnsetMs })
 
         // Stream PCM16 in 100 ms chunks at configured pace, then 1.2 s zero tail + stop.
         try {
@@ -199,7 +202,7 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
         const transcript = direction === 'translation' ? translation : sourceText
         if (text.trim()) {
           if (direction === 'translation' && firstTextMs === null) {
-            firstTextMs = Math.max(0, tMs - onsetMs)
+            firstTextMs = Math.max(0, tMs - wallOnsetMs)
           }
           // Both update and done are cumulative snapshots, not per-turn appends.
           if (kind !== 'delta') transcript[kind] = text
@@ -215,7 +218,7 @@ async function runSingleClip({ baseUrl, token, provider, clip, sourceLanguage, t
         const raw = Buffer.from(payload.audio, 'base64')
         const hasSignal = pcm16Rms(raw) > 0
         if (hasSignal && firstAudioMs === null) {
-          firstAudioMs = Math.max(0, tMs - onsetMs)
+          firstAudioMs = Math.max(0, tMs - wallOnsetMs)
         }
         const rate = Number.isFinite(payload.sampleRate) && payload.sampleRate > 0
           ? payload.sampleRate : outputSampleRate
@@ -279,6 +282,13 @@ async function main() {
   const timeoutMs = Number(args['timeout-sec'] || '30') * 1000
   if (!Number.isFinite(pace) || pace < 0) throw new Error('--pace must be a non-negative number')
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('--timeout-sec must be a positive number')
+  let limit = null
+  if (args.limit !== undefined) {
+    limit = Number(args.limit)
+    if (args.limit.trim() === '' || !Number.isInteger(limit) || limit <= 0) {
+      throw new Error('--limit must be a positive integer')
+    }
+  }
   const track = args.track || 'custom'
   const region = args.region || 'local'
 
@@ -293,7 +303,7 @@ async function main() {
   let clips
   if (args.manifest) {
     clips = loadManifest(args.manifest)
-    if (args.limit) clips = clips.slice(0, Math.max(1, Number(args.limit)))
+    if (limit !== null) clips = clips.slice(0, limit)
   } else {
     const resolvedAudio = resolve(args.wav)
     const wav = parsePcm16Wav(readFileSync(resolvedAudio))

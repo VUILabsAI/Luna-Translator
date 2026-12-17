@@ -54,9 +54,9 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 
 Windows PowerShell에서는 저장소 루트에서 `./start.ps1`을 실행하세요. 시작이 끝나면 <http://localhost:8088>을 열고 시작 시 출력된 워크스페이스 비밀번호로 로그인합니다.
 
-기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 최우선 추천 **`LUNA_API_KEY`**([Luna 공개 API](https://simultrans.lunalabs.cn/api-docs): 가입 시 약 10분 무료 동시통역 크레딧 제공, 14개 입력 언어 / 19개 출력 언어, 광둥어 음성·용어 핫워드·VAD 지원) 또는 `OPENAI_API_KEY` / `GEMINI_API_KEY`를 설정한 뒤 다시 시작하세요. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정(영어)](docs/providers.en.md)을 참고하세요. 다중 API 비교 벤치마크 및 평가 데이터셋 기여는 [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90)에서 참여할 수 있습니다.
+기본 시뮬레이션 모드에서는 API 키 없이 정해진 예제 자막, 기록, 공유 기능을 체험할 수 있습니다. 실제 번역을 사용하려면 `.env.example`을 `.env`로 복사하고 `DEMO_MODE=false`와 최우선 추천 **`LUNA_API_KEY`**([Luna 공개 API](https://simultrans.lunalabs.cn/api): 가입 시 약 10분 무료 동시통역 크레딧 제공, 14개 입력 언어 / 19개 출력 언어, 광둥어 음성·용어 핫워드·VAD 지원) 또는 `OPENAI_API_KEY` / `GEMINI_API_KEY`를 설정한 뒤 다시 시작하세요. 자세한 내용은 [배포 안내](docs/deployment.md)와 [공급자 설정(영어)](docs/providers.en.md)을 참고하세요. 다중 API 비교 벤치마크 및 평가 데이터셋 기여는 [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90)에서 참여할 수 있습니다.
 
-동시통역 API를 직접 호출해 연동하려면(`X-API-Key`) **[해외/글로벌 API 문서(`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** 또는 **[중국 본토 API 문서(`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** 및 [Go API 빠른 시작(영어)](examples/quickstart/README.en.md)을 참고하세요. 자체 호스팅 에디션의 Luna 연결에는 Bearer 인증을 사용합니다.
+동시통역 API를 직접 호출해 연동하려면(`X-API-Key`) **[해외/글로벌 API 문서(`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)**([글로벌 콘솔 / API 키 발급](https://www.vuilabs.ai?referralCode=gh_interpret)) 또는 **[중국 본토 API 문서(`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)** 및 [Go API 빠른 시작(영어)](examples/quickstart/README.en.md)을 참고하세요. 자체 호스팅 에디션의 Luna 연결에는 Bearer 인증을 사용합니다.
 
 ## 데모 및 다운로드
 
@@ -78,32 +78,38 @@ Windows PowerShell에서는 저장소 루트에서 `./start.ps1`을 실행하세
 | **P0** | [회의·양방향 통화](solutions/calls/README.en.md)·[OBS 방송](solutions/livestream/README.en.md)·클라이언트 확장 | 가상 마이크 라우팅(BlackHole / VB-CABLE / PipeWire), OBS 외부 프로세스 자막 오버레이(`/overlay` **출시됨** [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)), SRT/VTT 내보내기(**출시됨** [#92](https://github.com/VUILabsAI/Luna-Translator/pull/92)), **Chrome 확장 프로그램**(브라우저 탭 오디오 캡처 및 페이지 내 이중 언어 자막), Windows/Linux 데스크톱 클라이언트. | [#49](https://github.com/VUILabsAI/Luna-Translator/issues/49), [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45), [#77](https://github.com/VUILabsAI/Luna-Translator/issues/77), [#56](https://github.com/VUILabsAI/Luna-Translator/issues/56), [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42) |
 | **P1** | [강의 1:N](solutions/classroom/README.en.md)·대면 대화·회의록·음성 복제 | QR 코드 다국어 룸 브로드캐스트, 자동 언어 감지(Auto-LID) 분할 대면 모드, 화자 분리 및 AI 회의록, 화자 음색 보존/음성 복제, OBS 독립 번역 오디오 트랙, Homebrew / F-Droid 배포. | [#57](https://github.com/VUILabsAI/Luna-Translator/issues/57), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58), [#59](https://github.com/VUILabsAI/Luna-Translator/issues/59), [#50](https://github.com/VUILabsAI/Luna-Translator/issues/50), [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60), [#61](https://github.com/VUILabsAI/Luna-Translator/issues/61), [#62](https://github.com/VUILabsAI/Luna-Translator/issues/62) |
 
-## Trendshift 공식 기록
-
-| 순위표 | 순위 | 달성 날짜 또는 주차 |
-|---|---:|---|
-| TypeScript 일간 | **#1** | 2026-11-29 |
-| 전체 언어 일간 | **#12** | 2026-11-29 |
-| TypeScript 주간 | **#6** | [2026년 49주차](https://trendshift.io/weekly/2026/49?language=TypeScript) |
-
-<p>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift 공식 기록 · 전체 언어 일간 순위" width="250" /></a>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift 공식 기록 · TypeScript 주간 6위" width="250" /></a>
-</p>
-
 ## 순위 기록
-
-아래 표에는 관측 시각과 함께 기록한 실시간 최고 순위와 GitHub 토픽 순위를 표시합니다.
 
 <!-- rankings:records:start -->
 <!-- scripts/readme-badges.mjs로 생성했습니다. docs/rankings.json을 수정한 뒤 다시 실행하세요. -->
 
-Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확인된 최고 순위를 표시합니다. 순위가 같으면 전체 언어 순위표를 먼저 표시하고, 그다음에는 최근 기록부터 표시합니다. GitHub 토픽 순위는 누적 스타 수를 기준으로 합니다.
+### 공식 업적 순위
+
+[Trendshift 공식 업적 페이지](https://trendshift.io/repositories/379533#achievements)에서 인증하고 호스팅하는 공식 배지입니다.
 
 | 순위 | 기록 시각(UTC) | 배지 | 순위표 |
 |---:|---|---|---|
-| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 공식 기록 · TypeScript 일간 순위" width="230" /></a> | Trendshift 일간 · TypeScript · 공식 기록 |
+| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 일간 · TypeScript · 공식 기록" width="230" /></a> | Trendshift 일간 · TypeScript · 공식 기록 |
+| **#6** | [2026년 49주차](https://trendshift.io/weekly/2026/49?language=TypeScript) | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift 주간 · TypeScript · 공식 기록" width="230" /></a> | Trendshift 주간 · TypeScript · 공식 기록 |
+| **#12** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift 일간 · 전체 언어 · 공식 기록" width="230" /></a> | Trendshift 일간 · 전체 언어 · 공식 기록 |
+
+### 실시간 트렌딩 순위
+
+Trendshift 및 GitHub Trending 일간/주간 순위에서 확인된 최고 스냅샷 기록입니다(순위순, 동순위 시 전체 언어 우선, 최신순).
+
+| 순위 | 기록 시각(UTC) | 배지 | 순위표 |
+|---:|---|---|---|
 | **#1** | 2026-12-13 00:30:10 | <a href="https://trendshift.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-all-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-all-1.svg" alt="Trendshift daily · all languages #1" width="255" height="44" /></picture></a> | Trendshift 일간 · 전체 언어 |
+| **#1** | 2026-12-14 00:35:14 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-1.svg" alt="Trendshift weekly · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift 주간 · TypeScript |
+| **#1** | 2026-11-27 01:33:34 | <a href="https://trendshift.io/?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-typescript-1.svg" alt="Trendshift daily · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift 일간 · TypeScript |
+| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 주간 · 전체 언어 |
+
+### 토픽 순위
+
+누적 스타 수 기준으로 집계된 동시 통역 관련 GitHub 토픽별 최고 순위입니다.
+
+| 순위 | 기록 시각(UTC) | 배지 | 순위표 |
+|---:|---|---|---|
 | **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1-ko.svg" alt="#1 Repository Of AI 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · ai-translator |
 | **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1-ko.svg" alt="#1 Repository Of 음성 번역기 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · voice-translator |
 | **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-ko.svg" alt="#1 Repository Of 동시 통역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · simultaneous-interpreting |
@@ -122,8 +128,6 @@ Trendshift 공식 기록을 맨 위에 표시합니다. 각 순위표에서 확�
 | **#1** | 2026-11-26 08:45:54 | <a href="https://github.com/topics/speech-to-speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-ko.svg" alt="#1 Repository Of 음성 간 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="60" /></picture></a> | GitHub 토픽 · speech-to-speech-translation |
 | **#2** | 2026-12-06 14:37:45 | <a href="https://github.com/topics/realtime-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-realtime-translator-2-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-realtime-translator-2-ko.svg" alt="#2 Repository Of 실시간 번역 도구 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · realtime-translator |
 | **#2** | 2026-12-06 14:35:55 | <a href="https://github.com/topics/bilingual-subtitles?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-ko.svg" alt="#2 Repository Of 이중 언어 자막 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · bilingual-subtitles |
-| **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift 주간 · TypeScript |
-| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 주간 · 전체 언어 |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5-ko.svg" alt="#5 Repository Of 음성 번역 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · speech-translation |
 | **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ko-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13-ko.svg" alt="#13 Repository Of 음성 복제 · GitHub 토픽 순위 · 스타 수 기준" width="255" height="44" /></picture></a> | GitHub 토픽 · voice-cloning |
 

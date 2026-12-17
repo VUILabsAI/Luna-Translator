@@ -53,7 +53,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 # 或本地源码构建启动：./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。如需在自有应用中直接调用官方同传 API：中国大陆用户请看 **[国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)**，海外用户请看 **[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)**（含 [Go 快速开始示例](examples/quickstart/README.md)）。
+Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。如需在自有应用中直接调用官方同传 API：中国大陆用户请看 **[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)**，海外用户请看 **[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)**（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret) · [Go 快速开始示例](examples/quickstart/README.md)）。
 
 ### 核心能力与使用场景速查
 
@@ -72,7 +72,7 @@ Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultran
 | **上手耗时** | **10 秒** — App Store 下载或打开官网即用，无需配置 API Key | **60 秒** — Docker Compose 启动，自行接入 OpenAI / Gemini / Luna / 百炼密钥 |
 | **客户端形态** | 成品 iOS App Store（[**大陆**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**香港**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**美区**](https://apps.apple.com/us/app/luna-translator/id6806330215)）、[**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest)、[**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) 与网页版（见[**官网**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github)） | 全开源 Web、iOS（Xcode）、macOS（SwiftPM）、Android（Gradle）与 Go 后端 |
 | **核心能力** | 官方托管同传模型、源文纠错不断流零积压实时字幕、可定制 macOS 悬浮字幕、原声克隆、多端同步与持续版本更新 | BYOK OpenAI Realtime / Gemini Live / Luna API、进程外零崩溃 OBS `/overlay`、SRT/WebVTT 导出、历史搜索跳播与一键评测 CLI |
-| **快速入口** | [**国内官网（`lunalabs.cn`）→**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [**国际官网（`vuilabs.ai`）→**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · **iOS：**[大陆](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) / [香港](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [美区](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60 秒 Docker 自托管指南 →**](#安装与快速开始) · **同传 API 文档：**[**中国大陆**](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) / [**海外国际**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) |
+| **快速入口** | [**国内官网（`lunalabs.cn`）→**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [**国际官网（`vuilabs.ai`）→**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · **iOS：**[大陆](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) / [香港](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [美区](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60 秒 Docker 自托管指南 →**](#安装与快速开始) · **同传 API 文档：**[**中国大陆**](https://simultrans.lunalabs.cn/api) / [**海外国际**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)） |
 
 ### 为什么选择 Luna Translator？（同类方案横向对比）
 
@@ -208,7 +208,7 @@ node benchmarks/scripts/run-benchmark.mjs \
 
 ## 安装与快速开始
 
-> 社区版可在本机运行模拟体验，无需模型 API Key。只需要直接调用同传 API 时，中国大陆用户请看 [国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)，海外用户请看 [海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) 及 [Go API 快速开始](examples/quickstart/README.md)（使用 `X-API-Key`）。社区版通过 [Bearer 模型适配器](docs/providers.md#luna-公共-api首选专用同传)接入自己的模型服务。
+> 社区版可在本机运行模拟体验，无需模型 API Key。只需要直接调用同传 API 时，中国大陆用户请看 [国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)，海外用户请看 [海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[获取海外 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）及 [Go API 快速开始](examples/quickstart/README.md)（使用 `X-API-Key`）。社区版通过 [Bearer 模型适配器](docs/providers.md#luna-公共-api首选专用同传)接入自己的模型服务。
 
 ### 1. 下载项目
 
@@ -259,7 +259,7 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 
 | 能力 | 推荐服务 | 接入准备 | 在社区版中的用途 |
 |---|---|---|---|
-| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY`（注册即送约 10 分钟额度） | 支持 **14 种输入语言、19 种输出语言**（见 [API 文档](https://simultrans.lunalabs.cn/api-docs)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
+| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api)** | `LUNA_API_KEY`（注册即送约 10 分钟额度） | 支持 **14 种输入语言、19 种输出语言**（见 [API 文档](https://simultrans.lunalabs.cn/api)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
 | 全球通用 BYOK 同传 | [OpenAI Realtime API](docs/providers.md#openai-realtime-api全球通用-byok) | `OPENAI_API_KEY` | 18 种输入/输出语言实时语音同传，服务端自动完成 `16 kHz → 24 kHz` 重采样与并行原文转写。 |
 | 全球通用 BYOK 同传 | [Google Gemini Live API](docs/providers.md#google-gemini-live-api全球通用-byok) | `GEMINI_API_KEY` | 直接推流 `16 kHz` PCM16（`gemini-4-live-translate`），输出 24 kHz 译音，支持源语种自动识别与可选预设音色。 |
 | 原文识别 | [百炼 `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API Key、工作空间与地域 | 为 Luna 链路补充原文字幕。 |
@@ -270,7 +270,7 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 
 ```dotenv
 # 方案 1（首选，专用同传）：Luna 公共 API — 支持 14 种输入、19 种输出语言，含粤语音轨、术语热词与可选 VAD（注册即送约 10 分钟同传额度）。
-# API 文档与密钥申请：https://simultrans.lunalabs.cn/api-docs
+# API 文档与密钥申请：https://simultrans.lunalabs.cn/api
 DEMO_MODE=false
 LUNA_API_KEY=your-luna-api-key
 # 可选热词与推理侧 VAD：
@@ -341,7 +341,7 @@ python3 scripts/check-public-content.py
 | `backend/providers/` | 外部模型服务客户端适配器。 |
 | [`benchmarks/`](benchmarks/README.zh-CN.md) | 实时同传模型评测基准框架（`FLEURS`、`RealSI`、`CoVoST 2`）、报告模板与社区榜单。 |
 | [`solutions/`](solutions/README.md) | 会议、听课、直播和通话的场景指南与接入范围。 |
-| [`examples/quickstart/`](examples/quickstart/README.md) | 可运行的同传 v3 Go 示例（支持[中国大陆](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)与[海外国际](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)接口）。 |
+| [`examples/quickstart/`](examples/quickstart/README.md) | 可运行的同传 v3 Go 示例（支持[中国大陆](https://simultrans.lunalabs.cn/api)与[海外国际](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)接口）。 |
 | `docs/` | 架构、部署、服务接入、验收与路线图。 |
 
 ## 部署范围与验收说明
@@ -358,7 +358,7 @@ python3 scripts/check-public-content.py
 | 国际通用（`vuilabs.ai`） | [国际官网（English）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | [打开国际网页版](https://simultrans.vuilabs.ai/) |
 | 美国（北美） | [北美官网（English）](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [打开北美网页版](https://simultrans.vuilabs.ai/us/) |
 
-官方网页版与独立部署的社区工作区使用各自的账号和数据。国际和北美网页版需要先登录。官方同传 API 的能力和协议见[国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)与[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)。
+官方网页版与独立部署的社区工作区使用各自的账号和数据。国际和北美网页版需要先登录。官方同传 API 的能力和协议见[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)与[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）。
 
 ### 官方移动端预览
 
@@ -387,34 +387,38 @@ python3 scripts/check-public-content.py
   <img src="https://img.shields.io/github/languages/top/VUILabsAI/Luna-Translator" alt="仓库主要语言" />
 </p>
 
-### Trendshift 官方成就
-
-Luna 在 [Trendshift 官方成就页](https://trendshift.io/repositories/379533#achievements) 获得以下排名。
-
-| 榜单 | 名次 | 首次获得 |
-|---|---:|---|
-| TypeScript 日榜 | **第 1 名** | 2026-11-29 |
-| 全语言日榜 | **第 12 名** | 2026-11-29 |
-| TypeScript 周榜 | **第 6 名** | [2026 年第 49 周](https://trendshift.io/weekly/2026/49?language=TypeScript) |
-
-下方榜单记录汇总另有时间戳的实时榜单历史最佳名次与 GitHub 主题排名。
-
-<p>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift 官方成就：全语言日榜" width="250" /></a>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift 官方成就 · TypeScript 周榜第 6 名" width="250" /></a>
-</p>
-
 ### 榜单记录
 
 <!-- rankings:records:start -->
 <!-- 由 scripts/readme-badges.mjs 生成，请修改 docs/rankings.json 后重新运行 -->
 
-Trendshift 官方成就置顶。 每个榜单展示已核验的历史最佳。按名次从高到低排列，同名次优先展示全站榜，再按获得时间从新到旧。GitHub 主题按累计 Star 排序。
+#### 官方成就榜单
+
+由 [Trendshift 官方成就页](https://trendshift.io/repositories/379533#achievements) 认证并实时托管的平台成就徽章。
 
 | 名次 | 获得时间（UTC） | 徽章 | 说明 |
 |---:|---|---|---|
-| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 官方成就 · TypeScript 日榜" width="230" /></a> | Trendshift 日榜 · TypeScript · 官方成就 |
+| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift 日榜 · TypeScript · 官方成就" width="230" /></a> | Trendshift 日榜 · TypeScript · 官方成就 |
+| **#6** | [2026 年第 49 周](https://trendshift.io/weekly/2026/49?language=TypeScript) | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift 周榜 · TypeScript · 官方成就" width="230" /></a> | Trendshift 周榜 · TypeScript · 官方成就 |
+| **#12** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift 日榜 · 全语言 · 官方成就" width="230" /></a> | Trendshift 日榜 · 全语言 · 官方成就 |
+
+#### 实时热度榜单
+
+Trendshift 与 GitHub Trending 日榜 / 周榜已核验的实时快照历史最佳（按名次从高到低排列，同名次优先展示全语言榜，再按获得时间从新到旧）。
+
+| 名次 | 获得时间（UTC） | 徽章 | 说明 |
+|---:|---|---|---|
 | **#1** | 2026-12-13 00:30:10 | <a href="https://trendshift.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-all-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-all-1.svg" alt="Trendshift daily · all languages #1" width="255" height="44" /></picture></a> | Trendshift 日榜 · 全语言 |
+| **#1** | 2026-12-14 00:35:14 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-1.svg" alt="Trendshift weekly · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift 周榜 · TypeScript |
+| **#1** | 2026-11-27 01:33:34 | <a href="https://trendshift.io/?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-typescript-1.svg" alt="Trendshift daily · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift 日榜 · TypeScript |
+| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 周榜 · 全语言 |
+
+#### 主题榜单
+
+GitHub Topics 各同声传译相关主题按累计 Star 排序的已核验历史最佳。
+
+| 名次 | 获得时间（UTC） | 徽章 | 说明 |
+|---:|---|---|---|
 | **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1-zh.svg" alt="#1 Repository Of AI 翻译器 · GitHub 主题榜 · 按 Star 排序" width="255" height="60" /></picture></a> | GitHub 主题 · ai-translator |
 | **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1-zh.svg" alt="#1 Repository Of 语音翻译器 · GitHub 主题榜 · 按 Star 排序" width="255" height="60" /></picture></a> | GitHub 主题 · voice-translator |
 | **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-zh.svg" alt="#1 Repository Of 同声传译 · GitHub 主题榜 · 按 Star 排序" width="255" height="60" /></picture></a> | GitHub 主题 · simultaneous-interpreting |
@@ -433,8 +437,6 @@ Trendshift 官方成就置顶。 每个榜单展示已核验的历史最佳。�
 | **#1** | 2026-11-26 08:45:54 | <a href="https://github.com/topics/speech-to-speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-zh.svg" alt="#1 Repository Of 语音到语音翻译 · GitHub 主题榜 · 按 Star 排序" width="255" height="60" /></picture></a> | GitHub 主题 · speech-to-speech-translation |
 | **#2** | 2026-12-06 14:37:45 | <a href="https://github.com/topics/realtime-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-realtime-translator-2-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-realtime-translator-2-zh.svg" alt="#2 Repository Of 实时翻译器 · GitHub 主题榜 · 按 Star 排序" width="255" height="44" /></picture></a> | GitHub 主题 · realtime-translator |
 | **#2** | 2026-12-06 14:35:55 | <a href="https://github.com/topics/bilingual-subtitles?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-zh.svg" alt="#2 Repository Of 双语字幕 · GitHub 主题榜 · 按 Star 排序" width="255" height="44" /></picture></a> | GitHub 主题 · bilingual-subtitles |
-| **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift 周榜 · TypeScript |
-| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift 周榜 · 全语言 |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5-zh.svg" alt="#5 Repository Of 语音翻译 · GitHub 主题榜 · 按 Star 排序" width="255" height="44" /></picture></a> | GitHub 主题 · speech-translation |
 | **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-zh-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13-zh.svg" alt="#13 Repository Of 声音克隆 · GitHub 主题榜 · 按 Star 排序" width="255" height="44" /></picture></a> | GitHub 主题 · voice-cloning |
 

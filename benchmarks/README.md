@@ -1,113 +1,280 @@
-# Luna Translator benchmarks
+# Simultaneous Interpretation Model Benchmarks & Evaluation Framework
 
-**English** · [简体中文](README.zh-CN.md) · [Project home](../README.md)
+[简体中文](README.zh-CN.md) · **English**
 
-On RealSI long talks, LunaLT ranked second only to Qwen3.8-LiveTranslate in translation quality (XCOMET) in both directions, with **the lowest text lag** of all systems tested. LunaLT’s text lag was **79.6% lower for Chinese to English** and **66.0% lower for English to Chinese** than Qwen3.8-LiveTranslate’s. LunaLT also had the lowest text lag in **all 15 directions** in the multilingual FLEURS comparison.
+> **Mission:** Luna Translator is built to be the **world's fastest, most accurate, and most scenario-ready simultaneous interpreting product & open-source solution** — grounded in open, auditable latency (`TTFT` / `TTFA` / `StreamLAAL`), semantic quality (`xCOMET` / `MetricX-24`), and real-world scenario benchmarks.
 
-[RealSI](#realsi) · [FLEURS](#fleurs) · [ACL 60/60](#acl-6060)
+Luna Translator connects multiple real-time speech-to-speech simultaneous interpreting providers behind one unified Go streaming relay (`/ws/translate`):
 
-**Bold** marks the best result. ↑ Higher is better. ↓ Lower is better. XCOMET and MetricX measure translation quality. LAAL measures average text lag. All times are in seconds.
+- **[Luna Public API](https://simultrans.lunalabs.cn/api-docs)** — Dedicated simultaneous interpreting (**14 input / 19 output languages**, Cantonese `yue` audio, structured terminology hotwords, optional VAD)
+- **OpenAI Realtime API** (`gpt-realtime`, BYOK)
+- **Google Gemini Live API** (`gemini-4-live-translate`, BYOK)
+- **Alibaba Cloud Model Studio Qwen LiveTranslate** (`qwen3.5-livetranslate-flash-realtime`)
+- **Custom / Local Open-Source Pipelines** (e.g., Whisper / SenseVoice + local LLM + Kokoro / Piper TTS, see [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46))
 
-## RealSI
+This directory defines an **open, reproducible benchmark framework** so developers, researchers, and end-users can compare simultaneous interpreting models side-by-side on identical `16 kHz` audio streams across standard public benchmarks (**FLEURS**, **RealSI**, **CoVoST 2 / MuST-C**) and real-world community test sets.
 
-### Translation quality and latency on long talks
+- **Submit a benchmark report (structured form):** [New Model Benchmark Report](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml)
+- **Open benchmark & dataset hub:** [Issue #90](https://github.com/VUILabsAI/Luna-Translator/issues/90)
+- **Discuss results, subjective listening impressions & polls:** [GitHub Discussions](https://github.com/VUILabsAI/Luna-Translator/discussions)
 
-| System | ZH → EN<br>XCOMET ↑ | ZH → EN<br>MetricX ↓ | ZH → EN<br>LAAL ↓ | EN → ZH<br>XCOMET ↑ | EN → ZH<br>MetricX ↓ | EN → ZH<br>LAAL ↓ |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| LunaLT | 90.9 | **2.94** | **2.07** | 82.4 | 2.47 | **1.87** |
-| Qwen3.8-LiveTranslate | **91.3** | 3.46 | 10.15 | **83.0** | **2.44** | 5.50 |
-| Doubao SI 2.0 | 85.8 | 4.60 | 3.56 | 81.8 | 3.07 | 3.50 |
-| Gemini Live Translate | 82.7 | 7.12 | 2.94 | 76.9 | 3.90 | 2.61 |
-| GPT-Realtime-Translate | 84.5 | 4.62 | 4.28 | 67.2 | 3.97 | 5.20 |
-| Hy-SimulMT (Interleave) | 86.5 | 5.40 | 2.21 | 78.4 | 3.58 | 2.21 |
+---
 
-<details>
-<summary>Speech translation quality and voice similarity</summary>
+## 1. Benchmark Tracks (Standard Public Datasets + Real-World Scenarios)
 
-| System | ZH → EN<br>Voice similarity ↑ | ZH → EN<br>ASR-XCOMET ↑ | EN → ZH<br>Voice similarity ↑ | EN → ZH<br>ASR-XCOMET ↑ |
-| --- | ---: | ---: | ---: | ---: |
-| LunaLT | **54.3** | 88.2 | **40.9** | 80.1 |
-| Qwen3.8-LiveTranslate | 29.6 | **89.6** | 22.7 | **81.9** |
-| Gemini 3.5 Live Translate | 10.3 | 82.9 | 13.4 | 76.5 |
+To evaluate both **multilingual breadth** and **real-world live simultaneous interpreting pressure**, benchmarks are organized into 4 complementary tracks:
 
-</details>
+| Track | Dataset / Source | Audio Style & Length | Language Scope | Primary Focus |
+|---|---|---|---|---|
+| **Track 1 — Multilingual Breadth** | **[Google FLEURS](https://huggingface.co/datasets/google/fleurs)** ([paper: arXiv:2205.12446](https://arxiv.org/abs/2205.12446), CC-BY-4.0) | Clean read parallel speech (`16 kHz`, ~5–15 s utterances) | 102 languages (directly covers Luna's 14 input / 19 output matrix incl. `zh`, `en`, `ja`, `ko`, `de`, `fr`, `es`, `yue`) | Cross-lingual accuracy (**xCOMET** / **MetricX-24**), accent robustness, baseline `TTFT` / `TTFA`, fast reproducible regression checks |
+| **Track 2 — Real-World Simultaneous Interpreting** | **[RealSI](https://github.com/byteresearchcla/RealSI)** ([paper: arXiv:2407.14718](https://arxiv.org/abs/2407.14718)) | **Continuous 3–7 min** spontaneous & unprepared speeches across 10 real-world domains (Tech, Finance, Law, Healthcare, Education, etc.) | `zh → en` & `en → zh` | **Gold standard for live interpreting**: latency-vs-fidelity trade-off (`StreamLAAL`), long-form streaming stability, omission/hallucination rate, pause handling |
+| **Track 3 — Lectures & Diverse Speakers** | **[CoVoST 2](https://github.com/facebookresearch/covost)** / **MuST-C** / **CVSS** | Diverse crowd-sourced speakers (CoVoST 2), TED lectures (MuST-C), speech-to-speech pairs (CVSS) | `21 → en`, `en → 15`, TED talks | Long-form lecture coherence, multi-speaker accent generalization, speech-to-speech audio fidelity |
+| **Track 4 — Community Real-World Stress Tests** | `benchmarks/datasets/<name>/` (incl. built-in [`solutions/classroom/sample-zh.wav`](../solutions/classroom/sample-zh.wav)) | 15–120 s real-world clips (open-licensed or synthetic) | Any pair, esp. **Chinese–English code-switching**, **Cantonese (`yue`)**, **domain hotwords** | Terminology/hotword hit rate (`LUNA_HOTWORDS`), noisy meetings, fast technical talks, final-utterance preservation on stop |
 
-## FLEURS
+> **Licensing note:** Do **not** commit copyrighted third-party dataset audio (such as full FLEURS or RealSI audio archives) directly into this repository. Instead, commit only the lightweight metadata / subset IDs, evaluation scripts/configs, and Markdown/JSON benchmark reports under `benchmarks/results/`, referencing official upstream download instructions. Only small open-licensed (`CC0` / `CC-BY-4.0`) or synthetic custom clips may be committed under `benchmarks/datasets/`.
 
-### Chinese–English translation quality and latency
+---
 
-| Direction | System | XCOMET ↑ | MetricX ↓ | LAAL ↓ | First text ↓ |
-| --- | --- | ---: | ---: | ---: | ---: |
-| ZH → EN | LunaLT | 90.68 | 2.35 | **1.57** | **3.40** |
-|  | Qwen3.8-LiveTranslate | **91.69** | 2.41 | 2.72 | 4.94 |
-|  | Gemini 3.5 Live Translate | 79.56 | 5.17 | 2.73 | 4.97 |
-|  | Hy-SimulMT (Interleave) | 91.12 | **2.29** | 2.05 | 4.12 |
-| EN → ZH | LunaLT | **88.19** | **2.38** | **1.62** | **2.73** |
-|  | Qwen3.8-LiveTranslate | 87.30 | 2.74 | 2.53 | 3.73 |
-|  | Gemini 3.5 Live Translate | 79.34 | 3.94 | 2.71 | 4.01 |
-|  | Hy-SimulMT (Interleave) | 81.34 | 3.64 | 2.36 | 3.46 |
+## 2. Unified Evaluation Dimensions
 
-### Multilingual averages across 15 directions excluding Chinese–English
+Every benchmark submission should measure as many of the following dimensions as practical, clearly distinguishing **measured numbers** from **subjective notes**:
 
-| System | XCOMET ↑ | MetricX ↓ | LAAL ↓ | First text ↓ |
-| --- | ---: | ---: | ---: | ---: |
-| LunaLT | **87.0** | **2.75** | **1.61** | **3.04** |
-| Qwen3.8-LiveTranslate | 86.9 | 3.20 | 2.62 | 4.41 |
-| Gemini 3.5 Live Translate | 76.3 | 5.17 | 2.77 | 4.46 |
+| Category | Metric | Definition & Measurement Notes |
+|---|---|---|
+| **Latency** | **TTFT (ms, P50 / P90)** | Time from speech onset (first non-silent PCM frame) to first meaningful translated caption delta |
+| **Latency** | **TTFA (ms, P50 / P90)** | Time from speech onset to first non-silent translated TTS audio chunk |
+| **Latency (Long-Form)** | **StreamLAAL / AL (s)** | Simultaneous lagging metric on continuous 3–7 min streams (especially for **RealSI**) |
+| **Translation Fidelity (Primary)** | **xCOMET (`[0, 1]`, ↑ higher is better)** | Neural MT evaluation + error-span detection ([Unbabel/COMET](https://github.com/Unbabel/COMET): `Unbabel/XCOMET-XL` or `Unbabel/XCOMET-XXL`; supports both reference-based and reference-free QE) |
+| **Translation Fidelity (Primary)** | **MetricX-24 (`[0, 25]`, ↓ lower is better)** | Google WMT24 MQM error regression metric ([google-research/metricx](https://github.com/google-research/metricx): `google/metricx-24-hybrid-xl-v2p6` / `large` / `xxl`; `0` = no errors, supports reference-based & `--qe`) |
+| **Translation Fidelity (Auxiliary)** | **COMET-22 / chrF++ / BLEU / LLM-Judge** | Optional auxiliary metrics alongside xCOMET & MetricX-24 (state exact model/scorer version) |
+| **Interpreting Quality** | **Omission & Hallucination Rate** | Dropped clauses, invented content, or premature sentence cut-offs |
+| **Terminology** | **Hotword Hit Rate (%)** | Exact hit rate on proper nouns, acronyms, and domain jargon (e.g., `LUNA_HOTWORDS` on vs. off) |
+| **Speech & Streaming** | **Audio Naturalness / Flicker / Stop Drain** | TTS pronunciation & prosody (incl. Cantonese `yue`), subtitle flicker/revisions, final utterance preservation on Stop |
+| **Cost** | **Est. Cost per Minute (USD)** | Provider token/audio billing normalized to USD per minute of input audio |
 
-<details>
-<summary>Translation quality by direction (15 directions)</summary>
+---
 
-| Direction | LunaLT<br>XCOMET ↑ | Qwen3.8<br>XCOMET ↑ | Gemini 3.5<br>XCOMET ↑ | LunaLT<br>MetricX ↓ | Qwen3.8<br>MetricX ↓ | Gemini 3.5<br>MetricX ↓ |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Chinese → German | 91.8 | **93.8** | 82.0 | 2.20 | **2.03** | 4.36 |
-| Chinese → Spanish | 86.7 | **87.6** | 67.1 | **2.58** | 2.72 | 7.01 |
-| Chinese → French | 78.7 | **80.4** | 59.7 | **2.79** | 3.04 | 6.36 |
-| Chinese → Italian | **87.9** | 85.1 | 66.5 | **2.24** | 2.61 | 6.49 |
-| Chinese → Portuguese | **89.1** | 87.8 | 71.0 | **2.29** | 2.65 | 6.72 |
-| Chinese → Russian | 86.7 | **87.7** | 73.6 | **2.78** | 3.00 | 6.69 |
-| English → German | 94.6 | **94.9** | 92.4 | **2.12** | 2.92 | 2.95 |
-| English → Spanish | **91.1** | 89.0 | 85.3 | **2.65** | 3.95 | 4.24 |
-| English → French | 83.8 | **84.7** | 80.1 | **3.36** | 4.08 | 4.57 |
-| English → Italian | **90.4** | 88.6 | 84.3 | **2.95** | 3.85 | 4.55 |
-| English → Portuguese | **91.7** | 89.5 | 85.8 | **3.31** | 4.03 | 4.80 |
-| English → Russian | 86.6 | **87.8** | 83.1 | **3.61** | 3.93 | 4.86 |
-| Spanish → Chinese | **85.6** | 84.1 | 75.0 | **2.27** | 2.90 | 4.29 |
-| French → Chinese | 76.9 | **79.5** | 69.5 | 3.17 | **3.04** | 4.39 |
-| Portuguese → Chinese | **83.3** | 82.4 | 68.9 | **2.87** | 3.24 | 5.30 |
+## 3. Automated Semantic Scoring (`xCOMET` & `MetricX-24`)
 
-</details>
+Traditional n-gram metrics (`BLEU`) heavily penalize natural simultaneous interpreting paraphrases and word-order compression. Our benchmark standardizes on **neural WMT-grade metrics** that evaluate true semantic fidelity and work both with references (`FLEURS`, `RealSI`, `CoVoST 2`) and reference-free QE (real-world audio):
 
-<details>
-<summary>Latency by direction (15 directions)</summary>
+1. **Standard Prediction File (`predictions.jsonl`)**: Every benchmark run outputs one JSON object per clip & provider:
+   ```json
+   {"id":"fleurs_zh_en_001","provider":"luna","source":"大家好，今天我们来测试实时同声传译。","hypothesis":"Hello everyone, today we are testing real-time simultaneous interpretation.","reference":"Hello everyone, today we will test real-time simultaneous interpretation."}
+   ```
+   *(For reference-free QE runs without reference translations, set `"reference": ""`.)*
 
-| Direction | LunaLT<br>LAAL ↓ | Qwen3.8<br>LAAL ↓ | Gemini 3.5<br>LAAL ↓ | LunaLT<br>First text ↓ | Qwen3.8<br>First text ↓ | Gemini 3.5<br>First text ↓ |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Chinese → German | **1.65** | 2.78 | 2.79 | **3.46** | 5.02 | 4.86 |
-| Chinese → Spanish | **1.62** | 2.69 | 3.04 | **3.53** | 4.90 | 4.99 |
-| Chinese → French | **1.61** | 2.75 | 2.55 | **3.45** | 5.05 | 4.80 |
-| Chinese → Italian | **1.91** | 2.82 | 2.85 | **3.48** | 5.00 | 4.78 |
-| Chinese → Portuguese | **1.69** | 2.65 | 2.85 | **3.52** | 4.91 | 5.00 |
-| Chinese → Russian | **1.66** | 2.64 | 3.05 | **3.29** | 4.79 | 5.03 |
-| English → German | **1.33** | 2.32 | 2.82 | **2.51** | 3.81 | 4.17 |
-| English → Spanish | **1.27** | 2.24 | 2.84 | **2.51** | 3.72 | 4.17 |
-| English → French | **1.21** | 2.35 | 2.59 | **2.44** | 3.87 | 3.96 |
-| English → Italian | **1.52** | 2.28 | 2.80 | **2.53** | 3.79 | 4.13 |
-| English → Portuguese | **1.37** | 2.21 | 2.69 | **2.54** | 3.71 | 4.14 |
-| English → Russian | **1.32** | 2.37 | 2.77 | **2.36** | 3.71 | 3.99 |
-| Spanish → Chinese | **2.13** | 3.27 | 2.71 | **3.52** | 4.88 | 4.45 |
-| French → Chinese | **2.01** | 3.01 | 2.84 | **3.29** | 4.60 | 4.37 |
-| Portuguese → Chinese | **1.79** | 2.95 | 2.40 | **3.16** | 4.39 | 4.11 |
+2. **Score with `xCOMET` (`[0, 1]`, ↑ higher is better, includes span-level error annotations)**:
+   ```sh
+   # Recommended: Unbabel/XCOMET-XL (or Unbabel/XCOMET-XXL when GPU VRAM permits)
+   # From the result directory, use the provider ID from this run (here: luna).
+   comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
+     --model Unbabel/XCOMET-XL \
+     --to_json scores-xcomet-luna.json
+   ```
 
-</details>
+3. **Score with `MetricX-24` (`[0, 25]` MQM error scale, ↓ lower is better, `0` = perfect)**:
+   ```sh
+   # Hybrid model supports both reference-based and reference-free (--qe) scoring
+   python -m metricx24.predict \
+     --tokenizer google/mt5-xl \
+     --model_name_or_path google/metricx-24-hybrid-xl-v2p6 \
+     --max_input_length 1536 \
+     --batch_size 1 \
+     --input_file predictions.jsonl \
+     --output_file scores-metricx24.jsonl
+   ```
 
-## ACL 60/60
+---
 
-### Terminology accuracy in conference talks (English to Chinese)
+## 4. Fair Reproduction Protocol & Mandatory Submission Artifacts
 
-| System | Glossary | Term accuracy ↑ | XCOMET ↑ | Distractor matches ↓ |
-| --- | --- | ---: | ---: | ---: |
-| LunaLT | On | **92.8%** | **86.40** | 14 |
-| LunaLT | Off | 85.9% | 86.05 | 9 |
-| Hy-SimulMT (translation only) | — | 84.1% | 80.41 | 8 |
-| Gemini 3.5 Live Translate | — | 85.4% | 75.71 | **7** |
+To ensure apples-to-apples, auditable comparisons across providers:
+
+1. **Use byte-identical input audio**: Uncompressed **`16 kHz`, 16-bit signed little-endian mono PCM WAV** (matching Luna's uniform `/ws/translate` wire format documented in [`docs/engineering-streaming.md`](../docs/engineering-streaming.md)).
+2. **Stream at real-time speed (`1.0x`)**: Replay the WAV file through Luna Translator's Web workspace (or Phase B automated CLI runner) so every provider experiences realistic streaming cadence rather than offline batch upload.
+3. **Upload verifiable process & result artifacts (Mandatory for Leaderboard)**: Leaderboard entries **must** include the complete, auditable evaluation bundle (input manifest, timestamped streaming trace, raw model hypotheses, and raw `xCOMET` / `MetricX-24` score outputs — see Section 6 below). Posts with only summary numbers or screenshots are welcomed in Discussions as *unverified observations*, not leaderboard entries.
+4. **Never commit secrets or unlicensed audio**: Strip `LUNA_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `DASHSCOPE_API_KEY` from all logs, configs, and PRs. For large third-party datasets (`FLEURS`, `RealSI`), commit exact clip IDs & metadata in `dataset-manifest.jsonl` rather than copyrighted audio archives.
+
+---
+
+## 5. Community Leaderboard (Baseline & Open Submissions)
+
+> **Status:** Framework live — community submissions are now open! Submit a verifiable artifact bundle via PR under `benchmarks/results/YYYY-MM-DD-<track>-<tag>/` or file the [Model Benchmark Form](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) linking your data artifacts.
+
+The September–October 2026 tests compare Luna Translator (LunaLT) with other systems. These historical results are separate from the verified leaderboard. Quality scores use raw XCOMET-XXL and reference-based MetricX-24 Hybrid XXL v2p6.
+
+### Track 1: Google FLEURS (Multilingual Parallel Speech)
+
+#### Historical results · FLEURS test split
+
+| Direction | Model | Quality samples | xCOMET ↑ | MetricX-24 ↓ | LAAL (s) ↓ |
+|---|---|---:|---:|---:|---:|
+| zh → en | LunaLT | 945 | 0.9068 | 2.35 | **1.57** |
+| zh → en | Qwen3.8-LiveTranslate-Flash-Realtime | 945 | **0.9169** | 2.41 | 2.72 |
+| zh → en | Gemini 3.5 Live Translate (Preview) | 944 | 0.7956 | 5.17 | 2.73 |
+| zh → en | Hy-SimulMT (Interleave) | 945 | 0.9112 | **2.29** | 2.05 |
+| en → zh | LunaLT | 646 | **0.8819** | **2.38** | **1.62** |
+| en → zh | Qwen3.8-LiveTranslate-Flash-Realtime | 647 | 0.8730 | 2.74 | 2.53 |
+| en → zh | Gemini 3.5 Live Translate (Preview) | 646 | 0.7934 | 3.94 | 2.71 |
+| en → zh | Hy-SimulMT (Interleave) | 646 | 0.8134 | 3.64 | 2.36 |
+| 15-direction mean | LunaLT | 2,250 | **0.8699** | **2.75** | **1.61** |
+| 15-direction mean | Qwen3.8-LiveTranslate-Flash-Realtime | 2,250 | 0.8686 | 3.20 | 2.62 |
+| 15-direction mean | Gemini 3.5 Live Translate (Preview) | 2,250 | 0.7629 | 5.17 | 2.77 |
+
+For ZH ↔ EN quality, LunaLT and Hy-SimulMT received audio locally at 4× speed. Separate real-time LAAL runs covered 150 ZH → EN clips and 145 EN → ZH clips. The multilingual mean weights 15 real-time directions equally, with 150 clips each (ZH and EN into DE, ES, FR, IT, PT and RU, plus ES, FR and PT into ZH).
+
+#### Community baselines and open submissions
+
+| Provider | Model / Config | Subset & Lang Pair | TTFT (P50/P90) | TTFA (P50/P90) | xCOMET (↑) | MetricX-24 (↓) | Artifacts & Report |
+|---|---|---|---|---|---|---|---|
+| **Luna Public API** | `LUNA_API_KEY` | `fleurs-test` (`zh → en`, `en → zh`, `zh → yue`, `en → ja/de`) | *Pending* | *Pending* | *Pending* | *Pending* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+| **OpenAI Realtime API** | `gpt-realtime` | `fleurs-test` (`zh → en`, `en → zh`) | *Pending* | *Pending* | *Pending* | *Pending* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+| **Google Gemini Live API** | `gemini-4-live-translate` | `fleurs-test` (`zh → en`, `en → zh`) | *Pending* | *Pending* | *Pending* | *Pending* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+| **Qwen LiveTranslate** | `qwen3.5-livetranslate-flash-realtime` | `fleurs-test` (`zh → en`, `en → zh`) | *Pending* | *Pending* | *Pending* | *Pending* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+
+### Track 2: RealSI (3–7 Min Continuous Simultaneous Interpreting)
+
+#### Historical results · RealSI talks
+
+Each direction covers 10 talks. We averaged xCOMET scores across talks and measured LAAL from text arrival times at the client. Hy-SimulMT ran locally. The other systems used public APIs.
+
+| Direction | Model | Quality samples | xCOMET ↑ | MetricX-24 ↓ | LAAL (s) ↓ |
+|---|---|---:|---:|---:|---:|
+| zh → en | LunaLT | 10 | 0.8988 | **2.94** | **2.07** |
+| zh → en | Qwen3.8-LiveTranslate-Flash-Realtime | 10 | **0.9130** | 3.46 | 10.15 |
+| zh → en | Doubao SI 2.0 | 10 | 0.8584 | 4.60 | 3.56 |
+| zh → en | Gemini 3.5 Live Translate (Preview) | 10 | 0.8269 | 7.12 | 2.94 |
+| zh → en | GPT-Realtime-Translate | 10 | 0.8445 | 4.62 | 4.28 |
+| zh → en | Hy-SimulMT (Interleave) | 10 | 0.8655 | 5.40 | 2.21 |
+| en → zh | LunaLT | 10 | 0.8141 | 2.47 | **1.87** |
+| en → zh | Qwen3.8-LiveTranslate-Flash-Realtime | 10 | **0.8302** | **2.44** | 5.50 |
+| en → zh | Doubao SI 2.0 | 10 | 0.8179 | 3.07 | 3.50 |
+| en → zh | Gemini 3.5 Live Translate (Preview) | 10 | 0.7686 | 3.90 | 2.61 |
+| en → zh | GPT-Realtime-Translate | 10 | 0.6723 | 3.97 | 5.20 |
+| en → zh | Hy-SimulMT (Interleave) | 10 | 0.7840 | 3.58 | 2.21 |
+
+#### Community baselines and open submissions
+
+| Provider | Model / Config | Split & Direction | StreamLAAL / TTFT | TTFA | xCOMET (↑) | MetricX-24 (↓) | Cost / Min | Artifacts & Report |
+|---|---|---|---|---|---|---|---|---|
+| **Luna Public API** | `LUNA_API_KEY` | `RealSI` (`zh2en` / `en2zh`) | *Pending* | *Pending* | *Pending* | *Pending* | *TBD* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+| **OpenAI Realtime API** | `gpt-realtime` | `RealSI` (`zh2en` / `en2zh`) | *Pending* | *Pending* | *Pending* | *Pending* | *TBD* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+| **Google Gemini Live API** | `gemini-4-live-translate` | `RealSI` (`zh2en` / `en2zh`) | *Pending* | *Pending* | *Pending* | *Pending* | *TBD* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+| **Qwen LiveTranslate** | `qwen3.5-livetranslate-flash-realtime` | `RealSI` (`zh2en` / `en2zh`) | *Pending* | *Pending* | *Pending* | *Pending* | *TBD* | [Submit →](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) |
+
+### Track 4: Built-in Classroom & Custom Real-World Reference
+
+| Provider | Model / Config | Clip & Lang Pair | Input → Output Audio | Key Observations | Source |
+|---|---|---|---|---|---|
+| **Luna Public API (v3)** | Mainland China v3 (`X-API-Key`) | [`solutions/classroom/sample-zh.wav`](../solutions/classroom/sample-zh.wav) (`zh → en`) | `13.81 s → 15.03 s` | Real verified end-to-end text & synthesized English speech; non-empty WAV & transcript archived | [Validation record](../solutions/classroom/validation.md#live-v3-validation) |
+
+#### Historical results · ACL 60/60 terminology (EN → ZH)
+
+The 10 talks contain 2,552 annotated term occurrences. Each glossary included 30 frequent terms and 15 distractors absent from that talk.
+
+| Model | Glossary | Hits | Term accuracy ↑ | xCOMET ↑ | Distractor matches ↓ |
+|---|---|---:|---:|---:|---:|
+| LunaLT | On | 2,368 | **92.8%** | **0.8640** | 14 |
+| LunaLT | Off | 2,192 | 85.9% | 0.8605 | 9 |
+| Hy-SimulMT-30B-A3B | Off | 2,146 | 84.1% | 0.8041 | 8 |
+| Gemini 3.5 Live Translate (Preview) | Off | 2,179 | 85.4% | 0.7571 | **7** |
+
+---
+
+## 6. Mandatory Artifact Bundle & Directory Convention
+
+Every verified benchmark submission must upload **evaluation data metadata, raw process traces, model hypotheses, and raw scorer outputs** under a dedicated run folder:
+
+```text
+benchmarks/
+├── README.md
+├── README.zh-CN.md
+├── templates/
+│   └── result-template.md
+├── datasets/
+│   └── <dataset-name>/                 # Small open-licensed custom sets (CC0 / CC-BY-4.0)
+│       ├── README.md                   # Domain, recording setup, license
+│       ├── manifest.jsonl              # Clip metadata (schema below)
+│       └── audio/                      # 16 kHz 16-bit mono PCM WAV clips
+└── results/
+    └── YYYY-MM-DD-<track>-<tag>/       # Mandatory verifiable submission bundle
+        ├── README.md                   # Summary tables, configs & qualitative analysis
+        ├── config.json                 # Non-secret run config (providers, models, VAD, hotwords, commit SHA, region)
+        ├── dataset-manifest.jsonl      # Exact clip IDs, durations, source transcripts & references used
+        ├── raw-events.jsonl            # Per-clip timestamped streaming trace (onset, TTFT, TTFA, deltas, stop/finished)
+        ├── predictions.jsonl           # Standardized {"id","provider","source","hypothesis","reference"} per clip
+        ├── scores-xcomet-<provider>.json # Raw xCOMET output (system + segment scores + error spans)
+        ├── scores-metricx24.jsonl      # Raw MetricX-24 output (segment scores in [0, 25])
+        └── summary.json                # Aggregated latency, xCOMET, MetricX-24, hotword hit rate & est. cost
+```
+
+| Artifact File | Requirement | Purpose |
+|---|---|---|
+| `README.md` | **Required** | Human-readable summary table, provider versions, and listening observations |
+| `config.json` | **Required** | Reproducible non-secret run config (Luna commit/release, model IDs, VAD, hotwords, network region) |
+| `dataset-manifest.jsonl` | **Required** | Exact evaluated samples (`FLEURS` / `RealSI` IDs or custom open-licensed audio paths + transcripts/references) |
+| `raw-events.jsonl` | **Required** | Process trace of WebSocket streaming timestamps (`onset_ms`, `first_text_ms`, `first_audio_ms`, deltas, `finished_ms`) |
+| `predictions.jsonl` | **Required** | Raw per-clip model outputs paired with source & reference for independent re-scoring |
+| `scores-xcomet-<provider>.json` / `scores-metricx24.jsonl` | **Required (at least one, both recommended)** | Unedited raw outputs from `comet-score` (`xCOMET`) and/or `metricx24.predict` (`MetricX-24`) |
+| `summary.json` | **Required** | Machine-readable aggregate metrics for leaderboard updates |
+
+### Standard `manifest.jsonl` Schema
+
+```json
+{
+  "id": "fleurs_zh_en_001",
+  "dataset": "fleurs",
+  "audio_path": "audio/clip_001.wav",
+  "duration_sec": 12.4,
+  "source_lang": "zh",
+  "target_langs": ["en", "ja", "yue"],
+  "domain": "general",
+  "hotwords": [{"source": "同声传译", "target": "simultaneous interpretation"}],
+  "transcript": "大家好，今天我们来测试实时同声传译模型的延迟与准确度。",
+  "reference_translations": {
+    "en": "Hello everyone, today we are benchmarking the latency and accuracy of real-time simultaneous interpretation models."
+  },
+  "license": "CC-BY-4.0"
+}
+```
+
+---
+
+## 7. Automated Multi-Provider Runner & How to Contribute
+
+Run all configured providers in `.env` (`luna`, `openai`, `gemini`, `aliyun`, or `demo`) on identical `16 kHz` WAV clips with one command (requires Node.js 22+, zero extra dependencies):
+
+```sh
+# 1. Stream a single WAV or a FLEURS / RealSI manifest.jsonl across all ready providers
+node benchmarks/scripts/run-benchmark.mjs \
+  --wav solutions/classroom/sample-zh.wav \
+  --url http://127.0.0.1:8088 \
+  --password-file data/admin-password \
+  --providers auto \
+  --source zh --target en \
+  --track custom \
+  --out benchmarks/results/$(date +%F)-custom-run
+
+# Or run a full FLEURS / RealSI manifest.jsonl:
+node benchmarks/scripts/run-benchmark.mjs \
+  --manifest path/to/manifest.jsonl \
+  --url http://127.0.0.1:8088 \
+  --password-file data/admin-password \
+  --providers luna,openai,gemini \
+  --track fleurs \
+  --out benchmarks/results/$(date +%F)-fleurs-zh-en
+
+# 2. Run xCOMET & MetricX-24 using the commands printed in <out>/README.md, then merge scores:
+node benchmarks/scripts/merge-scores.mjs --dir benchmarks/results/$(date +%F)-fleurs-zh-en
+```
+
+The merger checks provider labels and clip counts, and refuses (exit code 1, nothing written) score files that do not match the run, such as a stale file from another provider or a different clip count.
+
+The runner automatically writes the full auditable bundle (`config.json`, `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, `xcomet/<provider>/{src,hyp,ref}.txt`, `summary.json`, and `README.md`) without ever saving API keys or workspace passwords.
+
+### Submitting to the Official Leaderboard
+
+1. **PR submission (Required for Official Leaderboard):** Commit your `benchmarks/results/YYYY-MM-DD-<track>-<short-name>/` bundle (including `scores-xcomet-*.json` and/or `scores-metricx24.jsonl`), verify no secrets via `python3 scripts/check-public-content.py`, and open a Pull Request referencing `#90`.
+2. **Structured Issue Report:** File the [Model Benchmark Report Form](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml) linking your PR or artifact bundle.
+3. **Discussion & Listening Reviews:** Share subjective impressions in [Discussion #95](https://github.com/VUILabsAI/Luna-Translator/discussions/95).

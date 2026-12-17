@@ -50,7 +50,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 # Or build locally from source: ./start.sh
 ```
 
-Supports **[Luna Public API](https://simultrans.lunalabs.cn/api-docs) (Dedicated Interpreting — 14 input / 19 output languages; ~10 minutes of free simultaneous interpreting quota included upon sign-up)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md). Calling the Simultaneous Interpreting API directly from your own app? See the **[Global / Overseas API Docs (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** or **[Mainland China API Docs (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** (plus the [Go Quickstart](examples/quickstart/README.en.md)).
+Supports **[Luna Public API](https://simultrans.lunalabs.cn/api) (Dedicated Interpreting — 14 input / 19 output languages; ~10 minutes of free simultaneous interpreting quota included upon sign-up)**, **OpenAI Realtime API (BYOK)**, **Google Gemini Live API (BYOK)**, and **Alibaba Model Studio** behind a single Go relay (`/ws/translate`) for the Web, iOS, macOS, and Android clients. See [Model Providers & Protocol](docs/providers.en.md) and [Streaming Architecture & Latency Guide](docs/engineering-streaming.md). Calling the Simultaneous Interpreting API directly from your own app? See the **[Global / Overseas API Docs (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)** ([Global Console / Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret)) or **[Mainland China API Docs (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)** (plus the [Go Quickstart](examples/quickstart/README.en.md)).
 
 ### At-a-glance capabilities (live translate + translated voice)
 
@@ -69,7 +69,7 @@ Supports **[Luna Public API](https://simultrans.lunalabs.cn/api-docs) (Dedicated
 | **Setup time** | **10 seconds** — install from App Store or open Welcome, no API keys required | **60 seconds** — Docker Compose + your own OpenAI / Gemini / Luna / Model Studio key |
 | **Clients** | Ready-to-use iOS App Store ([**US**](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**HK**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**CN**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215)), [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest), [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) & Web via [**Welcome**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | Open-source Web, iOS (Xcode), macOS (SwiftPM), Android (Gradle) & Go backend |
 | **Key capabilities** | Managed Luna interpreting models, zero-backlog live captions across source corrections, customizable macOS floating subtitles, voice cloning, multi-device sync & automatic updates | BYOK OpenAI Realtime, Gemini Live & Luna API, crash-free OBS `/overlay`, SRT/WebVTT export, history search/seek & open benchmark CLI |
-| **Get started** | [**Global (`vuilabs.ai`) →**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**China (`lunalabs.cn`) →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · **iOS:** [US](https://apps.apple.com/us/app/luna-translator/id6806330215) / [HK](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [CN](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60-second Docker Quick Start →**](#installation-and-quick-start) · **API Docs:** [**Global**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) / [**China**](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) |
+| **Get started** | [**Global (`vuilabs.ai`) →**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [**China (`lunalabs.cn`) →**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · **iOS:** [US](https://apps.apple.com/us/app/luna-translator/id6806330215) / [HK](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [CN](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60-second Docker Quick Start →**](#installation-and-quick-start) · **API Docs:** [**Global**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) ([Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret)) / [**China**](https://simultrans.lunalabs.cn/api) |
 
 ### Why Luna Translator?
 
@@ -205,7 +205,7 @@ Provider credentials stay in the backend. The browser captures and plays audio; 
 
 ## Installation and quick start
 
-> The community edition runs locally in simulation mode without a model API key. If you only need to call the Simultaneous Interpreting API directly, see the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** or **[Mainland China API Reference (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** and the [Go API quickstart](examples/quickstart/README.en.md) (`X-API-Key`). The community edition connects to your model service through its [Bearer provider adapter](docs/providers.en.md#option-1-luna-public-api-recommended--dedicated-interpreting).
+> The community edition runs locally in simulation mode without a model API key. If you only need to call the Simultaneous Interpreting API directly, see the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)** ([Get Global API Key](https://www.vuilabs.ai?referralCode=gh_interpret)) or **[Mainland China API Reference (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)** and the [Go API quickstart](examples/quickstart/README.en.md) (`X-API-Key`). The community edition connects to your model service through its [Bearer provider adapter](docs/providers.en.md#option-1-luna-public-api-recommended--dedicated-interpreting).
 
 ### 1. Get the project
 
@@ -256,7 +256,7 @@ Configure only the capabilities you need:
 
 | Capability | Recommended service | Requirements | Purpose |
 |---|---|---|---|
-| **Dedicated interpreting (#1 Recommended)** | **[Luna Public API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY` (~10 min free quota on sign-up) | **14 input / 19 output languages** (see [API docs](https://simultrans.lunalabs.cn/api-docs)); live translated text and synthesized speech (incl. Cantonese audio), terminology hotwords, and optional VAD. |
+| **Dedicated interpreting (#1 Recommended)** | **[Luna Public API](https://simultrans.lunalabs.cn/api)** | `LUNA_API_KEY` (~10 min free quota on sign-up) | **14 input / 19 output languages** (see [API docs](https://simultrans.lunalabs.cn/api)); live translated text and synthesized speech (incl. Cantonese audio), terminology hotwords, and optional VAD. |
 | Global BYOK translation | [OpenAI Realtime API](docs/providers.en.md#option-2-openai-realtime-api-global-byok) | `OPENAI_API_KEY` | Instant live speech-to-speech translation (18 source / 18 target languages, automatic `16 kHz → 24 kHz` resampling and source transcription). |
 | Global BYOK translation | [Google Gemini Live API](docs/providers.en.md#option-3-google-gemini-live-api-global-byok) | `GEMINI_API_KEY` | Direct `16 kHz` streaming speech-to-speech translation (`gemini-4-live-translate`, 24 kHz translated audio, auto source language detection & optional preset voice). |
 | Optional translation provider | [Model Studio Qwen LiveTranslate](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime) | API key, workspace and region | Chinese, English, German, Spanish, Italian, Swedish, French, Dutch and Danish input for single-speaker Web sessions. |
@@ -268,7 +268,7 @@ Copy `.env.example` to `.env` (`cp .env.example .env` on macOS / Linux, or `Copy
 ```dotenv
 # Option 1 (Recommended — Dedicated Interpreting): Luna Public API
 # 14 input / 19 output languages, Cantonese audio, terminology hotwords & optional VAD (~10 min free interpreting quota on sign-up).
-# Docs & API key: https://simultrans.lunalabs.cn/api-docs
+# Docs & API key: https://simultrans.lunalabs.cn/api
 DEMO_MODE=false
 LUNA_API_KEY=your-luna-api-key
 # Optional overrides:
@@ -339,7 +339,7 @@ python3 scripts/check-public-content.py
 | `backend/providers/` | External model-service client adapters. |
 | [`benchmarks/`](benchmarks/README.md) | Simultaneous interpreting benchmark framework (`FLEURS`, `RealSI`, `CoVoST 2`), result templates, and community leaderboard. |
 | [`solutions/`](solutions/README.en.md) | Integration guides and scope for meetings, classrooms, livestreams, and calls. |
-| [`examples/quickstart/`](examples/quickstart/README.en.md) | Runnable Go example for the Simultaneous Interpreting v3 API ([Global](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) & [Mainland China](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)). |
+| [`examples/quickstart/`](examples/quickstart/README.en.md) | Runnable Go example for the Simultaneous Interpreting v3 API ([Global](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) & [Mainland China](https://simultrans.lunalabs.cn/api)). |
 | `docs/` | Architecture, deployment, provider setup, validation and roadmap. |
 
 ## Deployment scope & validation
@@ -356,7 +356,7 @@ Validation covers synthetic-speech Chinese–English translation in both directi
 | US (North America) | [North America Welcome (English)](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [Open the North America Web app](https://simultrans.vuilabs.ai/us/) |
 | Mainland China (`lunalabs.cn`) | [China Official Website / 国内官网（简体中文）](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) | [Open the Mainland China Web app](https://simultrans.lunalabs.cn/) |
 
-The official Web app and self-hosted workspaces use separate accounts and data. The international and North America Web apps require sign-in. For direct Simultaneous Interpreting API capabilities and protocol details, see the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)** (English) or the **[Mainland China API Reference (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)** (Chinese).
+The official Web app and self-hosted workspaces use separate accounts and data. The international and North America Web apps require sign-in. For direct Simultaneous Interpreting API capabilities and protocol details, see the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)** (English · [Global Console / Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret)) or the **[Mainland China API Reference (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)** (Chinese).
 
 ### Official mobile app preview
 
@@ -385,34 +385,38 @@ The official iOS app is available on the App Store in the [**US**](https://apps.
   <img src="https://img.shields.io/github/languages/top/VUILabsAI/Luna-Translator" alt="Top repository language" />
 </p>
 
-### Official Trendshift achievements
-
-[Trendshift’s official achievements page](https://trendshift.io/repositories/379533#achievements) lists these ranks for Luna.
-
-| Leaderboard | Rank | First achieved |
-|---|---:|---|
-| TypeScript daily | **#1** | 2026-11-29 |
-| All languages daily | **#12** | 2026-11-29 |
-| TypeScript weekly | **#6** | [Week 49, 2026](https://trendshift.io/weekly/2026/49?language=TypeScript) |
-
-The rankings section below lists separately timestamped live leaderboard peaks and GitHub Topic rankings.
-
-<p>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Official Trendshift achievement: all languages daily" width="250" /></a>
-  <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Official Trendshift achievement · TypeScript weekly #6" width="250" /></a>
-</p>
-
 ### Rankings
 
 <!-- rankings:records:start -->
 <!-- Generated by scripts/readme-badges.mjs. Edit docs/rankings.json and run it again. -->
 
-The official Trendshift achievement appears first. Each leaderboard shows its best verified rank. For the same rank, all-language boards come first, followed by the newest results. GitHub topics are sorted by total stars.
+#### Official Achievements
+
+Official achievement badges verified and hosted on [Trendshift's official achievements page](https://trendshift.io/repositories/379533#achievements).
 
 | Rank | Achieved (UTC) | Badge | Notes |
 |---:|---|---|---|
-| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Official Trendshift achievement · TypeScript daily" width="230" /></a> | Trendshift daily · TypeScript · Official achievement |
+| **#1** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily?language=TypeScript" alt="Trendshift daily · TypeScript · Official achievement" width="230" /></a> | Trendshift daily · TypeScript · Official achievement |
+| **#6** | [Week 49, 2026](https://trendshift.io/weekly/2026/49?language=TypeScript) | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/weekly?language=TypeScript" alt="Trendshift weekly · TypeScript · Official achievement" width="230" /></a> | Trendshift weekly · TypeScript · Official achievement |
+| **#12** | 2026-11-29 | <a href="https://trendshift.io/repositories/379533#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/379533/daily" alt="Trendshift daily · all languages · Official achievement" width="230" /></a> | Trendshift daily · all languages · Official achievement |
+
+#### Live Trending Rankings
+
+Best verified live-snapshot peaks across Trendshift and GitHub Trending daily/weekly boards (sorted by rank, all-language boards first, then newest).
+
+| Rank | Achieved (UTC) | Badge | Notes |
+|---:|---|---|---|
 | **#1** | 2026-12-13 00:30:10 | <a href="https://trendshift.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-all-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-all-1.svg" alt="Trendshift daily · all languages #1" width="255" height="44" /></picture></a> | Trendshift daily · all languages |
+| **#1** | 2026-12-14 00:35:14 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-1.svg" alt="Trendshift weekly · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift weekly · TypeScript |
+| **#1** | 2026-11-27 01:33:34 | <a href="https://trendshift.io/?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-daily-typescript-1-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-daily-typescript-1.svg" alt="Trendshift daily · TypeScript #1" width="255" height="44" /></picture></a> | Trendshift daily · TypeScript |
+| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift weekly · all languages |
+
+#### Topic Rankings
+
+Best verified ranks across speech-translation GitHub Topics, sorted by total stars.
+
+| Rank | Achieved (UTC) | Badge | Notes |
+|---:|---|---|---|
 | **#1** | 2026-12-10 04:46:11 | <a href="https://github.com/topics/ai-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-ai-translator-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-ai-translator-1.svg" alt="#1 Repository Of AI Translator · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · ai-translator |
 | **#1** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-translator-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-translator-1.svg" alt="#1 Repository Of Voice Translator · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · voice-translator |
 | **#1** | 2026-12-09 18:30:50 | <a href="https://github.com/topics/simultaneous-interpreting?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-simultaneous-interpreting-1.svg" alt="#1 Repository Of Simultaneous Interpreting · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · simultaneous-interpreting |
@@ -431,8 +435,6 @@ The official Trendshift achievement appears first. Each leaderboard shows its be
 | **#1** | 2026-11-26 08:45:54 | <a href="https://github.com/topics/speech-to-speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-to-speech-translation-1.svg" alt="#1 Repository Of Speech-to-Speech Translation · GitHub Topics · Ranked by stars" width="255" height="60" /></picture></a> | GitHub topic · speech-to-speech-translation |
 | **#2** | 2026-12-06 14:37:45 | <a href="https://github.com/topics/realtime-translator?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-realtime-translator-2-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-realtime-translator-2.svg" alt="#2 Repository Of Realtime Translator · GitHub Topics · Ranked by stars" width="255" height="44" /></picture></a> | GitHub topic · realtime-translator |
 | **#2** | 2026-12-06 14:35:55 | <a href="https://github.com/topics/bilingual-subtitles?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-bilingual-subtitles-2.svg" alt="#2 Repository Of Bilingual Subtitles · GitHub Topics · Ranked by stars" width="255" height="44" /></picture></a> | GitHub topic · bilingual-subtitles |
-| **#2** | 2026-11-30 01:35:16 | <a href="https://trendshift.io/weekly?language=TypeScript"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-typescript-2-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-typescript-2.svg" alt="Trendshift weekly · TypeScript #2" width="255" height="44" /></picture></a> | Trendshift weekly · TypeScript |
-| **#4** | 2026-11-30 05:35:15 | <a href="https://trendshift.io/weekly"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/trendshift-weekly-all-4-dark.svg" /><img src="docs/assets/badges/rankings/trendshift-weekly-all-4.svg" alt="Trendshift weekly · all languages #4" width="255" height="44" /></picture></a> | Trendshift weekly · all languages |
 | **#5** | 2026-11-29 00:05:44 | <a href="https://github.com/topics/speech-translation?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-speech-translation-5-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-speech-translation-5.svg" alt="#5 Repository Of Speech Translation · GitHub Topics · Ranked by stars" width="255" height="44" /></picture></a> | GitHub topic · speech-translation |
 | **#13** | 2026-12-09 18:30:56 | <a href="https://github.com/topics/voice-cloning?o=desc&amp;s=stars"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/rankings/topic-stars-voice-cloning-13-dark.svg" /><img src="docs/assets/badges/rankings/topic-stars-voice-cloning-13.svg" alt="#13 Repository Of Voice Cloning · GitHub Topics · Ranked by stars" width="255" height="44" /></picture></a> | GitHub topic · voice-cloning |
 

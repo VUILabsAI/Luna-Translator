@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"runtime"
 	"testing"
 	"time"
 
@@ -197,6 +198,53 @@ func TestRunStreamsPCMAndEmitsSourceEvents(t *testing.T) {
 	}
 	if !reflect.DeepEqual(gotEvents, wantEvents) {
 		t.Fatalf("events = %#v, want %#v", gotEvents, wantEvents)
+	}
+}
+
+func TestRunReleasesCloseWatcherWhenSessionCompletes(t *testing.T) {
+	upgrader := websocket.Upgrader{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		connection, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer connection.Close()
+		var message map[string]any
+		for message["type"] != "session.finish" {
+			if err := connection.ReadJSON(&message); err != nil {
+				return
+			}
+		}
+		_ = connection.WriteJSON(map[string]any{"type": "session.finished"})
+	}))
+	defer server.Close()
+
+	const runs = 20
+	const slack = 5
+	baseline := runtime.NumGoroutine()
+	adapter := Adapter{APIKey: "test-key", Endpoint: websocketURL(server.URL)}
+	for i := 0; i < runs; i++ {
+		// The outer context is never cancelled: only Run's own scope may stop the watcher.
+		audio := make(chan []byte)
+		close(audio)
+		if err := adapter.Run(
+			context.Background(),
+			core.SessionConfig{SourceLanguage: "zh"},
+			audio,
+			make(chan core.Event, 4),
+		); err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+	}
+
+	limit := baseline + slack
+	deadline := time.Now().Add(2 * time.Second)
+	for runtime.NumGoroutine() > limit && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := runtime.NumGoroutine(); got > limit {
+		t.Fatalf("goroutines = %d, want <= %d: close watchers outlived Run", got, limit)
 	}
 }
 

@@ -19,7 +19,7 @@ node scripts/readme-badges.mjs --check   # 只检查是否需要重新生成（C
 |---|---|
 | 第一行 · 趋势榜 | 填了 `trendshift.repositoryId` 时，显示由 Trendshift 更新的 TypeScript 日榜官方徽章。没填时从 `trending` 选择名次最好的成绩展示。名次相同时，依次优先展示月榜、周榜、日榜，再按全语言优先、日期从新到旧排序。某一条加上 `"featured": true` 就固定显示它。 |
 | 第二行 · 主题榜摘要 | 汇总当前已核验为第 1 名的 GitHub 主题数量并链接到下方榜单记录表，完整金牌徽章在「榜单记录」表中集中展示，避免首屏徽章过长遮挡产品演示。 |
-| 榜单记录表 | TypeScript 日榜 #1 官方成就置顶，展示官方日期和徽章。其余记录依次按名次、全站榜优先、获得时间从新到旧排序。全站榜指全语言趋势榜，各语言榜和 GitHub 主题榜分别统计。 |
+| 榜单记录表 | 拆分为 **官方成就榜单**（Trendshift 官方成就页认证并托管的 SVG 徽章）、**实时热度榜单**（Trendshift / GitHub Trending 日榜与周榜实时快照历史最佳）与 **主题榜单**（GitHub Topics 按累计 Star 排序历史最佳）三部分；各部分按名次优先、全语言优先、获得时间从新到旧排序。 |
 
 榜单记录表的徽章由脚本生成在 `docs/assets/badges/rankings/`。第 1、2、3 名分别用金、银、铜色，第 4 名起用紫色。卡片随 GitHub 的亮色和暗色主题切换，点击进入对应榜页。历次刷新历史最佳的成绩保存在 `rankings.json` 的 `recordHistory` 中。
 

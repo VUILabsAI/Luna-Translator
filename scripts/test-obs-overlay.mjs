@@ -22,13 +22,34 @@ try {
       );
       let socket;
       await page.routeWebSocket("ws://overlay.test/ws/overlay?**", (ws) => { socket = ws; });
-      await page.goto("http://overlay.test/?token=synthetic&showSource=0&fadeSec=0&maxLines=3");
-      if (!socket) throw new Error("Overlay didn't open its fixture socket");
+      const openOverlay = async (query) => {
+        socket = undefined;
+        await page.goto(`http://overlay.test/?token=synthetic${query}`);
+        await expect.poll(() => Boolean(socket)).toBe(true);
+      };
 
       const lines = page.locator(".translation-line");
       const drafts = page.locator(".caption-item.draft");
       const status = page.locator("#status-text");
       const send = (ev) => socket.send(JSON.stringify(ev));
+
+      const stage = page.locator("#stage");
+      await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+      await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+      for (const query of ["", "&fontSize=&maxLines=%20&fadeSec="]) {
+        await openOverlay(query);
+        for (const text of ["One", "Two", "Three"]) {
+          send({ type: "translation_done", segmentId: text, text });
+        }
+        await expect(lines).toHaveText(["Two", "Three"]);
+        await expect(lines.last()).toHaveCSS("font-size", "34px");
+        await page.clock.fastForward(17_999);
+        await expect(stage).not.toHaveClass(/faded/);
+        await page.clock.fastForward(1);
+        await expect(stage).toHaveClass(/faded/);
+      }
+
+      await openOverlay("&showSource=0&fadeSec=0&maxLines=3");
 
       send({ type: "translation_done", segmentId: "first", text: "First line" });
       await expect(lines).toHaveText(["First line"]);
@@ -51,6 +72,8 @@ try {
       send({ type: "translation_done", segmentId: "second", text: "First line\nSecond line" });
       await expect(lines).toHaveText(["First line", "Second line"]);
       await expect(drafts).toHaveCount(0);
+      await page.clock.fastForward(18_000);
+      await expect(stage).not.toHaveClass(/faded/);
       console.log(`PASS: ${surface}`);
     } finally {
       await page.close();
