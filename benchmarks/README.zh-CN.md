@@ -68,7 +68,7 @@ Luna Translator 通过统一的 Go 流式同传中继（`/ws/translate`）支持
    ```sh
    # 推荐 Unbabel/XCOMET-XL（显存充足可用 Unbabel/XCOMET-XXL）
    # 在结果目录中运行，使用本次评测的提供商 ID（此处以 luna 为例）。
-   comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
+   node ../../scripts/score.mjs comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
      --model Unbabel/XCOMET-XL \
      --to_json scores-xcomet-luna.json
    ```
@@ -76,7 +76,7 @@ Luna Translator 通过统一的 Go 流式同传中继（`/ws/translate`）支持
 3. **使用 `MetricX-24` 评分（`[0, 25]` MQM 误差分，↓ 越低越好，`0` 为满分）**：
    ```sh
    # Hybrid 模型同时支持有参考与无参考（加 --qe）打分
-   python -m metricx24.predict \
+   node ../../scripts/score.mjs python -m metricx24.predict \
      --tokenizer google/mt5-xl \
      --model_name_or_path google/metricx-24-hybrid-xl-v2p6 \
      --max_input_length 1536 \
@@ -152,6 +152,7 @@ benchmarks/
         ├── predictions.jsonl           # 原始模型译文（{"id","provider","source","hypothesis","reference"}）
         ├── scores-xcomet-<provider>.json # xCOMET 原始打分结果（系统总分 + 逐句分 + 错误片段标注）
         ├── scores-metricx24.jsonl      # MetricX-24 原始打分结果（逐句 0–25 误差分）
+        ├── scores-*.digest             # 每个原始评分文件对应一份摘要
         └── summary.json                # 汇总指标 JSON（延迟分位、xCOMET、MetricX-24、热词命中率、预估成本）
 ```
 
@@ -163,6 +164,7 @@ benchmarks/
 | `raw-events.jsonl` | **必传** | 记录 WebSocket 流式全过程时间戳（起音、首字、首音、中间字幕、结束），核验延迟真实性 |
 | `predictions.jsonl` | **必传** | 保留各模型原始输出，支持第三方随时用新指标重新复算 |
 | `scores-xcomet-<provider>.json` / `scores-metricx24.jsonl` | **至少传其一（强烈建议两者都传）** | `comet-score`（`xCOMET`）与 `metricx24.predict`（`MetricX-24`）未修改原始打分输出 |
+| `<score-file>.digest` | **每个评分文件必传** | 将原始评分内容及文件名与本次评测绑定，不修改评分工具的输出 |
 | `summary.json` | **必传** | 机器可读的聚合分数，方便自动更新总榜 |
 
 ### `manifest.jsonl` 示例
@@ -215,7 +217,9 @@ node benchmarks/scripts/run-benchmark.mjs \
 node benchmarks/scripts/merge-scores.mjs --dir benchmarks/results/$(date +%F)-fleurs-zh-en
 ```
 
-合并脚本会校验评分文件的 provider 标签与条数（clip 数），不匹配（例如其他 provider 的旧文件或条数不一致）时将拒绝合并，退出码为 1 且不写入任何文件。
+请在结果目录下运行评分命令（自定义 `--out` 时需调整 `../../scripts` 路径），并将输出文件选项放在最后。`score.mjs` 为每次评分提供新的输出路径，仅在评分成功后在原始文件旁生成 `.digest` 文件。请将两者一同保留。
+
+合并脚本会根据实际评测样本清单和预测结果核验本次评测的 SHA-256 摘要，再校验各评分文件的摘要、服务商标签与样本数。即使服务商与样本数相同，摘要缺失或不匹配时也会拒绝合并（退出码为 1，不写入任何文件）。旧版结果没有摘要时，请重新评测并打分。
 
 脚本会自动产出 `config.json`（不含密钥与密码）、`dataset-manifest.jsonl`、`raw-events.jsonl`、`predictions.jsonl`、`xcomet/<provider>/{src,hyp,ref}.txt`、`summary.json` 与 `README.md`。
 

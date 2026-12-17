@@ -18,6 +18,7 @@ Check all files included in this run directory (`benchmarks/results/YYYY-MM-DD-<
 - [ ] `predictions.jsonl` (raw hypotheses per clip & provider)
 - [ ] `scores-xcomet-<provider>.json` (raw `comet-score --to_json` output for each scored provider, with segment scores & error spans)
 - [ ] `scores-metricx24.jsonl` (raw `metricx24.predict` output in `[0, 25]`)
+- [ ] `<score-file>.digest` (keep the matching `score.mjs` sidecar for each raw score file)
 - [ ] `summary.json` (aggregated metrics)
 
 ## 2. Provider Configurations

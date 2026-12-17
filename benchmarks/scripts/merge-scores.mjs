@@ -6,7 +6,14 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { mergeScoresIntoSummary, parseMetricXJsonl, parseXCometJson, renderMarkdownReport } from './benchmark-lib.mjs'
+import {
+  mergeScoresIntoSummary,
+  parseMetricXJsonl,
+  parseXCometJson,
+  readBenchmarkRun,
+  renderMarkdownReport,
+  scoreDigest,
+} from './benchmark-lib.mjs'
 
 function parseArgs(argv) {
   const args = {}
@@ -26,42 +33,51 @@ if (!args.dir) {
 }
 
 const dir = resolve(args.dir)
-const config = JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'))
-const summary = JSON.parse(readFileSync(join(dir, 'summary.json'), 'utf8'))
-const scorers = new Set(Array.isArray(config.scorers) ? config.scorers : [])
 
-let metricxParsed = null
-const metricxFile = join(dir, 'scores-metricx24.jsonl')
-if (existsSync(metricxFile)) {
-  metricxParsed = parseMetricXJsonl(readFileSync(metricxFile, 'utf8'))
-  scorers.add(args['metricx-model'] || 'MetricX-24 ([0, 25] ↓)')
-}
-
-const xcometByProvider = {}
-for (const row of summary.providers || []) {
-  const xcometFile = join(dir, `scores-xcomet-${row.provider}.json`)
-  if (existsSync(xcometFile)) {
-    xcometByProvider[row.provider] = parseXCometJson(readFileSync(xcometFile, 'utf8'))
-    scorers.add(args['xcomet-model'] || 'xCOMET ([0, 1] ↑)')
+function readScore(filename, runDigest) {
+  const path = join(dir, filename)
+  if (!existsSync(path)) return null
+  const binding = `${path}.digest`
+  if (!existsSync(binding)) {
+    throw new Error(`Missing digest for ${filename}. Re-score this run with score.mjs.`)
   }
+  const bytes = readFileSync(path)
+  if (readFileSync(binding, 'utf8').trim() !== scoreDigest(runDigest, filename, bytes)) {
+    throw new Error(`Mismatched digest for ${filename}. Re-score this run with score.mjs.`)
+  }
+  return bytes.toString('utf8')
 }
 
 try {
-  summary.providers = mergeScoresIntoSummary(summary, { metricx: metricxParsed, xcometByProvider })
+  const { config, summary } = readBenchmarkRun(dir)
+  const scorers = new Set(Array.isArray(config.scorers) ? config.scorers : [])
+  const metricxText = readScore('scores-metricx24.jsonl', config.runDigest)
+  const metricx = metricxText === null ? null : parseMetricXJsonl(metricxText)
+  if (metricx) scorers.add(args['metricx-model'] || 'MetricX-24 ([0, 25] ↓)')
+
+  const xcometByProvider = {}
+  for (const row of summary.providers || []) {
+    const text = readScore(`scores-xcomet-${row.provider}.json`, config.runDigest)
+    if (text !== null) {
+      xcometByProvider[row.provider] = parseXCometJson(text)
+      scorers.add(args['xcomet-model'] || 'xCOMET ([0, 1] ↑)')
+    }
+  }
+
+  summary.providers = mergeScoresIntoSummary(summary, { metricx, xcometByProvider })
+  for (const row of summary.providers) {
+    const scored = row.xcometScore !== undefined || row.metricx24Score !== undefined
+    if (scored && !(typeof row.totalClips === 'number' && Number.isFinite(row.totalClips))) {
+      console.warn(`[merge-scores] Warning: "${row.provider}" has no totalClips in summary.json; score count checks were skipped.`)
+    }
+  }
+
+  config.scorers = [...scorers]
+  writeFileSync(join(dir, 'config.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8')
+  writeFileSync(join(dir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
+  writeFileSync(join(dir, 'README.md'), renderMarkdownReport(config, summary), 'utf8')
+  console.log(`[merge-scores] Updated summary.json and README.md in ${dir}`)
 } catch (err) {
   console.error(`[merge-scores] ${err.message}`)
   process.exit(1)
 }
-
-for (const row of summary.providers) {
-  const scored = row.xcometScore !== undefined || row.metricx24Score !== undefined
-  if (scored && !(typeof row.totalClips === 'number' && Number.isFinite(row.totalClips))) {
-    console.warn(`[merge-scores] Warning: "${row.provider}" has no totalClips in summary.json; score count checks were skipped.`)
-  }
-}
-
-config.scorers = [...scorers]
-writeFileSync(join(dir, 'config.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8')
-writeFileSync(join(dir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
-writeFileSync(join(dir, 'README.md'), renderMarkdownReport(config, summary), 'utf8')
-console.log(`[merge-scores] Updated summary.json and README.md in ${dir}`)

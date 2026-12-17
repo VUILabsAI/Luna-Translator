@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 export const EXPECTED_SAMPLE_RATE = 16_000
 export const CHUNK_MS = 100
@@ -137,6 +138,38 @@ export function loadManifest(manifestPath) {
     const resolvedAudio = isAbsolute(row.audio_path) ? row.audio_path : resolve(baseDir, row.audio_path)
     return { ...row, resolved_audio_path: resolvedAudio }
   })
+}
+
+// Include the actual selected manifest and hypotheses, not the input path or
+// just the clip count. Merging changes `scorers`, so exclude it from the identity.
+export function computeRunDigest(config, manifest, predictions) {
+  const { generatedAtUtc, sourceLanguage, targetLanguage, providers } = config
+  return createHash('sha256')
+    .update(JSON.stringify([generatedAtUtc, sourceLanguage, targetLanguage, providers]))
+    .update('\0').update(manifest).update('\0').update(predictions)
+    .digest('hex')
+}
+
+export function readBenchmarkRun(dir) {
+  const config = JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'))
+  const summary = JSON.parse(readFileSync(join(dir, 'summary.json'), 'utf8'))
+  if (!config.runDigest || config.runDigest !== summary.runDigest) {
+    throw new Error('Missing or mismatched run digest in config.json and summary.json. Re-run the benchmark.')
+  }
+  const digest = computeRunDigest(
+    config,
+    readFileSync(join(dir, 'dataset-manifest.jsonl')),
+    readFileSync(join(dir, 'predictions.jsonl')),
+  )
+  if (digest !== config.runDigest) {
+    throw new Error('Run digest mismatch: check config.json, dataset-manifest.jsonl and predictions.jsonl.')
+  }
+  return { config, summary }
+}
+
+// Bind the unmodified scorer output to both the run and its provider-specific filename.
+export function scoreDigest(runDigest, filename, bytes) {
+  return createHash('sha256').update(`${runDigest}\0${filename}\0`).update(bytes).digest('hex')
 }
 
 /**
@@ -310,17 +343,20 @@ export function renderMarkdownReport(config, summary) {
     '## 3. Score with `xCOMET` & `MetricX-24`',
     '',
     '```sh',
+    '# Run from this result directory. Adjust the scripts path for a custom --out.',
+    'scripts=../../scripts',
+    '',
     '# 1. Score each provider with xCOMET ([0, 1], higher is better + error spans):',
   )
   for (const row of summary.providers || []) {
     lines.push(
-      `comet-score -s xcomet/${row.provider}/src.txt -t xcomet/${row.provider}/hyp.txt -r xcomet/${row.provider}/ref.txt --model Unbabel/XCOMET-XL --to_json scores-xcomet-${row.provider}.json`,
+      `node "$scripts/score.mjs" comet-score -s xcomet/${row.provider}/src.txt -t xcomet/${row.provider}/hyp.txt -r xcomet/${row.provider}/ref.txt --model Unbabel/XCOMET-XL --to_json scores-xcomet-${row.provider}.json`,
     )
   }
   lines.push(
     '',
     '# 2. Score all predictions with MetricX-24 ([0, 25] MQM error scale, lower is better; add --qe if reference is empty):',
-    'python -m metricx24.predict \\',
+    'node "$scripts/score.mjs" python -m metricx24.predict \\',
     '  --tokenizer google/mt5-xl \\',
     '  --model_name_or_path google/metricx-24-hybrid-xl-v2p6 \\',
     '  --max_input_length 1536 \\',
@@ -328,8 +364,8 @@ export function renderMarkdownReport(config, summary) {
     '  --input_file predictions.jsonl \\',
     '  --output_file scores-metricx24.jsonl',
     '',
-    '# 3. Merge xCOMET & MetricX-24 outputs back into summary.json and this README.md:',
-    'node benchmarks/scripts/merge-scores.mjs --dir <this-result-dir>',
+    '# 3. Keep each raw score file with its .digest sidecar, then merge:',
+    'node "$scripts/merge-scores.mjs" --dir .',
     '```',
     '',
   )

@@ -18,6 +18,7 @@ import {
   CHUNK_MS,
   STOP_SILENCE_MS,
   computeHotwordHitRate,
+  computeRunDigest,
   detectSpeechOnsetMs,
   effectiveOnsetMs,
   loadManifest,
@@ -420,7 +421,8 @@ async function main() {
     })
   }
 
-  const sanitizedManifest = clips.map(({ resolved_audio_path: _omit, ...rest }) => rest)
+  const manifest = `${clips.map(({ resolved_audio_path: _omit, ...row }) => JSON.stringify(row)).join('\n')}\n`
+  const predictions = `${allPredictions.map(p => JSON.stringify(p)).join('\n')}\n`
   const config = {
     generatedAtUtc: new Date().toISOString(),
     track,
@@ -434,24 +436,17 @@ async function main() {
     providers: selectedProviders.map(p => ({ id: p.id, model: p.model })),
     scorers: [],
   }
-  const summary = { providers: providerSummaries }
+  config.runDigest = computeRunDigest(config, manifest, predictions)
+  const summary = { runDigest: config.runDigest, providers: providerSummaries }
 
   writeFileSync(join(outDir, 'config.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8')
-  writeFileSync(
-    join(outDir, 'dataset-manifest.jsonl'),
-    `${sanitizedManifest.map(row => JSON.stringify(row)).join('\n')}\n`,
-    'utf8',
-  )
+  writeFileSync(join(outDir, 'dataset-manifest.jsonl'), manifest, 'utf8')
   writeFileSync(
     join(outDir, 'raw-events.jsonl'),
     `${allRawEvents.map(ev => JSON.stringify(ev)).join('\n')}\n`,
     'utf8',
   )
-  writeFileSync(
-    join(outDir, 'predictions.jsonl'),
-    `${allPredictions.map(p => JSON.stringify(p)).join('\n')}\n`,
-    'utf8',
-  )
+  writeFileSync(join(outDir, 'predictions.jsonl'), predictions, 'utf8')
   writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
   writeFileSync(join(outDir, 'README.md'), renderMarkdownReport(config, summary), 'utf8')
 

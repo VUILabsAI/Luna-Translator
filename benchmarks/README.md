@@ -68,7 +68,7 @@ Traditional n-gram metrics (`BLEU`) heavily penalize natural simultaneous interp
    ```sh
    # Recommended: Unbabel/XCOMET-XL (or Unbabel/XCOMET-XXL when GPU VRAM permits)
    # From the result directory, use the provider ID from this run (here: luna).
-   comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
+   node ../../scripts/score.mjs comet-score -s xcomet/luna/src.txt -t xcomet/luna/hyp.txt -r xcomet/luna/ref.txt \
      --model Unbabel/XCOMET-XL \
      --to_json scores-xcomet-luna.json
    ```
@@ -76,7 +76,7 @@ Traditional n-gram metrics (`BLEU`) heavily penalize natural simultaneous interp
 3. **Score with `MetricX-24` (`[0, 25]` MQM error scale, ↓ lower is better, `0` = perfect)**:
    ```sh
    # Hybrid model supports both reference-based and reference-free (--qe) scoring
-   python -m metricx24.predict \
+   node ../../scripts/score.mjs python -m metricx24.predict \
      --tokenizer google/mt5-xl \
      --model_name_or_path google/metricx-24-hybrid-xl-v2p6 \
      --max_input_length 1536 \
@@ -152,6 +152,7 @@ benchmarks/
         ├── predictions.jsonl           # Standardized {"id","provider","source","hypothesis","reference"} per clip
         ├── scores-xcomet-<provider>.json # Raw xCOMET output (system + segment scores + error spans)
         ├── scores-metricx24.jsonl      # Raw MetricX-24 output (segment scores in [0, 25])
+        ├── scores-*.digest             # One run binding per raw score file
         └── summary.json                # Aggregated latency, xCOMET, MetricX-24, hotword hit rate & est. cost
 ```
 
@@ -163,6 +164,7 @@ benchmarks/
 | `raw-events.jsonl` | **Required** | Process trace of WebSocket streaming timestamps (`onset_ms`, `first_text_ms`, `first_audio_ms`, deltas, `finished_ms`) |
 | `predictions.jsonl` | **Required** | Raw per-clip model outputs paired with source & reference for independent re-scoring |
 | `scores-xcomet-<provider>.json` / `scores-metricx24.jsonl` | **Required (at least one, both recommended)** | Unedited raw outputs from `comet-score` (`xCOMET`) and/or `metricx24.predict` (`MetricX-24`) |
+| `<score-file>.digest` | **Required for each score file** | Binds the raw output and filename to the benchmark run without editing the scorer's output |
 | `summary.json` | **Required** | Machine-readable aggregate metrics for leaderboard updates |
 
 ### Standard `manifest.jsonl` Schema
@@ -215,7 +217,9 @@ node benchmarks/scripts/run-benchmark.mjs \
 node benchmarks/scripts/merge-scores.mjs --dir benchmarks/results/$(date +%F)-fleurs-zh-en
 ```
 
-The merger checks provider labels and clip counts, and refuses (exit code 1, nothing written) score files that do not match the run, such as a stale file from another provider or a different clip count.
+Run the scoring commands from the result directory (adjust `../../scripts` for a custom `--out`). Keep the output option last. `score.mjs` gives each scorer a fresh output path and saves a `.digest` beside the raw file only on success. Keep these files together.
+
+The merger verifies the run's SHA-256 digest against the selected manifest and predictions, then checks each score's digest, provider labels and clip counts. A missing or mismatched digest stops the merge (exit 1, nothing written), even if the provider and clip count match. For older runs without a digest, run the benchmark again and re-score.
 
 The runner automatically writes the full auditable bundle (`config.json`, `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, `xcomet/<provider>/{src,hyp,ref}.txt`, `summary.json`, and `README.md`) without ever saving API keys or workspace passwords.
 
