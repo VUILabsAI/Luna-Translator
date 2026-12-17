@@ -33,4 +33,4 @@ go -C examples/quickstart run . -input ../../solutions/classroom/sample-zh.wav -
 go -C examples/quickstart test -race ./...
 ```
 
-测试用本地模拟 WebSocket 核验协议与失败处理，不调用真实模型。完整课程接入时，由服务端持有 v3 Key、接收讲师音轨并分发结果。长课应按服务的会话时长与并发限制设计切换及收尾。[国内同传 v3 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) · [国际同传 v3 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)
+测试用本地模拟 WebSocket 核验协议与失败处理，不调用真实模型。完整课程接入时，由服务端持有 v3 Key、接收讲师音轨并分发结果。长课应按服务的会话时长与并发限制设计切换及收尾。[国内同传 v3 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/) · [国际同传 v3 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)

@@ -53,7 +53,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 # 或本地源码构建启动：./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。如需在自有应用中直接调用官方同传 API：中国大陆用户请看 **[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)**，海外用户请看 **[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)**（含 [Go 快速开始示例](examples/quickstart/README.md)）。
+Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。如需在自有应用中直接调用官方同传 API：中国大陆用户请看 **[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)**，海外用户请看 **[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)**（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret) · [Go 快速开始示例](examples/quickstart/README.md)）。
 
 ### 核心能力与使用场景速查
 
@@ -72,7 +72,7 @@ Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultran
 | **上手耗时** | **10 秒** — App Store 下载或打开官网即用，无需配置 API Key | **60 秒** — Docker Compose 启动，自行接入 OpenAI / Gemini / Luna / 百炼密钥 |
 | **客户端形态** | 成品 iOS App Store（[**大陆**](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) · [**香港**](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) · [**美区**](https://apps.apple.com/us/app/luna-translator/id6806330215)）、[**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest)、[**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) 与网页版（见[**官网**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github)） | 全开源 Web、iOS（Xcode）、macOS（SwiftPM）、Android（Gradle）与 Go 后端 |
 | **核心能力** | 官方托管同传模型、源文纠错不断流零积压实时字幕、可定制 macOS 悬浮字幕、原声克隆、多端同步与持续版本更新 | BYOK OpenAI Realtime / Gemini Live / Luna API、进程外零崩溃 OBS `/overlay`、SRT/WebVTT 导出、历史搜索跳播与一键评测 CLI |
-| **快速入口** | [**国内官网（`lunalabs.cn`）→**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [**国际官网（`vuilabs.ai`）→**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · **iOS：**[大陆](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) / [香港](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [美区](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60 秒 Docker 自托管指南 →**](#安装与快速开始) · **同传 API 文档：**[**中国大陆**](https://simultrans.lunalabs.cn/api) / [**海外国际**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) |
+| **快速入口** | [**国内官网（`lunalabs.cn`）→**](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · [**国际官网（`vuilabs.ai`）→**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · **iOS：**[大陆](https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215) / [香港](https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215) / [美区](https://apps.apple.com/us/app/luna-translator/id6806330215) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK**](https://simultrans.lunalabs.cn/api/downloads/android/latest) | [**60 秒 Docker 自托管指南 →**](#安装与快速开始) · **同传 API 文档：**[**中国大陆**](https://simultrans.lunalabs.cn/api) / [**海外国际**](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)） |
 
 ### 为什么选择 Luna Translator？（同类方案横向对比）
 
@@ -208,7 +208,7 @@ node benchmarks/scripts/run-benchmark.mjs \
 
 ## 安装与快速开始
 
-> 社区版可在本机运行模拟体验，无需模型 API Key。只需要直接调用同传 API 时，中国大陆用户请看 [国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)，海外用户请看 [海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/) 及 [Go API 快速开始](examples/quickstart/README.md)（使用 `X-API-Key`）。社区版通过 [Bearer 模型适配器](docs/providers.md#luna-公共-api首选专用同传)接入自己的模型服务。
+> 社区版可在本机运行模拟体验，无需模型 API Key。只需要直接调用同传 API 时，中国大陆用户请看 [国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)，海外用户请看 [海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[获取海外 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）及 [Go API 快速开始](examples/quickstart/README.md)（使用 `X-API-Key`）。社区版通过 [Bearer 模型适配器](docs/providers.md#luna-公共-api首选专用同传)接入自己的模型服务。
 
 ### 1. 下载项目
 
@@ -341,7 +341,7 @@ python3 scripts/check-public-content.py
 | `backend/providers/` | 外部模型服务客户端适配器。 |
 | [`benchmarks/`](benchmarks/README.zh-CN.md) | 实时同传模型评测基准框架（`FLEURS`、`RealSI`、`CoVoST 2`）、报告模板与社区榜单。 |
 | [`solutions/`](solutions/README.md) | 会议、听课、直播和通话的场景指南与接入范围。 |
-| [`examples/quickstart/`](examples/quickstart/README.md) | 可运行的同传 v3 Go 示例（支持[中国大陆](https://simultrans.lunalabs.cn/api)与[海外国际](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)接口）。 |
+| [`examples/quickstart/`](examples/quickstart/README.md) | 可运行的同传 v3 Go 示例（支持[中国大陆](https://simultrans.lunalabs.cn/api)与[海外国际](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)接口）。 |
 | `docs/` | 架构、部署、服务接入、验收与路线图。 |
 
 ## 部署范围与验收说明
@@ -358,7 +358,7 @@ python3 scripts/check-public-content.py
 | 国际通用（`vuilabs.ai`） | [国际官网（English）](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) | [打开国际网页版](https://simultrans.vuilabs.ai/) |
 | 美国（北美） | [北美官网（English）](https://simultrans.vuilabs.ai/us/welcome/?lang=en&utm_source=github) | [打开北美网页版](https://simultrans.vuilabs.ai/us/) |
 
-官方网页版与独立部署的社区工作区使用各自的账号和数据。国际和北美网页版需要先登录。官方同传 API 的能力和协议见[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)与[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/)。
+官方网页版与独立部署的社区工作区使用各自的账号和数据。国际和北美网页版需要先登录。官方同传 API 的能力和协议见[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)与[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）。
 
 ### 官方移动端预览
 
