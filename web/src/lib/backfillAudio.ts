@@ -8,6 +8,12 @@ export const BACKFILL_SAMPLE_RATE = 16_000
 export const BACKFILL_FRAME_MS = 20
 export const BACKFILL_DEFAULT_PACE_FACTOR = 2
 
+const MIN_WAV_FMT_BYTES = 16
+const MIN_WAV_CHANNELS = 1
+const MAX_WAV_CHANNELS = 8
+const MIN_WAV_SAMPLE_RATE = 8_000
+const MAX_WAV_SAMPLE_RATE = 192_000
+
 /**
  * 解析 WAV（PCM 16-bit）为 16k 单声道 s16le。多声道取平均；采样率不同做线性重采样。
  * 只支持无压缩 PCM（历史归档就是 pcmChunksToWav 产出的 16k/16bit/mono）。
@@ -18,34 +24,44 @@ export function wavToPCM16Mono16k(bytes: Uint8Array): Int16Array {
     throw new Error('不是 WAV 文件')
   }
   let offset = 12
-  let channels = 1
-  let sampleRate = BACKFILL_SAMPLE_RATE
-  let bitsPerSample = 16
-  let format = 1
-  let data: Int16Array | null = null
+  let fmt: { format: number; channels: number; sampleRate: number; bitsPerSample: number } | null = null
+  let dataRange: { body: number; length: number } | null = null
   while (offset + 8 <= bytes.byteLength) {
     const id = ascii(bytes, offset, 4)
     const size = view.getUint32(offset + 4, true)
     const body = offset + 8
     if (id === 'fmt ') {
-      format = view.getUint16(body, true)
-      channels = view.getUint16(body + 2, true)
-      sampleRate = view.getUint32(body + 4, true)
-      bitsPerSample = view.getUint16(body + 14, true)
-    } else if (id === 'data') {
-      const length = Math.min(size, bytes.byteLength - body)
-      if (format !== 1 || bitsPerSample !== 16) throw new Error('只支持 16-bit PCM WAV')
-      const samples = Math.floor(length / 2)
-      const raw = new Int16Array(samples)
-      for (let index = 0; index < samples; index += 1) raw[index] = view.getInt16(body + index * 2, true)
-      data = raw
-      break
+      if (size < MIN_WAV_FMT_BYTES || body + size > bytes.byteLength) {
+        throw new Error('WAV fmt 块不完整')
+      }
+      fmt = {
+        format: view.getUint16(body, true),
+        channels: view.getUint16(body + 2, true),
+        sampleRate: view.getUint32(body + 4, true),
+        bitsPerSample: view.getUint16(body + 14, true),
+      }
+    } else if (id === 'data' && !dataRange) {
+      dataRange = { body, length: Math.min(size, bytes.byteLength - body) }
     }
+    if (fmt && dataRange) break
     offset = body + size + (size % 2)
   }
-  if (!data) throw new Error('WAV 没有 data 块')
-  const mono = channels > 1 ? downmix(data, channels) : data
-  return sampleRate === BACKFILL_SAMPLE_RATE ? mono : resample(mono, sampleRate, BACKFILL_SAMPLE_RATE)
+  if (!fmt) throw new Error('WAV 缺少 fmt 块')
+  if (fmt.format !== 1 || fmt.bitsPerSample !== 16) throw new Error('只支持 16-bit PCM WAV')
+  if (fmt.channels < MIN_WAV_CHANNELS || fmt.channels > MAX_WAV_CHANNELS) {
+    throw new Error('不支持的 WAV 声道数')
+  }
+  if (fmt.sampleRate < MIN_WAV_SAMPLE_RATE || fmt.sampleRate > MAX_WAV_SAMPLE_RATE) {
+    throw new Error('不支持的 WAV 采样率')
+  }
+  if (!dataRange) throw new Error('WAV 没有 data 块')
+  const samples = Math.floor(dataRange.length / 2)
+  const data = new Int16Array(samples)
+  for (let index = 0; index < samples; index += 1) {
+    data[index] = view.getInt16(dataRange.body + index * 2, true)
+  }
+  const mono = fmt.channels > 1 ? downmix(data, fmt.channels) : data
+  return fmt.sampleRate === BACKFILL_SAMPLE_RATE ? mono : resample(mono, fmt.sampleRate, BACKFILL_SAMPLE_RATE)
 }
 
 function ascii(bytes: Uint8Array, offset: number, length: number) {
@@ -66,6 +82,7 @@ function downmix(samples: Int16Array, channels: number): Int16Array {
 }
 
 function resample(samples: Int16Array, from: number, to: number): Int16Array {
+  if (samples.length === 0) return new Int16Array(0)
   const length = Math.max(1, Math.round(samples.length * to / from))
   const out = new Int16Array(length)
   for (let index = 0; index < length; index += 1) {

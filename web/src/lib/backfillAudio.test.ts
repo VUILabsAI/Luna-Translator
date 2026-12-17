@@ -2,17 +2,53 @@ import { describe, expect, it, vi } from 'vitest'
 import { BACKFILL_FRAME_MS, createPCMReplayRecorderFactory, wavToPCM16Mono16k } from './backfillAudio'
 import { slicePlaybackWav } from './playbackWav'
 
-function wav(samples: Int16Array, sampleRate = 16_000, channels = 1): Uint8Array {
+function wav(samples: Int16Array, sampleRate = 16_000, channels = 1, format = 1, bitsPerSample = 16): Uint8Array {
   const dataBytes = samples.length * 2
   const buffer = new ArrayBuffer(44 + dataBytes)
   const view = new DataView(buffer)
   const write = (offset: number, text: string) => { for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i)) }
   write(0, 'RIFF'); view.setUint32(4, 36 + dataBytes, true); write(8, 'WAVE')
-  write(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channels, true)
-  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * channels * 2, true); view.setUint16(32, channels * 2, true); view.setUint16(34, 16, true)
+  write(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, format, true); view.setUint16(22, channels, true)
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * channels * 2, true); view.setUint16(32, channels * 2, true); view.setUint16(34, bitsPerSample, true)
   write(36, 'data'); view.setUint32(40, dataBytes, true)
   samples.forEach((sample, index) => view.setInt16(44 + index * 2, sample, true))
   return new Uint8Array(buffer)
+}
+
+function wavFromChunks(chunks: Array<{ id: string; body: Uint8Array }>): Uint8Array {
+  let total = 12
+  for (const chunk of chunks) total += 8 + chunk.body.byteLength + (chunk.body.byteLength % 2)
+  const out = new Uint8Array(total)
+  const view = new DataView(out.buffer)
+  const write = (offset: number, text: string) => { for (let i = 0; i < text.length; i += 1) out[offset + i] = text.charCodeAt(i) }
+  write(0, 'RIFF'); view.setUint32(4, total - 8, true); write(8, 'WAVE')
+  let offset = 12
+  for (const chunk of chunks) {
+    write(offset, chunk.id)
+    view.setUint32(offset + 4, chunk.body.byteLength, true)
+    out.set(chunk.body, offset + 8)
+    offset += 8 + chunk.body.byteLength + (chunk.body.byteLength % 2)
+  }
+  return out
+}
+
+function fmtChunk(sampleRate = 16_000, channels = 1, format = 1, bitsPerSample = 16): Uint8Array {
+  const body = new Uint8Array(16)
+  const view = new DataView(body.buffer)
+  view.setUint16(0, format, true)
+  view.setUint16(2, channels, true)
+  view.setUint32(4, sampleRate, true)
+  view.setUint32(8, sampleRate * channels * 2, true)
+  view.setUint16(12, channels * 2, true)
+  view.setUint16(14, bitsPerSample, true)
+  return body
+}
+
+function pcmChunk(samples: Int16Array): Uint8Array {
+  const body = new Uint8Array(samples.length * 2)
+  const view = new DataView(body.buffer)
+  samples.forEach((sample, index) => view.setInt16(index * 2, sample, true))
+  return body
 }
 
 describe('wavToPCM16Mono16k', () => {
@@ -32,6 +68,67 @@ describe('wavToPCM16Mono16k', () => {
 
   it('非 WAV 报错', () => {
     expect(() => wavToPCM16Mono16k(new Uint8Array([1, 2, 3]))).toThrow('不是 WAV 文件')
+  })
+
+  it('rejects WAV missing a fmt chunk or with a short/truncated fmt chunk', () => {
+    const noFmt = wavFromChunks([{ id: 'data', body: pcmChunk(new Int16Array([1, 2])) }])
+    expect(() => wavToPCM16Mono16k(noFmt)).toThrow('WAV 缺少 fmt 块')
+
+    const shortFmt = wavFromChunks([
+      { id: 'fmt ', body: fmtChunk().subarray(0, 14) },
+      { id: 'data', body: pcmChunk(new Int16Array([1, 2])) },
+    ])
+    expect(() => wavToPCM16Mono16k(shortFmt)).toThrow('WAV fmt 块不完整')
+
+    const truncatedFmt = wav(new Int16Array([1, 2])).subarray(0, 30)
+    expect(() => wavToPCM16Mono16k(truncatedFmt)).toThrow('WAV fmt 块不完整')
+
+    const extendedFmtBody = new Uint8Array(18)
+    extendedFmtBody.set(fmtChunk(16_000, 1))
+    const extendedFmt = wavFromChunks([
+      { id: 'fmt ', body: extendedFmtBody },
+      { id: 'data', body: pcmChunk(new Int16Array([5, -5])) },
+    ])
+    expect(Array.from(wavToPCM16Mono16k(extendedFmt))).toEqual([5, -5])
+  })
+
+  it('rejects out-of-range channel counts and sample rates', () => {
+    const samples = new Int16Array([1, 2, 3, 4])
+    expect(() => wavToPCM16Mono16k(wav(samples, 16_000, 0))).toThrow('不支持的 WAV 声道数')
+    expect(() => wavToPCM16Mono16k(wav(samples, 16_000, 9))).toThrow('不支持的 WAV 声道数')
+
+    expect(() => wavToPCM16Mono16k(wav(samples, 0, 1))).toThrow('不支持的 WAV 采样率')
+    expect(() => wavToPCM16Mono16k(wav(new Int16Array(256_000), 1, 1))).toThrow('不支持的 WAV 采样率')
+    expect(() => wavToPCM16Mono16k(wav(samples, 7_999, 1))).toThrow('不支持的 WAV 采样率')
+    expect(() => wavToPCM16Mono16k(wav(samples, 192_001, 1))).toThrow('不支持的 WAV 采样率')
+
+    const eightChannels = new Int16Array([8, 8, 8, 8, 8, 8, 8, 8])
+    expect(Array.from(wavToPCM16Mono16k(wav(eightChannels, 16_000, 8)))).toEqual([8])
+    expect(wavToPCM16Mono16k(wav(new Int16Array(24), 192_000, 1)).length).toBe(2)
+  })
+
+  it('scans both data and fmt chunks even when data precedes fmt', () => {
+    const dataFirst = wavFromChunks([
+      { id: 'data', body: pcmChunk(new Int16Array([10, 20, 30, 50])) },
+      { id: 'fmt ', body: fmtChunk(8_000, 2) },
+    ])
+    expect(Array.from(wavToPCM16Mono16k(dataFirst))).toEqual([15, 28, 40, 40])
+
+    const oddDataFirst = wavFromChunks([
+      { id: 'data', body: new Uint8Array([10, 0, 20, 0, 99]) },
+      { id: 'fmt ', body: fmtChunk(16_000, 1) },
+    ])
+    expect(Array.from(wavToPCM16Mono16k(oddDataFirst))).toEqual([10, 20])
+
+    const nonPcmDataFirst = wavFromChunks([
+      { id: 'data', body: pcmChunk(new Int16Array([10, 20])) },
+      { id: 'fmt ', body: fmtChunk(16_000, 1, 3, 32) },
+    ])
+    expect(() => wavToPCM16Mono16k(nonPcmDataFirst)).toThrow('只支持 16-bit PCM WAV')
+  })
+
+  it('returns empty PCM when data chunk has zero samples at non-16k sample rates', () => {
+    expect(wavToPCM16Mono16k(wav(new Int16Array(0), 48_000, 1)).length).toBe(0)
   })
 })
 
