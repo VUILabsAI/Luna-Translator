@@ -106,6 +106,32 @@ describe('WebSocket turn completion', () => {
     expect(socket.sent.slice(1)).toEqual([spokenPCM(), stopFrame])
   })
 
+  it('does not start recording when the relay closed the socket during the permission prompt', async () => {
+    let record: (pcm: ArrayBuffer) => void = () => undefined
+    const session = useMultilingualRealtimeSession({
+      provider: 'demo', model: 'demo', sourceLanguage: 'en', targetLanguages: ['es'],
+      effectiveVoiceClone: false, selectedVoice: '', deepFilterNet: false, qwen3ModelIntervalMs: 1000,
+      vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: -40, ready: true, notReadyReason: '',
+      inputDeviceId: 'default', outputDeviceId: 'default', mutedLanguages: new Set(), refreshAudioDevices() {},
+      recorderFactory: async (onPCM) => {
+        record = onPCM
+        // The relay's pre-auth read timeout fires while the user is still
+        // answering the microphone prompt and closes the socket.
+        SocketFixture.current.readyState = 3
+        return {
+          diagnostics: {
+            capturePipeline: 'audio-worklet', capturePurpose: 'websocket-input', inputProcessing: 'raw',
+            echoCancellation: null, noiseSuppression: null, autoGainControl: null, voiceIsolation: null,
+          },
+          stop: async () => undefined,
+        }
+      },
+    })
+    expect(await session.start()).toBeUndefined()
+    record(spokenPCM())
+    expect(SocketFixture.current.sent).toEqual([])
+  })
+
   it('waits for final audio and the terminal session event after text completes', async () => {
     const { session, socket, onSessionRecorded } = await start()
     await session.stop()

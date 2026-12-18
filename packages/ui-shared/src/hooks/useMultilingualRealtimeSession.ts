@@ -1565,6 +1565,11 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         void finish()
       }
       if (!privacyAttempt.fence.allowed()) throw new Error(MULTILINGUAL_PRIVACY_STOPPED_MESSAGE)
+      // The relay closes a socket that has not sent `start` within its pre-auth
+      // timeout (e.g. while the microphone prompt is still open). That close
+      // fired before the handlers above existed, and send() on a closed socket
+      // is silently dropped, so fail here instead of entering `recording`.
+      if (socket.readyState !== WebSocket.OPEN) throw new Error('多语翻译连接已提前关闭。')
       socket.send(JSON.stringify({ ...buildMultilingualStartFrame({
         sessionId: parentSessionID,
         sessionLayout: options.sessionLayout,
