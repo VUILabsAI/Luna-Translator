@@ -2,14 +2,16 @@
 
 [Solutions index](../README.en.md) · [中文](README.md)
 
-## Current scope
+## Out-of-the-Box (Consumer & Self-Hosted Scope)
 
-The public community edition provides Chinese–English face-to-face turn-taking to verify two translation directions and playback on one device. The official product's multi-party meetings are a reference for in-app remote voice. This page outlines how to integrate third-party voice or video calls, translated audio injection, and phone or SIP media in your own system. [Community release scope](../../docs/archive/open-source-plan.md) · [Meeting interpretation](../meeting/README.en.md)
+The public community edition provides **Chinese–English face-to-face turn-taking** on one device to verify two translation directions and dual-track playback. Official hosted products serve as a reference for remote multi-party voice. [Historical open-source scope](../../docs/archive/open-source-plan.md) · [Meeting interpretation](../meeting/README.en.md)
 
-## Reference architecture
+## Enterprise Integration Architecture (WebRTC / Telephony SIP Gateway + v3 API)
 
-1. Capture separate original tracks for participants A and B through your call platform. Call the interpretation API for each direction from your server.
-2. Route A's translated speech to B and B's to A. Distribute captions alongside the corresponding direction. Keep original and synthesized tracks separate so the translated audio does not re-enter the input.
-3. On hangup, finish both inputs, collect the remaining results, and release resources. For phone support, use a dedicated SIP or media gateway to handle numbering, codecs, and call lifecycle.
+When embedding bidirectional live interpretation into third-party voice/video calls, contact centers, or telephony SIP media gateways:
 
-Start with the [classroom example](../classroom/README.en.md) to verify one input and output, then use two authorized recordings to check both translation directions. In a live call, separately verify overlapping speech, echo, mute, hangup finalization, and concurrency limits. [Global API reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) · [Mainland China (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)
+1. **Separate upstream tracks**: Capture independent raw audio tracks for participant A and participant B in your call platform or SIP media gateway, and open one server-side v3 WebSocket stream per direction (keeping `X-API-Key` on your server).
+2. **Echo-isolated audio injection**: Route A's translated speech to B and B's to A while delivering captions per direction. Keep original and synthesized tracks separated so translated speech never re-enters the input stream.
+3. **Clean hangup finalization**: On call hangup, close both audio inputs cleanly, drain trailing translations/speech, release resources, and store `request_id` for metering audit.
+
+Start with the [classroom example](../classroom/README.en.md) to verify single-direction streaming, then test both directions with authorized audio clips. Production call rollouts must separately verify overlapping speech (barge-in), acoustic echo cancellation (AEC), silence handling, hangup drain, and concurrency limits. [Global API reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) · [Mainland China (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)

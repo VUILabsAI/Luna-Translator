@@ -28,7 +28,7 @@
 
 <p align="center">
   <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">国内官网（lunalabs.cn）</a> · <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">国际官网（vuilabs.ai）</a> · <strong>iOS</strong>（<a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">大陆</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">香港</a> · <a href="https://apps.apple.com/us/app/luna-translator/id6806330215">美区</a>）<br />
-  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">发行包（v0.3.4）</a> · <a href="#公开评测基准">公开评测</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions 社区</a> · <a href="solutions/classroom/translation-en.wav?raw=true">听真实译音</a> · <a href="examples/quickstart/README.md">Go&nbsp;API</a> · <a href="https://x.com/VUILabsAI">X（@VUILabsAI）</a><br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">发行包（v0.3.4）</a> · <a href="#企业与开发者解决方案">B端方案与API</a> · <a href="#公开评测基准">公开评测</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions 社区</a> · <a href="solutions/classroom/translation-en.wav?raw=true">听真实译音</a> · <a href="examples/quickstart/README.md">Go&nbsp;API</a> · <a href="https://x.com/VUILabsAI">X（@VUILabsAI）</a><br />
   <a href="README.md">English</a> · 简体中文 · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a>
 </p>
 
@@ -38,6 +38,14 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 **29 秒非模拟实机中译英实时同传演示**（[下载 MP4](docs/assets/official-ios-live-demo.mp4?raw=true)）。  
 **Luna v3 真实译音样例：** [英文译音（WAV）](solutions/classroom/translation-en.wav?raw=true) · [中文原音（WAV）](solutions/classroom/sample-zh.wav?raw=true) · [英文译文](solutions/classroom/translation-en.txt) · [实测验收（13.81 s → 15.03 s）](solutions/classroom/validation.md)
+
+### 三大入口分流：C 端个人应用 · B 端企业 API 方案 · 公开评测
+
+| 你是谁 / 想做什么 | 推荐入口与交付物 | 直达导航 |
+|---|---|---|
+| **C 端个人与团队使用**（开箱即用 / 私有自托管） | **10 秒即用官方版**（Web / iOS App Store / macOS DMG / Android APK），或 **60 秒 Docker 自托管开源四端**（Web / iOS / macOS 系统音直采 + 悬浮字幕 / Android，支持多模型 BYOK）。 | [官方客户端下载](#官方网页版与产品介绍) · [60 秒 Docker 自托管](#安装与快速开始) |
+| **B 端企业与开发者集成**（同传 v3 API & 行业方案） | 无需部署社区前端，自有服务端通过 `X-API-Key` 直连 **Luna 同传 v3 WebSocket 流式 API**（14 输入 / 19 输出语种、粤语译音、术语热词、原声克隆），接入会议 RTC、跨国通话/SIP、在线课堂与直播平台。 | [企业与开发者解决方案](#企业与开发者解决方案) · [`solutions/`](solutions/README.md) · [Go v3 示例](examples/quickstart/README.md) |
+| **算法对比与公开同传评测**（`FLEURS` · `RealSI` · `ACL 60/60`） | 公开可审计的 `xCOMET` / `MetricX-24` / `StreamLAAL` 实测数据与零依赖 Node 22+ 一键评测 CLI，在一致 `1.0x` 音频流下横向对比多家实时同传模型。 | [公开评测基准](#公开评测基准) · [`benchmarks/`](benchmarks/README.zh-CN.md) |
 
 > [!TIP]
 > **想 10 秒直接用上视频同款实时同传（免 Docker、免配 API Key）？**  
@@ -136,6 +144,26 @@ Luna Translator 正在围绕**模型无关的同传流式内核**（统一 Go �
 
 </details>
 
+## 企业与开发者解决方案
+
+除开箱即用的 C 端应用外，Luna Translator 同步提供面向**企业集成与行业场景**的实时同传 API 与可落地参考架构，覆盖服务端直连与私有工作区二次开发两种模式：
+
+### 1. 两种接入路径与协议边界
+
+| 接入模式 | 适用场景与鉴权协议 | 文档与可运行入口 |
+|---|---|---|
+| **模式 A：服务端直连官方同传 v3 API（推荐 B 端产品嵌入）** | 自有后端通过 WebSocket 直连 **`wss://api.vuilabs.cn/v1/interpret/stream`**（中国大陆）或 **`wss://api.vuilabs.ai/v1/interpret/stream`**（海外国际），握手使用 `X-API-Key`（密钥仅由业务服务端持有）。支持 14 输入 / 19 输出语种、预置音色/原声克隆、术语热词与 `request_id` 级用量计量。 | [国内同传 API（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) · [海外同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)） · [Go v3 示例](examples/quickstart/README.md) |
+| **模式 B：私有部署开源 Go 中继与四端工作区（Apache-2.0 二次开发）** | Docker Compose 部署 `backend/`（`/ws/translate` + `/overlay`）与 `web/`，复用开源 Web / iOS / macOS / Android 客户端并自由切换 **Luna / OpenAI Realtime / Gemini Live / 百炼**。<br/>⚠️ *边界提示*：社区后端内置 Luna 适配器（`backend/providers/lunapublic/`）使用 `LUNA_WS_URL` + `Authorization: Bearer`，**请勿与直连 v3 API 的 `X-API-Key` 端点及凭据混用**。 | [模型服务与协议（`docs/providers.md`）](docs/providers.md) · [Docker 部署指南](docs/deployment.md) |
+
+### 2. 四大行业场景落地方案（[`solutions/`](solutions/README.md)）
+
+| 场景方案 | 开箱方案（C 端 / 开源自托管） | 企业系统集成（B 端业务接入 v3 API） | 详细文档 |
+|---|---|---|---|
+| **听课与大型峰会** | 单讲师开麦 / WAV 字幕译音；规划 1 对 N 扫码免安装广播房间（[#57](https://github.com/VUILabsAI/Luna-Translator/issues/57)） | 服务端接入讲师单路音轨，向多语种学生端/会场大屏分发译文与合成译音（含 13.81 s 实测音频与验收日志） | [`solutions/classroom/`](solutions/classroom/README.md) |
+| **多语种会议** | Web 单路麦克风/WAV 字幕与译音，macOS ScreenCaptureKit 捕获会议软件系统音 | 服务端隔离各参会人音轨独立推流，按听众语种分发字幕/译音（防回注与合规参考） | [`solutions/meeting/`](solutions/meeting/README.md) |
+| **直播与推流（OBS）** | 进程外 OBS Browser Source 透明双语字幕源（`/overlay` + `/ws/overlay`，零崩 OBS） | 配合虚拟声卡/独立音轨路由，将原声与多语译音分轨推送至直播平台或导播台 | [`solutions/livestream/`](solutions/livestream/README.md) |
+| **双向通话与客服** | 同一设备上中英面对面轮流对话与双轨回放 | 第三方 RTC / 电话 SIP 媒体网关接入双路独立音轨，互向注入译音并处理挂断收尾 | [`solutions/calls/`](solutions/calls/README.md) |
+
 ## 公开评测基准
 
 **FLEURS · RealSI · xCOMET · MetricX-24** —— 我们认为「最快、最准、最贴合场景」必须用**公开可复现的数据说话**。Luna Translator 内置开放同传评测框架与零依赖 Node 22+ 自动化 CLI，可在同一套 `/ws/translate` 真实语速推流条件下横向对比 **Luna 公共 API**、**OpenAI Realtime API**、**Google Gemini Live API** 与 **阿里云百炼**。
@@ -156,6 +184,17 @@ node benchmarks/scripts/run-benchmark.mjs \
 ```
 
 **[评测指南与数据规范](benchmarks/README.zh-CN.md)**（[English](benchmarks/README.md)） · **[同传模型评测专区（Discussion #95）](https://github.com/VUILabsAI/Luna-Translator/discussions/95)** · **[提交你的评测报告](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml)** · **[多 API 评测追踪（#90）](https://github.com/VUILabsAI/Luna-Translator/issues/90)**
+
+### 核心实测成绩摘要（历史基线，详见 [`benchmarks/`](benchmarks/README.zh-CN.md)）
+
+以下为 2026 年 9–10 月实测对比摘要（`XCOMET-XXL` ↑ 与有参考 `MetricX-24 Hybrid XXL v2p6` ↓；完整分组数据与复现规范见 [评测总览](benchmarks/README.zh-CN.md#五社区对比榜单基线与开放提交)）：
+
+| 评测维度 | 样本规模 | **LunaLT（Luna 同传）** | 主要对比系统 |
+|---|---|---|---|
+| **FLEURS 15 语向实时平均** | 2,250 条（15 方向 × 150 条） | **xCOMET `0.8699` (#1)** · **MetricX-24 `2.75` (#1)** · **LAAL `1.61 s` (#1)** | Qwen3.8-LiveTranslate（`0.8686` / `3.20` / `2.62 s`）· Gemini 3.5 Live（`0.7629` / `5.17` / `2.77 s`） |
+| **RealSI 长讲话（`zh → en`）** | 10 段（3–7 分钟真实演讲） | **MetricX-24 `2.94` (#1)** · **LAAL `2.07 s` (#1)** · xCOMET `0.8988` | Qwen3.8（`0.9130` / `3.46` / `10.15 s`）· Hy-SimulMT（`2.21 s`）· Gemini 3.5（`2.94 s`）· GPT-Realtime（`4.28 s`） |
+| **RealSI 长讲话（`en → zh`）** | 10 段（3–7 分钟真实演讲） | **LAAL `1.87 s` (#1)** · MetricX-24 `2.47` · xCOMET `0.8141` | Qwen3.8（`0.8302` / `2.44` / `5.50 s`）· Hy-SimulMT（`2.21 s`）· Gemini 3.5（`2.61 s`）· GPT-Realtime（`5.20 s`） |
+| **ACL 60/60 术语命中（`en → zh`）** | 10 场演讲（2,552 次术语） | **开启术语表：`92.8%` (#1)** · **xCOMET `0.8640` (#1)**（关术语 `85.9%`） | Hy-SimulMT-30B（`84.1%` / `0.8041`）· Gemini 3.5 Live（`85.4%` / `0.7571`） |
 
 ## 最新动态
 

@@ -56,6 +56,6 @@
 ## 同步输出独立翻译音轨
 
 - 若仅需**双语直播字幕**，OBS 浏览器源开箱即用，无需额外音频路由。
-- 若需在 Twitch / YouTube Live / B 站同步输出**独立译音轨道**，可将 Luna 客户端的译音输出通过虚拟声卡（macOS 使用 BlackHole，Windows 使用 VB-CABLE）送入 OBS 独立音轨完成混音与同步。原生多音轨辅助能力进展见 [Issue #61](https://github.com/VUILabsAI/Luna-Translator/issues/61)。
+- 若需在 Twitch / YouTube Live / B 站同步输出**独立译音轨道**（或嵌入广电/赛事转播服务端工作流），可将 Luna 客户端的译音输出通过虚拟声卡（macOS 使用 BlackHole，Windows 使用 VB-CABLE）送入 OBS 独立音轨完成混音与同步；服务端推流集成可按[同传 v3 API](https://simultrans.lunalabs.cn/api)（[国际文档](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)）接入多路流式字幕与音轨。原生多音轨辅助能力进展见 [Issue #61](https://github.com/VUILabsAI/Luna-Translator/issues/61)。
 
-上线前建议验证原音与字幕同步、暂停再开播、断流重连与长直播会话切换。[单路 v3 示例](../classroom/README.md) · [同传 v3 音频与事件](https://doc.vuilabs.cn/api-reference/realtime-interpretation/#发送音频与读取结果)
+上线前建议验证原音与字幕同步、暂停再开播、断流重连与长直播会话切换。[单路 v3 示例](../classroom/README.md) · [国内同传 API（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)

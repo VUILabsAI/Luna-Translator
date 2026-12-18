@@ -1,17 +1,25 @@
-# Luna interpretation solutions
+# Luna Interpretation Solutions (Consumer Out-of-the-Box vs. B2B Integration)
 
 [Project home](../README.md) · [中文](README.md)
 
-Choose a workflow to see the public example or reference architecture and its verification scope.
+This directory covers four core scenarios — classrooms, meetings, livestreams, and calls — with a clear split between **out-of-the-box usage (Consumer / Self-Hosted)** and **enterprise system integration (B2B backend calling the v3 API)**.
 
-| Scenario | Current scope |
-|---|---|
-| [Classrooms and lectures](classroom/README.en.md) | **Runnable example.** Send the included Mandarin lecture clip to interpretation v3, read English translations, and save the translated speech. |
-| [Meeting interpretation](meeting/README.en.md) | **Single-stream community workflow.** A presenter can get captions and translated speech in the Web app. Multi-party RTC is an official product capability covered here as an integration reference. |
-| [Livestream interpretation](livestream/README.en.md) | **Mac OBS pilot.** The public repository covers single-stream translation. OBS and live platform verification are tracked separately. |
-| [Call interpretation](calls/README.en.md) | **Reference architecture.** The community edition covers face-to-face turn-taking. Third-party track injection and phone or SIP integration require separate implementations. |
+## Scenario Matrix
 
-## Choose an integration path
+| Scenario | Out-of-the-Box (Official App / Self-Hosted) | Enterprise Integration (B2B v3 API Architecture) | Guide |
+|---|---|---|---|
+| **Classrooms & Lectures** | Single-presenter mic/WAV live captions & speech; planned 1-to-N QR broadcast rooms ([#57](https://github.com/VUILabsAI/Luna-Translator/issues/57)) | Server ingests the presenter audio track and fans out multilingual text/audio to student apps or venue screens (includes verified `13.81 s` audio & logs) | [classroom/](classroom/README.en.md) |
+| **Meetings** | Web solo mic/WAV interpreting, or macOS ScreenCaptureKit desktop meeting capture | Server isolates each speaker track to prevent echo feedback and routes translations by listener language | [meeting/](meeting/README.en.md) |
+| **Livestreaming (OBS)** | Crash-free out-of-process OBS Browser Source bilingual overlay (`/overlay` + `/ws/overlay`) | Separate virtual audio / multi-track routing for original presenter audio + translated speech track | [livestream/](livestream/README.en.md) |
+| **Voice Calls** | Face-to-face CH↔EN turn-taking and dual-track replay on one device | Dual-direction track injection into third-party WebRTC or telephony / SIP media gateways with hangup drain | [calls/](calls/README.en.md) |
 
-- **Run the open-source app.** Start the Web + Go community edition with Docker Compose. Simulation mode runs without a key. Live translation uses the operator's configured provider. The community Luna adapter uses `Authorization: Bearer`. [Deployment guide](../docs/deployment.md) · [Community protocols](../docs/providers.md)
-- **Integrate interpretation into your system.** The Go Quickstart connects directly to interpretation v3 using `X-API-Key`. For Web integrations, keep the key on your server. [Go Quickstart](../examples/quickstart/README.en.md) · [Global API reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) · [Mainland China API reference (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)
+## Two Integration Paths & Protocol Boundaries
+
+1. **B2B System Integration (Direct Simultaneous Interpreting v3 API, `X-API-Key`)**:
+   - No community frontend deployment needed. Your backend connects directly over WebSocket:
+     - **Global / Overseas**: `wss://api.vuilabs.ai/v1/interpret/stream` · [Global API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) ([Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret))
+     - **Mainland China**: `wss://api.vuilabs.cn/v1/interpret/stream` · [Mainland China API Docs (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)
+   - Runnable CLI reference: [Go Quickstart](../examples/quickstart/README.en.md). Keep `X-API-Key` strictly on your own backend.
+2. **Self-Hosted Open-Source Workspace (Docker Compose + Go Relay, `Authorization: Bearer` / BYOK)**:
+   - Run `./start.sh` to start the open-source Web UI + Go backend (`/ws/translate`), supporting **Luna**, **OpenAI Realtime**, **Google Gemini Live**, and **Alibaba Model Studio** (plus zero-key simulation mode).
+   - The community backend's Luna adapter uses `LUNA_WS_URL` + `Authorization: Bearer`; **do not mix its credentials or endpoints with the direct `X-API-Key` v3 API**. [Deployment guide](../docs/deployment.md) · [Community protocols](../docs/providers.en.md)

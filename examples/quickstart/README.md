@@ -2,11 +2,13 @@
 
 中文 · [English](README.en.md)
 
-这个命令行示例直接接入 VUI Labs 同传 v3（中国大陆见 [国内同传 v3 文档](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)，海外用户见 [国际同传 v3 文档](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）），以实时速度发送 WAV 音频，逐段打印译文，并可保存预置音色的译音。无需启动社区版后端；示例不启用声音克隆。
+> **定位说明（B 端 / 开发者服务端直连示例）**：本示例面向需要将同传能力集成到自有业务后端的企业与开发者，跳过社区版工作区前端直接调用同传 v3 API（`X-API-Key`）；行业方案总览见 [`solutions/`](../../solutions/README.md)。
+
+这个命令行示例直接接入 VUI Labs 同传 v3（中国大陆见 [国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)，海外用户见 [国际同传 v3 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）），以实时速度发送 WAV 音频，逐段打印译文，并可保存预置音色的译音。无需启动社区版后端；示例不启用声音克隆。
 
 | 链路 | 端点与凭据 |
 |---|---|
-| 本示例：同传 v3（中国大陆，默认） | `wss://api.vuilabs.cn/v1/interpret/stream`；握手使用 `X-API-Key`，从 `VUILABS_API_KEY` 读取（[国内文档](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)）。 |
+| 本示例：同传 v3（中国大陆，默认） | `wss://api.vuilabs.cn/v1/interpret/stream`；握手使用 `X-API-Key`，从 `VUILABS_API_KEY` 读取（[国内文档](https://simultrans.lunalabs.cn/api)）。 |
 | 本示例：同传 v3（海外 / 国际） | 设置 `VUILABS_WS_BASE_URL=wss://api.vuilabs.ai`（即 `wss://api.vuilabs.ai/v1/interpret/stream`），同样从 `VUILABS_API_KEY` 读取 `X-API-Key`（[获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret) · [国际文档](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)）。 |
 | 当前社区版的模型适配器 | 使用 `LUNA_WS_URL` 与 `Authorization: Bearer`，见[社区版协议](../../docs/providers.md)。不因本示例而改变，凭据和端点不要混用。 |
 
@@ -20,13 +22,13 @@ ffmpeg -i /path/to/original.m4a -ac 1 -ar 16000 -c:a pcm_s16le output/input.wav
 go -C examples/quickstart run . -input ../../output/input.wav -source zh -target en -text-only
 ```
 
-需要译音时，从[音色查询](https://doc.vuilabs.cn/api-reference/realtime-interpretation/#音色查询)确认对应的 v3 预置音色 ID。以下用 `michael` 为例；输出文件必须不存在。
+需要译音时，从[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)确认对应的 v3 预置音色 ID。以下用 `michael` 为例；输出文件必须不存在。
 
 ```sh
 go -C examples/quickstart run . -input ../../output/input.wav -source zh -target en -voice michael -output ../../output/translated.wav
 ```
 
-译文写入标准输出，`request_id` 和诊断信息写入标准错误。保留 `request_id`，用于中断后的[用量查询](https://doc.vuilabs.cn/api-reference/realtime-interpretation/#用量额度与中断)。鉴权、额度、网络和合成失败会以非零状态退出；合成失败不会保存部分 WAV。程序不会自动重放音频。
+译文写入标准输出，`request_id` 和诊断信息写入标准错误。保留 `request_id`，用于中断后的[用量查询（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)。鉴权、额度、网络和合成失败会以非零状态退出；合成失败不会保存部分 WAV。程序不会自动重放音频。
 
 ## 无 Key 验证
 

@@ -6,9 +6,9 @@
 
 ## Luna 公共 API（首选，专用同传）
 
-文档与密钥申请：https://simultrans.lunalabs.cn/api-docs （支持 **14 种输入语言、19 种输出语言**，含粤语音轨、结构化术语热词与可选 VAD；也欢迎参与 [Issue #90 多 API 同传评测与数据集共建](https://github.com/VUILabsAI/Luna-Translator/issues/90)）。
+文档与密钥申请：[国内同传 API（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) · [海外同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（支持 **14 种输入语言、19 种输出语言**，含粤语音轨、结构化术语热词与可选 VAD；也欢迎参与 [Issue #90 多 API 同传评测与数据集共建](https://github.com/VUILabsAI/Luna-Translator/issues/90)）。
 
-后端用 `Authorization: Bearer <your-key>` 连接 `LUNA_WS_URL`。服务端代码位于 `backend/providers/lunapublic/`，凭据不下发浏览器。如需跳过自托管中继、在自有业务中通过 `X-API-Key` 直连同传 v3 接口（`/v1/interpret/stream`），中国大陆请参考 **[国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/realtime-interpretation/)**，海外请参考 **[国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)** 及 [`examples/quickstart/`](../examples/quickstart/README.md)。
+后端用 `Authorization: Bearer <your-key>` 连接 `LUNA_WS_URL`。服务端代码位于 `backend/providers/lunapublic/`，凭据不下发浏览器。如需跳过自托管中继、在自有业务中通过 `X-API-Key` 直连同传 v3 接口（`/v1/interpret/stream`），中国大陆请参考 **[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)**，海外请参考 **[国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)** 及 [`examples/quickstart/`](../examples/quickstart/README.md)。
 
 连接后发送 `action=start`，设置 `source_lang`、`target_lang` 和 `enable_tts=true`。社区版默认使用 `tts_backend=lunasi-tts-sc`、`voice_mode=preset`、`voice=avery`。收到 `started` 后，以实时节奏发送 16 kHz 单声道 PCM16 小端二进制块，每包最多 1 秒。一次连接只发送一次 `start`。两段录音之间可以继续送音，所有输入发完再发送一次 `action=finish`，继续接收到 `completed`。
 

@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China / 国内官网 (lunalabs.cn)</a> · <strong>iOS</strong> (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">US</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">HK</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">CN</a>)<br />
-  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.4)</a> · <a href="#open-benchmarks">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Sample&nbsp;Audio</a> · <a href="examples/quickstart/README.en.md">Go&nbsp;API</a> · <a href="https://x.com/VUILabsAI">X (@VUILabsAI)</a><br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.4)</a> · <a href="#enterprise-and-developer-solutions">B2B&nbsp;Solutions&nbsp;&amp;&nbsp;API</a> · <a href="#open-benchmarks">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Sample&nbsp;Audio</a> · <a href="examples/quickstart/README.en.md">Go&nbsp;API</a> · <a href="https://x.com/VUILabsAI">X (@VUILabsAI)</a><br />
   English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a>
 </p>
 
@@ -35,6 +35,14 @@ https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
 
 **29-second unsimulated Chinese → English live interpreting demo** ([download MP4](docs/assets/official-ios-live-demo.mp4?raw=true)).  
 **Real Luna v3 audio sample:** [English output (WAV)](solutions/classroom/translation-en.wav?raw=true) · [Mandarin input (WAV)](solutions/classroom/sample-zh.wav?raw=true) · [Transcript](solutions/classroom/translation-en.txt) · [Validation (13.81 s → 15.03 s)](solutions/classroom/validation.md#live-v3-validation)
+
+### Choose Your Path: Consumer Apps · B2B Solutions & API · Open Benchmarks
+
+| Who you are / Goal | Recommended entry & deliverables | Quick links |
+|---|---|---|
+| **Consumer Apps & Self-Hosting** (10s ready-to-use / BYOK) | Use the **Official Apps in 10 seconds** (Web / iOS App Store / macOS DMG / Android APK), or **self-host all 4 open-source clients** (Web / iOS / macOS system-audio + floating subtitles / Android) with Docker Compose in 60s. | [Official Apps](#official-web-app-and-product-pages) · [60s Docker Self-Hosting](#installation-and-quick-start) |
+| **Enterprise & Developer B2B Integration** (v3 API & industry guides) | Embed real-time interpretation directly from your own backend via `X-API-Key` using **Luna Simultaneous Interpreting v3 WebSocket API** (14 input / 19 output languages, Cantonese, hotwords, voice cloning) for meetings, SIP calls, classrooms & livestreams. | [Enterprise & Developer Solutions](#enterprise-and-developer-solutions) · [`solutions/`](solutions/README.en.md) · [Go v3 Quickstart](examples/quickstart/README.en.md) |
+| **Model Evaluation & Reproducible Benchmarks** (`FLEURS` · `RealSI` · `ACL 60/60`) | Inspect open `xCOMET` / `MetricX-24` / `StreamLAAL` measurements and run our zero-dependency Node 22+ benchmark CLI over identical `1.0x` audio pacing across providers. | [Open Benchmarks](#open-benchmarks) · [`benchmarks/`](benchmarks/README.md) |
 
 > [!TIP]
 > **Just want to use Luna now (no Docker, no API keys)?**  
@@ -133,6 +141,26 @@ All community clients run in simulation mode without a model API key. Live recog
 
 </details>
 
+## Enterprise & Developer Solutions
+
+Beyond ready-to-use consumer apps, Luna Translator provides **B2B integration paths and reference architectures** for embedding live speech-to-speech interpretation into external products and workflows:
+
+### 1. Two Integration Modes & Protocol Boundaries
+
+| Integration Mode | Scope & Auth Protocol | Docs & Runnable Entry |
+|---|---|---|
+| **Mode A: Direct Simultaneous Interpreting v3 API (Recommended for B2B embedding)** | Your server connects via WebSocket to **`wss://api.vuilabs.ai/v1/interpret/stream`** (Global) or **`wss://api.vuilabs.cn/v1/interpret/stream`** (Mainland China) using `X-API-Key` on your backend (never exposed to browsers). Supports 14 input / 19 output languages, preset TTS / voice cloning, structured hotwords, and `request_id` metering. | [Global API Docs (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) ([Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret)) · [Mainland China API (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api) · [Go v3 Quickstart](examples/quickstart/README.en.md) |
+| **Mode B: Self-Hosted Go Relay & Multi-Client Workspace (Apache-2.0 customization)** | Deploy `backend/` (`/ws/translate` + `/overlay`) and `web/` via Docker Compose to run or customize the open-source Web / iOS / macOS / Android clients with BYOK (**Luna**, **OpenAI Realtime**, **Gemini Live**, **Model Studio**).<br/>⚠️ *Boundary note*: The community backend's Luna adapter (`backend/providers/lunapublic/`) uses `LUNA_WS_URL` + `Authorization: Bearer` ([`docs/providers.en.md`](docs/providers.en.md)) — **do not mix credentials or endpoints with the direct `X-API-Key` v3 API**. | [Model Providers & Protocol](docs/providers.en.md) · [Deployment Guide](docs/deployment.md) |
+
+### 2. Industry Scenario Guides ([`solutions/`](solutions/README.en.md))
+
+| Scenario | Out-of-the-Box (Consumer / Self-Hosted) | Enterprise System Integration (B2B v3 API) | Guide |
+|---|---|---|---|
+| **Classrooms & Conferences** | Single-presenter live captions & speech; planned 1-to-N QR broadcast rooms ([#57](https://github.com/VUILabsAI/Luna-Translator/issues/57)) | Server ingests presenter track over v3 API and fans out multilingual captions/audio to student or venue screens (includes verified `13.81 s` audio & logs) | [`solutions/classroom/`](solutions/classroom/README.en.md) |
+| **Multilingual Meetings** | Web solo microphone/WAV interpreting; macOS ScreenCaptureKit desktop meeting capture | Server isolates each participant audio track to avoid echo feedback and routes translations by listener language | [`solutions/meeting/`](solutions/meeting/README.en.md) |
+| **Livestreaming (OBS)** | Crash-free out-of-process OBS Browser Source bilingual overlay (`/overlay` + `/ws/overlay`) | Separate virtual audio / multi-track routing for original presenter audio + translated speech track in OBS or broadcast mixers | [`solutions/livestream/`](solutions/livestream/README.en.md) |
+| **Voice Calls & Support** | Face-to-face CH↔EN turn-taking and dual-track replay on one device | Dual-direction track injection into third-party WebRTC / telephony SIP media gateways with clean hangup drain | [`solutions/calls/`](solutions/calls/README.en.md) |
+
 ## Open Benchmarks
 
 **FLEURS · RealSI · xCOMET · MetricX-24** — we believe "fastest, most accurate, and most scenario-ready" should be **verifiable with open data**, not marketing claims. Luna Translator ships an open, reproducible benchmark suite and zero-dependency Node 22+ CLI to compare **Luna Public API**, **OpenAI Realtime API**, **Google Gemini Live API**, and **Alibaba Model Studio** over the exact same `/ws/translate` audio pacing.
@@ -153,6 +181,17 @@ node benchmarks/scripts/run-benchmark.mjs \
 ```
 
 **[Benchmark Guide](benchmarks/README.md)** ([简体中文](benchmarks/README.zh-CN.md)) · **[Community Benchmark Hub (Discussion #95)](https://github.com/VUILabsAI/Luna-Translator/discussions/95)** · **[Submit a Benchmark Report](https://github.com/VUILabsAI/Luna-Translator/issues/new?template=model_benchmark.yml)** · **[Multi-API Evaluation Tracking (#90)](https://github.com/VUILabsAI/Luna-Translator/issues/90)**
+
+### Measured Benchmark Highlights (Historical Baseline — See [`benchmarks/`](benchmarks/README.md))
+
+Summary of Sept–Oct 2026 evaluations (`XCOMET-XXL` ↑ and reference-based `MetricX-24 Hybrid XXL v2p6` ↓; see full tables and reproduction rules in the [Benchmark Guide](benchmarks/README.md#5-community-leaderboard-baselines--open-submissions)):
+
+| Benchmark Track | Sample Size | **LunaLT (Luna Interpreting)** | Comparison Systems |
+|---|---|---|---|
+| **FLEURS 15-Direction Avg (1.0x)** | 2,250 clips (15 pairs × 150) | **xCOMET `0.8699` (#1)** · **MetricX-24 `2.75` (#1)** · **LAAL `1.61 s` (#1)** | Qwen3.8-LiveTranslate (`0.8686` / `3.20` / `2.62 s`) · Gemini 3.5 Live (`0.7629` / `5.17` / `2.77 s`) |
+| **RealSI Long Talks (`zh → en`)** | 10 talks (3–7 min each) | **MetricX-24 `2.94` (#1)** · **LAAL `2.07 s` (#1)** · xCOMET `0.8988` | Qwen3.8 (`0.9130` / `3.46` / `10.15 s`) · Hy-SimulMT (`2.21 s`) · Gemini 3.5 (`2.94 s`) · GPT-Realtime (`4.28 s`) |
+| **RealSI Long Talks (`en → zh`)** | 10 talks (3–7 min each) | **LAAL `1.87 s` (#1)** · MetricX-24 `2.47` · xCOMET `0.8141` | Qwen3.8 (`0.8302` / `2.44` / `5.50 s`) · Hy-SimulMT (`2.21 s`) · Gemini 3.5 (`2.61 s`) · GPT-Realtime (`5.20 s`) |
+| **ACL 60/60 Terminology (`en → zh`)** | 10 talks (2,552 occurrences) | **With Glossary: `92.8%` (#1)** · **xCOMET `0.8640` (#1)** (`85.9%` without) | Hy-SimulMT-30B (`84.1%` / `0.8041`) · Gemini 3.5 Live (`85.4%` / `0.7571`) |
 
 ## News
 
