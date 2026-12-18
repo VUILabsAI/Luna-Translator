@@ -50,8 +50,9 @@ export function SharedLiveSession({ token, initial }: { token: string; initial: 
         cursor = next.cursor
         setData(previous => ({ ...next, record: JSON.stringify(previous.record) === JSON.stringify(next.record) ? previous.record : next.record }))
         if (next.status === 'ended') {
-          await player.current?.drain()
-          if (!disposed) { await player.current?.close(); player.current = null; setEnded(true); setListening(false) }
+          await player.current?.drain().catch(() => undefined)
+          if (!disposed) { await player.current?.close().catch(() => undefined); player.current = null; setEnded(true); setListening(false) }
+          return
         }
       } catch { if (!disposed) setNotice('正在恢复分享连接…') }
       finally { clearTimeout(timeout) }

@@ -19,16 +19,24 @@ function publicSnapshot(v: ShareSnapshot) {
 }
 export function useLiveSharing(snapshot: ShareSnapshot | undefined, status: LivePublishStatus) {
   const latest = useRef({ snapshot, status }); latest.current = { snapshot, status }
-  const [link, setLink] = useState<ShareLink>()
+  const [activeLink, setActiveLink] = useState<{ sessionId: string; link: ShareLink }>()
   const [stopped, setStopped] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const finishRef = useRef<(() => Promise<void>) | null>(null)
+  const sessionGeneration = useRef(0)
+  const creatingRef = useRef(false)
   const sessionId = snapshot?.sessionId || ''
-  useEffect(() => { setLink(undefined); setStopped(false); setError('') }, [sessionId])
+  const link = activeLink?.sessionId === sessionId ? activeLink.link : undefined
+  useEffect(() => () => { sessionGeneration.current += 1 }, [])
+  useEffect(() => {
+    sessionGeneration.current += 1; creatingRef.current = false
+    setActiveLink(undefined); setStopped(false); setError(''); setBusy(false)
+  }, [sessionId])
   useEffect(() => {
     if (!link || !sessionId) return
     let disposed = false, running = false, ended = false, seq = 0
+    let timer: ReturnType<typeof setInterval> | undefined
     let queue: { sessionId: string; language: string; sampleRate: number; audio: string }[] = []
     let ending = false
     let endingSnapshot: ShareSnapshot | undefined
@@ -44,8 +52,16 @@ export function useLiveSharing(snapshot: ShareSnapshot | undefined, status: Live
       // A stalled uplink must never accumulate an entire recording.
       while (queue.reduce((n, item) => n + item.audio.length, 0) > 700_000) queue.shift()
     })
+    const stopPublishing = () => {
+      ended = true
+      pending = null
+      queue = []
+      if (timer) { clearInterval(timer); timer = undefined }
+      unsubscribe()
+    }
     const publish = async () => {
       if (running || ended || !latest.current.snapshot) return
+      if (!ending && latest.current.snapshot.sessionId !== sessionId) return
       running = true
       if (!pending) {
         const current = latest.current
@@ -57,17 +73,23 @@ export function useLiveSharing(snapshot: ShareSnapshot | undefined, status: Live
       }
       try {
         const response = await consumerFetch(`/api/consumer/live-shares/${link.token}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending), signal: AbortSignal.timeout(8000) })
-        if (!response.ok) throw new Error(response.status === 410 ? '分享链接已失效' : '分享连接中断，正在重试')
+        if (response.status === 410 || response.status === 404) {
+          stopPublishing()
+          forgetLiveShare(link.token)
+          if (!disposed) { setStopped(true); setError('分享链接已失效') }
+          return
+        }
+        if (!response.ok) throw new Error('分享连接中断，正在重试')
         const result = await response.json() as { status: string }
         pending = null
         if (!disposed) setError('')
-        if (result.status === 'ended') { ended = true; if (!disposed) setStopped(true); unsubscribe() }
+        if (result.status === 'ended') { stopPublishing(); if (!disposed) setStopped(true) }
       } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : '分享暂时不可用') }
       finally { running = false }
     }
     finishRef.current = async () => {
       if (!ending) {
-        endingSnapshot = latest.current.snapshot
+        endingSnapshot = latest.current.snapshot?.sessionId === sessionId ? latest.current.snapshot : lastSnapshot
         endingLimits = sharePCMLimits(ids)
         unsubscribe()
       }
@@ -78,10 +100,10 @@ export function useLiveSharing(snapshot: ShareSnapshot | undefined, status: Live
         if (!ended) await new Promise<void>(resolve => setTimeout(resolve, 100))
       }
     }
-    const timer = setInterval(() => { void publish() }, 500)
+    timer = setInterval(() => { void publish() }, 500)
     void publish()
     return () => {
-      disposed = true; clearInterval(timer); unsubscribe(); finishRef.current = null
+      disposed = true; if (timer) clearInterval(timer); unsubscribe(); finishRef.current = null
       // A route change or an empty-session reset must close the old share too.
       // The monotonic sequence makes an older in-flight heartbeat harmless.
       if (!ended && lastSnapshot) void consumerFetch(`/api/consumer/live-shares/${link.token}`, {
@@ -92,16 +114,29 @@ export function useLiveSharing(snapshot: ShareSnapshot | undefined, status: Live
   }, [link, sessionId])
   const create = async () => {
     if (link) return link
-    if (!snapshot || busy) return undefined
+    const targetSessionId = snapshot?.sessionId || ''
+    if (!snapshot || !targetSessionId || busy || creatingRef.current) return undefined
+    const generation = sessionGeneration.current
+    const isCurrent = () => sessionGeneration.current === generation && (latest.current.snapshot?.sessionId || '') === targetSessionId
+    const initialSnapshot = publicSnapshot(snapshot)
+    const initialLimits = sharePCMLimits(targetSessionId.split(':'))
+    creatingRef.current = true
     setBusy(true); setError('')
     try {
-      const response = await consumerFetch('/api/consumer/live-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ snapshot: publicSnapshot(snapshot), audioLimits: sharePCMLimits(sessionId.split(':')) }) })
+      const response = await consumerFetch('/api/consumer/live-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ snapshot: initialSnapshot, audioLimits: initialLimits }) })
       if (!response.ok) throw await liveShareRequestError(response)
       const data = await response.json() as { token: string; path: string; expiresAt: string }
+      if (!isCurrent()) {
+        void consumerFetch(`/api/consumer/live-shares/${data.token}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ snapshot: initialSnapshot, status: 'ended', publishSeq: 1, audio: [], audioLimits: initialLimits }),
+        }).catch(() => undefined)
+        return undefined
+      }
       const next = { token: data.token, url: new URL(data.path, window.location.origin).href, expiresAt: data.expiresAt }
-      links.set(sessionId, next); setLink(next); return next
-    } catch (e) { setError(e instanceof Error ? e.message : '无法创建分享'); return undefined }
-    finally { setBusy(false) }
+      links.set(targetSessionId, next); setActiveLink({ sessionId: targetSessionId, link: next }); return next
+    } catch (e) { if (isCurrent()) setError(e instanceof Error ? e.message : '无法创建分享'); return undefined }
+    finally { if (isCurrent()) { creatingRef.current = false; setBusy(false) } }
   }
   return { link, stopped, error, busy, create, finish: () => finishRef.current?.() }
 }
