@@ -4,7 +4,7 @@
 
 ## Current scope
 
-The public community edition provides captions and translated audio from one microphone or WAV stream and supports Chinese–English turn-taking on one device. The official product also offers multi-party audio RTC meetings with translated audio routed by listener language, subject to environment and account access. Multi-party meetings are disabled in the community edition. [Community release scope](../../docs/open-source-plan.md) · [Official product links](../../README.md#official-web-app-and-product-pages)
+The public community edition provides captions and translated audio from one microphone or WAV stream and supports Chinese–English turn-taking on one device. The official product also offers multi-party audio RTC meetings with translated audio routed by listener language, subject to environment and account access. Multi-party meetings are disabled in the community edition. [Community release scope](../../docs/archive/open-source-plan.md) · [Official product links](../../README.md#official-web-app-and-product-pages)
 
 ## Verify the single-stream workflow
 

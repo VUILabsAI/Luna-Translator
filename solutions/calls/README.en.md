@@ -4,7 +4,7 @@
 
 ## Current scope
 
-The public community edition provides Chinese–English face-to-face turn-taking to verify two translation directions and playback on one device. The official product's multi-party meetings are a reference for in-app remote voice. This page outlines how to integrate third-party voice or video calls, translated audio injection, and phone or SIP media in your own system. [Community release scope](../../docs/open-source-plan.md) · [Meeting interpretation](../meeting/README.en.md)
+The public community edition provides Chinese–English face-to-face turn-taking to verify two translation directions and playback on one device. The official product's multi-party meetings are a reference for in-app remote voice. This page outlines how to integrate third-party voice or video calls, translated audio injection, and phone or SIP media in your own system. [Community release scope](../../docs/archive/open-source-plan.md) · [Meeting interpretation](../meeting/README.en.md)
 
 ## Reference architecture
 

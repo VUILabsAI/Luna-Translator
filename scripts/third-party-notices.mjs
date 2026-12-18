@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'))
 fs.mkdirSync('licenses',{recursive:true})
-for(const f of fs.readdirSync('licenses'))if(f!=='gorilla-websocket.txt')fs.unlinkSync(path.join('licenses',f))
+for(const f of fs.readdirSync('licenses'))if(f!=='gorilla-websocket.txt'&&f!=='golang-x-net.txt')fs.unlinkSync(path.join('licenses',f))
 const rows=[]
 const seen=new Set()
 for(const [location,meta] of Object.entries(lock.packages)){

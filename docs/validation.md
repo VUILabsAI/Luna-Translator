@@ -1,5 +1,22 @@
 # 社区版验收记录
 
+## 当前持续验证基线（v0.3.x）
+
+当前主干通过 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 对四端社区版与公开评测工具执行自动化回归验证；早期 `v0.1.x` 阶段历史立项与发布说明已归档至 [`docs/archive/`](archive/README.md)。
+
+| 验证范围 | 自动化命令 / 检查项 |
+|---|---|
+| Web 与共享工作区 | `npm ci`、`npm run build --workspace web`、`npm test`（Web Vitest 单元测试 + `benchmarks/scripts/run-benchmark.test.mjs`） |
+| Go 后端与示例 | `go -C backend test -race ./...`、`go -C examples/quickstart test -race ./...` |
+| 容器与健康检查 | `docker compose config --quiet`、`docker compose up --build -d --wait`、`curl --fail http://localhost:8088/health` |
+| OBS 透明字幕源 | `node scripts/test-obs-overlay.mjs`（校验内置页与独立参考页字节一致及前端渲染） |
+| iOS 社区客户端 | `xcodebuild -project ios/LunaCommunity.xcodeproj -scheme LunaCommunity -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` |
+| macOS 社区客户端 | `swift build --package-path macos`、`swift test --package-path macos --filter 'LunaAudioCoreTests\|LunaCommunityMacTests'` |
+| Android 社区客户端 | `(cd android && ./gradlew testDebugUnitTest assembleDebug)` |
+| 公开内容与徽章门禁 | `python3 scripts/check-public-content.py`、`node scripts/readme-badges.mjs --check` |
+
+发行包抽检工作流仍可通过 [`.github/workflows/release-smoke.yml`](../.github/workflows/release-smoke.yml) 手动触发复测；真实麦克风长时负载、多浏览器音频权限及实机声学回声仍按场景单独验收，四端规划见 [全场景同声传译路线图](roadmap.zh-CN.md)。
+
 ## v0.1.1
 
 2026-11-23 验证了公开发行包和听课 Go Quickstart。ZIP、tar.gz 均从 GitHub 下载并通过 SHA-256 校验。两个包的 Quickstart 测试通过，ZIP 还实跑了国内同传 v3。[发行包](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.1.1) · [v3 验收记录](../solutions/classroom/validation.md)
