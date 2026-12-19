@@ -493,6 +493,50 @@ func TestCommunityProviderFailures(t *testing.T) {
 	}
 }
 
+// stalledASRProvider never consumes audio, like an upstream ASR that hangs.
+type stalledASRProvider struct{}
+
+func (stalledASRProvider) Name() string { return "stalled-asr-test" }
+func (stalledASRProvider) Ready() bool  { return true }
+func (stalledASRProvider) Run(ctx context.Context, _ core.SessionConfig, _ <-chan []byte, _ chan<- core.Event) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestStalledSourceASRDoesNotBlockTranslation(t *testing.T) {
+	app := testApp(t, t.TempDir())
+	app.providers["luna"] = demoProvider{}
+	app.asr = stalledASRProvider{}
+	ws := dialCommunityStream(t, app, "luna")
+	// More chunks than the ASR input buffer holds.
+	for range 70 {
+		if err := ws.WriteMessage(websocket.BinaryMessage, make([]byte, 1000)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ws.WriteJSON(map[string]string{"type": "stop"}); err != nil {
+		t.Fatal(err)
+	}
+	asrDropped, translated := false, false
+	for {
+		var event core.Event
+		if err := ws.ReadJSON(&event); err != nil {
+			t.Fatal(err)
+		}
+		asrDropped = asrDropped || event.Type == "asr_error"
+		translated = translated || event.Type == "translation_done"
+		if event.Type == "error" {
+			t.Fatalf("stalled ASR interrupted translation: %+v", event)
+		}
+		if event.State == "finished" {
+			break
+		}
+	}
+	if !asrDropped || !translated {
+		t.Fatalf("asr_error=%t translation_done=%t, want both", asrDropped, translated)
+	}
+}
+
 func TestCommunityStreamCancelWithoutSocketClose(t *testing.T) {
 	app := testApp(t, t.TempDir())
 	ws := dialCommunityStream(t, app, "demo")

@@ -201,6 +201,53 @@ func TestRunStreamsPCMAndEmitsSourceEvents(t *testing.T) {
 	}
 }
 
+func TestRunBoundsFinishWhenUpstreamNeverFinishes(t *testing.T) {
+	previous := finishTimeout
+	finishTimeout = 100 * time.Millisecond
+	t.Cleanup(func() { finishTimeout = previous })
+	upgrader := websocket.Upgrader{}
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		connection, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer connection.Close()
+		var message map[string]any
+		for message["type"] != "session.finish" {
+			if err := connection.ReadJSON(&message); err != nil {
+				return
+			}
+		}
+		// Never send session.finished.
+		<-release
+	}))
+	defer server.Close()
+	defer close(release)
+
+	audio := make(chan []byte)
+	close(audio)
+	adapter := Adapter{APIKey: "test-key", Endpoint: websocketURL(server.URL)}
+	result := make(chan error, 1)
+	go func() {
+		result <- adapter.Run(
+			context.Background(),
+			core.SessionConfig{SourceLanguage: "zh"},
+			audio,
+			make(chan core.Event, 4),
+		)
+	}()
+	select {
+	case err := <-result:
+		if err == nil {
+			t.Fatal("Run succeeded without session.finished")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run waited unbounded for session.finished")
+	}
+}
+
 func TestRunReleasesCloseWatcherWhenSessionCompletes(t *testing.T) {
 	upgrader := websocket.Upgrader{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
