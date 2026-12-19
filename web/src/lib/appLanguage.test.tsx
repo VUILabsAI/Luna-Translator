@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { ConversationTranscript } from '../components/HomeConversation'
 import LocalizedText from '../components/LocalizedText'
 import { AppLanguageProvider } from './AppLanguageProvider'
-import type { AppLanguage } from './i18n'
+import { translateUiLabel, type AppLanguage } from './i18n'
 
 describe('React app localization', () => {
+  it('preserves Indonesian placeholders and unknown text', () => {
+    expect(translateUiLabel('历史记录', 'id')).toBe('Riwayat')
+    expect(translateUiLabel('unlisted label', 'id')).toBe('unlisted label')
+    expect(translateUiLabel('{count} 处匹配', 'id')).toBe('{count} hasil')
+  })
+
   it('switches UI labels without changing transcript or history content', () => {
     const transcript = '历史记录 / 译文 / Start interpreting'
     const history = '历史记录 / 译文 / Start interpreting'
@@ -23,6 +29,7 @@ describe('React app localization', () => {
       ['zh-CN', '历史记录'],
       ['en', 'History'],
       ['de', 'Verlauf'],
+      ['id', 'Riwayat'],
     ]
 
     for (const [language, expectedLabel] of labels) {

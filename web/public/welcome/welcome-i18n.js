@@ -1,4 +1,4 @@
-// Standalone landing-page translations (zh-CN / zh-TW / en). Every [data-i18n]
+// Standalone landing-page translations (zh-CN / zh-TW / en / de / id). Every [data-i18n]
 // element in index.html needs a key here; missing keys fall back to English.
 (function () {
   "use strict";
@@ -109,6 +109,41 @@
       globalSite: "Global website",
       githubRepo: "GitHub repository"
     },
+    id: {
+      name: "Bahasa Indonesia",
+      brandName: "Luna Translator",
+      brandShort: "Luna",
+      title: "Luna Translator",
+      description: "Luna Translator dari VUI Labs mendukung penjurubahasaan berlatensi rendah, glosarium khusus bidang, dan kloning suara secara waktu nyata. Masukan dalam bahasa Mandarin atau Inggris, keluaran dalam 18 bahasa.",
+      languageLabel: "Bahasa antarmuka",
+      platformLabel: "Pilih platform",
+      featuresLabel: "Fitur unggulan",
+      footerLabel: "Tautan di kaki halaman",
+      tryNow: "Coba",
+      heroLead: "Satu suara, ",
+      heroAccent: "beragam bahasa",
+      ledeLine1: "VUI Labs mengembangkan model dan aplikasi penjurubahasaan langsung untuk rapat, kelas, presentasi, siaran langsung, percakapan tatap muka, dan panggilan jarak jauh. ",
+      ledeLine2: "Anda dapat berbicara dan menyimak dalam bahasa masing-masing sambil tetap mengikuti percakapan.",
+      openWeb: "Buka aplikasi web",
+      downloadIos: "Unduh untuk iOS",
+      android: "Unduh untuk Android",
+      apkPackage: "Unduh APK",
+      apkUnavailable: "Segera hadir",
+      enterpriseApi: "Akses API perusahaan",
+      realtimeTitle: "Percakapan tetap lancar",
+      realtimeBody: "Dalam pengujian RealSI Mandarin–Inggris, teks terjemahan pertama muncul hanya dalam 1,2 detik.",
+      terminologyTitle: "Istilah sesuai bidang",
+      terminologyBody: "Terjemahan dua arah berkualitas tinggi antara bahasa Mandarin dan Inggris dengan dukungan glosarium dan penyesuaian istilah khusus.",
+      voiceTitle: "Ciri khas suara tetap terdengar",
+      voiceBody: "Dengan persetujuan pembicara, kloning suara secara langsung mempertahankan ciri khas suaranya dalam terjemahan.",
+      languagesTitle: "Satu pesan, beragam pendengar",
+      languagesBody: "Masukan dalam bahasa Mandarin dan Inggris, keluaran dalam 18 bahasa. Dukungan untuk bahasa masukan lainnya sedang dikembangkan.",
+      terms: "Ketentuan penggunaan",
+      privacy: "Kebijakan privasi",
+      companySite: "Situs perusahaan",
+      globalSite: "Situs global",
+      githubRepo: "Repositori GitHub"
+    },
     de: {
       name: "Deutsch",
       brandName: "Luna Translator",
@@ -156,6 +191,7 @@
       return /(?:^|-)(?:tw|hk|mo)(?:-|$)/.test(tag) ? "zh-TW" : "zh-CN";
     }
     if (/^en(?:-|$)/.test(tag)) return "en";
+    if (/^id(?:-|$)/.test(tag)) return "id";
     return /^de(?:-|$)/.test(tag) ? "de" : null;
   }
 

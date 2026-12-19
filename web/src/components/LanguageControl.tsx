@@ -17,6 +17,7 @@ export default function LanguageControl() {
       <option value="zh-CN">简体中文</option>
       <option value="en">English</option>
       <option value="de">Deutsch</option>
+      <option value="id">Bahasa Indonesia</option>
     </select>
   )
 }
