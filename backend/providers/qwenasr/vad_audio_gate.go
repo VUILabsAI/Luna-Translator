@@ -255,5 +255,11 @@ func runSourceVADAudioGate(
 	if finalVADTimer != nil {
 		finalVADTimer.Stop()
 	}
+	// A late endpoint can still trim the tail during the grace period.
+	// Without one, the held post-roll belongs to the active utterance.
+	if speechActive {
+		emitSpeechThrough(int64(len(pcm) / 2))
+		return
+	}
 	flush(true)
 }

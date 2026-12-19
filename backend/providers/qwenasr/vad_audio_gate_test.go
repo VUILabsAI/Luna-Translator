@@ -1,6 +1,7 @@
 package qwenasr
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
@@ -205,5 +206,52 @@ func TestSourceVADAudioGateMatchesStreamingVADAudioAndResetsAtCommit(t *testing.
 	}
 	if resetCount != 1 {
 		t.Fatalf("reset packets = %d, want 1", resetCount)
+	}
+}
+
+func TestSourceVADAudioGateSpeechAtEOF(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		lateEndpoint bool
+		wantEndMs    int64
+	}{
+		{"active speech", false, 700},
+		{"late endpoint", true, 620},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			audio := make(chan []byte)
+			segments := make(chan core.Event)
+			output := make(chan sourceVADPacket, 4)
+			go runSourceVADAudioGate(context.Background(), audio, segments, output, 0, 320, false)
+
+			startMs := int64(200)
+			segments <- core.Event{Type: "source_vad_state", State: "speech_start", StartMs: &startMs, SpeechEpoch: 2, UtteranceID: "vad-2"}
+			pcm := make([]byte, 700*32)
+			for i := range pcm {
+				pcm[i] = byte(i)
+			}
+			audio <- pcm
+			close(audio)
+			if tc.lateEndpoint {
+				endMs := int64(300)
+				segments <- core.Event{Type: "source_vad_state", State: "speech_endpoint", EndMs: &endMs, SpeechEpoch: 2, UtteranceID: "vad-2"}
+			}
+			close(segments)
+
+			var got []byte
+			for packet := range output {
+				if packet.softEndpoint {
+					continue
+				}
+				if packet.startMs != startMs+int64(len(got)/32) || packet.speechEpoch != 2 || packet.utteranceID != "vad-2" {
+					t.Fatalf("unexpected packet at %d ms for epoch %d, utterance %q", packet.startMs, packet.speechEpoch, packet.utteranceID)
+				}
+				got = append(got, packet.audio...)
+			}
+			want := pcm[startMs*32 : tc.wantEndMs*32]
+			if !bytes.Equal(got, want) {
+				t.Fatalf("speech at EOF = %d bytes, want %d", len(got), len(want))
+			}
+		})
 	}
 }
