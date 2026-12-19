@@ -15,3 +15,7 @@
   color: inherit;
   font: inherit;
 }
+
+.app-language-control:lang(id) {
+  max-width: 100%;
+}

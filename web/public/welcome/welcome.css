@@ -62,7 +62,7 @@ html[lang="zh-TW"] {
   --font-serif: "Noto Serif TC", "Source Han Serif TC", "Songti TC", "PMingLiU", serif;
 }
 
-html[lang="en"] {
+html:is([lang="en"], [lang="id"]) {
   --font-serif: "Welcome Serif Latin", "Source Serif 4", Georgia, "Times New Roman", serif;
 }
 
@@ -172,6 +172,7 @@ a:focus-visible,
 }
 
 .language-select {
+  field-sizing: content;
   appearance: none;
   -webkit-appearance: none;
   min-height: 40px;
@@ -315,7 +316,7 @@ a:focus-visible,
   letter-spacing: 0.02em;
 }
 
-html[lang="en"] .hero h1 {
+html:is([lang="en"], [lang="id"]) .hero h1 {
   letter-spacing: -0.01em;
 }
 
@@ -338,11 +339,11 @@ html[lang="en"] .hero h1 {
 }
 
 /* The two-line split is tuned for Chinese; English reads better as one balanced paragraph. */
-html[lang="en"] .lede {
+html:is([lang="en"], [lang="id"]) .lede {
   text-wrap: balance;
 }
 
-html[lang="en"] .lede-line {
+html:is([lang="en"], [lang="id"]) .lede-line {
   display: inline;
 }
 
@@ -473,11 +474,11 @@ html[lang="en"] .lede-line {
 /* Four columns: the Chinese titles fill their column exactly as in the frame and may
  * reach a few px into the gap rather than wrap; English titles are smaller instead. */
 @media (min-width: 1180px) {
-  html:not([lang="en"]) .feature h2 {
+  html:not([lang="en"], [lang="id"]) .feature h2 {
     white-space: nowrap;
   }
 
-  html[lang="en"] .feature h2 {
+  html:is([lang="en"], [lang="id"]) .feature h2 {
     font-size: clamp(18px, 1.39vw, 20px);
   }
 }
@@ -623,8 +624,8 @@ html[lang="en"] .lede-line {
   .lede { margin-top: 16px; font-size: 14px; line-height: 20px; color: #182418; }
   .lede-line { display: inline; }
   .lede-line:last-child { display: block; }
-  html[lang="en"] .hero h1 { white-space: normal; line-height: 1.2; }
-  html[lang="en"] .lede-line { display: inline; }
+  html:is([lang="en"], [lang="id"]) .hero h1 { white-space: normal; line-height: 1.2; }
+  html:is([lang="en"], [lang="id"]) .lede-line { display: inline; }
   .cta-row { flex-direction: column; align-self: center; width: min(238px, 100%); gap: 16px; margin-top: 52px; }
   .cta-row .btn { width: 100%; min-height: 60px; padding: 6px 12px; font-size: 18px; border-radius: 24px; }
   .btn-brand { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(90deg, #113b30, #3f653f); }
@@ -647,7 +648,7 @@ html[lang="en"] .lede-line {
   .feature p { margin-top: 8px; font-size: 16px; line-height: 23px; }
   .mobile-downloads { display: grid; grid-template-columns: 107fr 111fr 136fr; gap: 8px; padding: 16px 16px 0; }
   .mobile-downloads .btn { min-width: 0; min-height: 48px; padding: 6px; font-size: clamp(12px, 3.98vw, 16px); font-weight: 500; white-space: normal; text-align: center; overflow-wrap: anywhere; }
-  html[lang="en"] .mobile-downloads .btn { font-size: 13px; }
+  html:is([lang="en"], [lang="id"]) .mobile-downloads .btn { font-size: 13px; }
   .mobile-downloads .btn-light { background: #e6ece6; }
   .site-footer { padding: 20px max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .footer-row { flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
@@ -673,7 +674,7 @@ html[lang="en"] .lede-line {
 
 /* The long English name only fits from about 480px; below that it reads 「Luna」. */
 @media (max-width: 479px) {
-  html[lang="en"] .wordmark-full {
+  html:is([lang="en"], [lang="id"]) .wordmark-full {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -682,7 +683,7 @@ html[lang="en"] .lede-line {
     clip-path: inset(50%);
   }
 
-  html[lang="en"] .wordmark-short {
+  html:is([lang="en"], [lang="id"]) .wordmark-short {
     display: inline;
   }
 }
@@ -698,6 +699,12 @@ html[lang="en"] .lede-line {
     clip: rect(0 0 0 0);
     clip-path: inset(50%);
   }
+}
+
+/* Keep Bahasa Indonesia legible beside the logo on small phones. */
+@media (max-width: 639px) {
+  html[lang="id"] .language-select { font-size: 14px; padding: 0 26px 0 10px; }
+  html[lang="id"] .header-cta { font-size: 14px; }
 }
 
 /* Touch screens wider than a phone (tablets, phones in landscape) still need 44px tap
