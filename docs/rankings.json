@@ -19,6 +19,7 @@
         "label": {
           "zh": "2026 年第 49 周",
           "en": "Week 49, 2026",
+          "id": "Minggu ke-49 tahun 2026",
           "ja": "2026 年第 49 週",
           "ko": "2026년 49주차",
           "de": "Kalenderwoche 49, 2026"
@@ -610,6 +611,7 @@
       "name": {
         "zh": "语音到语音翻译",
         "en": "Speech-to-Speech Translation",
+        "id": "Penerjemahan Suara ke Suara",
         "ja": "音声から音声への翻訳",
         "ko": "음성 간 번역",
         "de": "Sprache-zu-Sprache-Übersetzung"
@@ -622,6 +624,7 @@
       "name": {
         "zh": "同声传译",
         "en": "Simultaneous Interpretation",
+        "id": "Penjurubahasaan Simultan",
         "ja": "同時通訳",
         "ko": "동시 통역",
         "de": "Simultandolmetschen"
@@ -634,6 +637,7 @@
       "name": {
         "zh": "同声翻译",
         "en": "Simultaneous Translation",
+        "id": "Penerjemahan Simultan",
         "ja": "同時翻訳",
         "ko": "동시 번역",
         "de": "Simultanübersetzung"
@@ -646,6 +650,7 @@
       "name": {
         "zh": "实时字幕",
         "en": "Live Captions",
+        "id": "Takarir Langsung",
         "ja": "リアルタイム字幕",
         "ko": "실시간 자막",
         "de": "Live-Untertitel"
@@ -658,6 +663,7 @@
       "name": {
         "zh": "实时翻译",
         "en": "Real-Time Translation",
+        "id": "Penerjemahan Waktu Nyata",
         "ja": "リアルタイム翻訳",
         "ko": "실시간 번역",
         "de": "Echtzeitübersetzung"
@@ -670,6 +676,7 @@
       "name": {
         "zh": "现场翻译",
         "en": "Live Translation",
+        "id": "Penerjemahan Langsung",
         "ja": "ライブ翻訳",
         "ko": "라이브 번역",
         "de": "Live-Übersetzung"
@@ -682,6 +689,7 @@
       "name": {
         "zh": "语音翻译",
         "en": "Speech Translation",
+        "id": "Penerjemahan Ujaran",
         "ja": "音声翻訳",
         "ko": "음성 번역",
         "de": "Sprachübersetzung"
@@ -694,6 +702,7 @@
       "name": {
         "zh": "语音翻译",
         "en": "Voice Translation",
+        "id": "Penerjemahan Suara",
         "ja": "音声翻訳",
         "ko": "음성 번역",
         "de": "Sprachübersetzung"
@@ -706,6 +715,7 @@
       "name": {
         "zh": "双语字幕",
         "en": "Bilingual Subtitles",
+        "id": "Takarir Dwibahasa",
         "ja": "二言語字幕",
         "ko": "이중 언어 자막",
         "de": "Zweisprachige Untertitel"
@@ -718,6 +728,7 @@
       "name": {
         "zh": "翻译 API",
         "en": "Translation API",
+        "id": "API Terjemahan",
         "ja": "翻訳 API",
         "ko": "번역 API",
         "de": "Übersetzungs-API"
@@ -730,6 +741,7 @@
       "name": {
         "zh": "实时翻译器",
         "en": "Realtime Translator",
+        "id": "Penerjemah Waktu Nyata",
         "ja": "リアルタイム翻訳ツール",
         "ko": "실시간 번역 도구",
         "de": "Echtzeit-Übersetzer"
@@ -742,6 +754,7 @@
       "name": {
         "zh": "语音到语音",
         "en": "Speech-to-Speech",
+        "id": "Suara ke Suara",
         "ja": "音声から音声へ",
         "ko": "음성 간 변환",
         "de": "Sprache-zu-Sprache"
@@ -754,6 +767,7 @@
       "name": {
         "zh": "AI 翻译器",
         "en": "AI Translator",
+        "id": "Penerjemah AI",
         "ja": "AI 翻訳",
         "ko": "AI 번역기",
         "de": "KI-Übersetzer"
@@ -766,6 +780,7 @@
       "name": {
         "zh": "音频翻译",
         "en": "Audio Translation",
+        "id": "Penerjemahan Audio",
         "ja": "オーディオ翻訳",
         "ko": "오디오 번역",
         "de": "Audio-Übersetzung"
@@ -778,6 +793,7 @@
       "name": {
         "zh": "实时同译",
         "en": "Live Translate",
+        "id": "Terjemahkan Langsung",
         "ja": "ライブ翻訳",
         "ko": "실시간 통역",
         "de": "Live-Übersetzen"
@@ -790,6 +806,7 @@
       "name": {
         "zh": "会议翻译",
         "en": "Meeting Translator",
+        "id": "Penerjemah Rapat",
         "ja": "会議翻訳",
         "ko": "회의 번역기",
         "de": "Meeting-Übersetzer"
@@ -802,6 +819,7 @@
       "name": {
         "zh": "OpenAI Realtime",
         "en": "OpenAI Realtime",
+        "id": "OpenAI Realtime",
         "ja": "OpenAI Realtime",
         "ko": "OpenAI Realtime",
         "de": "OpenAI Realtime"
@@ -814,6 +832,7 @@
       "name": {
         "zh": "同声传译",
         "en": "Simultaneous Interpreting",
+        "id": "Penjurubahasaan Simultan",
         "ja": "同時通訳",
         "ko": "동시 통역",
         "de": "Simultandolmetschen"
@@ -826,6 +845,7 @@
       "name": {
         "zh": "语音翻译器",
         "en": "Voice Translator",
+        "id": "Penerjemah Suara",
         "ja": "音声翻訳ツール",
         "ko": "음성 번역기",
         "de": "Sprachübersetzer"
@@ -838,6 +858,7 @@
       "name": {
         "zh": "声音克隆",
         "en": "Voice Cloning",
+        "id": "Kloning Suara",
         "ja": "音声クローン",
         "ko": "음성 복제",
         "de": "Stimmklonen"
