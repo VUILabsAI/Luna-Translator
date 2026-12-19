@@ -251,6 +251,90 @@ describe('consumer history snapshots', () => {
     clearConsumerHistoryCheckpoint(input.sessionId)
   })
 
+  describe('meeting checkpoint retries', () => {
+    const key = 'simultrans.consumerHistoryCheckpoints.v2:owner-a'
+    const meeting = buildConsumerHistoryInput({
+      sessionId: 'meeting-1', provider: 'meeting', sourceLanguage: 'en', targetLanguages: ['es'], durationMs: 1000,
+      rows: [{ id: 'row-1', source: 'Hello', startMs: 0, translations: { es: 'Hola' } }],
+    })
+
+    function setup() {
+      const values = new Map<string, string>()
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => { values.set(key, value) },
+        removeItem: (key: string) => { values.delete(key) },
+      })
+      const login = (sub: string) => values.set('consumer_access_token', `e30.${btoa(JSON.stringify({ sub }))}.signature`)
+      login('owner-a')
+      checkpointConsumerHistory(meeting)
+      return { values, login }
+    }
+
+    it('drops a rejected checkpoint without reporting a save or posting it again', async () => {
+      const { values } = setup()
+      const fetcher = vi.fn<ConsumerFetcher>().mockResolvedValue(response(422, {}))
+      await expect(retryConsumerHistoryCheckpoints(fetcher)).resolves.toBe(false)
+      await expect(retryConsumerHistoryCheckpoints(fetcher)).resolves.toBe(false)
+      expect(fetcher).toHaveBeenCalledTimes(1)
+      expect(values.has(key)).toBe(false)
+    })
+
+    it('replays a queued final unchanged and drops it on permanent rejection', async () => {
+      const { values } = setup()
+      const final = { ...meeting, abnormalExit: false, completionReason: 'client_stopped' }
+      values.set(key, JSON.stringify([{ ...final, keepCompletion: true }]))
+      const fetcher = vi.fn<ConsumerFetcher>().mockResolvedValue(response(413, {}))
+      await expect(retryConsumerHistoryCheckpoints(fetcher)).resolves.toBe(false)
+      expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual(final)
+      expect(values.has(key)).toBe(false)
+    })
+
+    it.each([401, 408, 429, 503, 'offline'])('retries after %s until the meeting is saved', async status => {
+      const { values } = setup()
+      const fetcher = vi.fn<ConsumerFetcher>()
+      if (typeof status === 'string') fetcher.mockRejectedValueOnce(new Error('offline'))
+      else fetcher.mockResolvedValueOnce(response(status, {}))
+      fetcher.mockResolvedValueOnce(response(201, { id: 'saved' }))
+      await expect(retryConsumerHistoryCheckpoints(fetcher)).resolves.toBe(false)
+      await expect(retryConsumerHistoryCheckpoints(fetcher)).resolves.toBe(true)
+      expect(fetcher).toHaveBeenCalledTimes(2)
+      expect(values.has(key)).toBe(false)
+    })
+
+    it('counts a successful save even when the next meeting is rejected', async () => {
+      const { values } = setup()
+      checkpointConsumerHistory({ ...meeting, sessionId: 'meeting-2' })
+      const fetcher = vi.fn<ConsumerFetcher>()
+        .mockResolvedValueOnce(response(201, { id: 'saved' }))
+        .mockResolvedValueOnce(response(400, {}))
+      await expect(retryConsumerHistoryCheckpoints(fetcher)).resolves.toBe(true)
+      expect(fetcher).toHaveBeenCalledTimes(2)
+      expect(values.has(key)).toBe(false)
+    })
+
+    it('keeps a newer checkpoint written while the rejected POST was in flight', async () => {
+      const { values } = setup()
+      await expect(retryConsumerHistoryCheckpoints(async () => {
+        checkpointConsumerHistory({ ...meeting, sourceText: 'Newer text' })
+        return response(422, {})
+      })).resolves.toBe(false)
+      expect(JSON.parse(values.get(key) || '[]')).toEqual([expect.objectContaining({ sourceText: 'Newer text' })])
+    })
+
+    it('leaves both accounts untouched if the owner changes during a rejected POST', async () => {
+      const { values, login } = setup()
+      const original = values.get(key)
+      await expect(retryConsumerHistoryCheckpoints(async () => {
+        login('owner-b')
+        checkpointConsumerHistory(meeting)
+        return response(422, {})
+      })).resolves.toBe(false)
+      expect(values.get(key)).toBe(original)
+      expect(values.get('simultrans.consumerHistoryCheckpoints.v2:owner-b')).toBe(original)
+    })
+  })
+
   it('keeps interrupted checkpoints isolated to the JWT subject', async () => {
     const values = new Map<string, string>()
     vi.stubGlobal('localStorage', {

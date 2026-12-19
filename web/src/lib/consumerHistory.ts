@@ -526,14 +526,16 @@ export function retryConsumerHistoryCheckpoints(fetcher: ConsumerFetcher = consu
           abnormalExit: true,
           completionReason: 'client_checkpoint',
         }
+        let rejected = false
         if (isMeetingHistoryEntry(entry)) {
           const result = await saveMeetingRecordInOrder(owner, replay, { fetcher, keepalive: false })
-          if (result.status !== 'saved') continue
+          if (result.status === 'failed') continue
+          rejected = result.status === 'rejected'
         } else await saveConsumerHistory(replay, fetcher)
         // 补存途中会议页可能已把同一 sessionId 的终稿落进本机：只撤刚补存的这一份。
         if (consumerHistoryCheckpointOwner() !== owner) return false
         clearConsumerHistoryEntry(entry, owner)
-        saved = true
+        if (!rejected) saved = true
       } catch {
         // Keep the checkpoint for the next authenticated page load.
       }
