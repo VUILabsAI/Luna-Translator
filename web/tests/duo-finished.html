@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duo history browser check</title>
+<div id="root"></div>
+<script type="module">
+  import { createElement } from 'react'
+  import { createRoot } from 'react-dom/client'
+  import { FinishedSessionView } from '../src/components/FinishedSessionView'
+  import { AppLanguageProvider } from '../src/lib/AppLanguageProvider'
+  import { buildConsumerHistoryInput } from '../src/lib/consumerHistory'
+  import { finishedSessionDataFromRecord } from '../src/lib/finishedSessionData'
+  import { translateUiLabel } from '../src/lib/i18n'
+  import '../src/styles/root-scale.css'
+  import '../src/styles/showcase.css'
+  import '../src/styles/showcase-multilingual.css'
+
+  const root = createRoot(document.getElementById('root'))
+  const id = crypto.randomUUID()
+  const sessionId = [crypto.randomUUID(), crypto.randomUUID()].join(':')
+  const createdAt = new Date().toISOString()
+
+  function rows(side, source, languages) {
+    return languages.map(language => ({
+      id: crypto.randomUUID(), side, source, startMs: 0,
+      primaryLanguage: languages[0], layoutLanguage: language,
+      translations: { [language]: translateUiLabel(source, language) },
+    }))
+  }
+
+  window.showDuo = ([left, right]) => {
+    const input = buildConsumerHistoryInput({
+      sessionId, provider: 'i18n', sourceLanguage: 'zh', durationMs: 0,
+      targetLanguages: [...new Set([...left, ...right])],
+      rows: [...rows('a', '设置', left), ...rows('b', '继续', right)],
+    })
+    const data = finishedSessionDataFromRecord({ ...input, id, createdAt })
+    root.render(createElement(AppLanguageProvider, null,
+      createElement(FinishedSessionView, { data, archives: null, readOnly: true })))
+  }
+</script>
+</html>

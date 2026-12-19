@@ -414,11 +414,21 @@ function SoloFinished({ data, playback, summary, frameProps, extra, footer, read
   )
 }
 
+function useDuoPrimaryLanguage(languages: string[]) {
+  const [selected, setSelected] = useState(languages[0] || '')
+  const language = languages.includes(selected) ? selected : languages[0] || ''
+  // 立即使用当前可用的语言，并清除失效的选择，避免旧语言重新出现时自动切回。
+  useEffect(() => {
+    if (selected !== language) setSelected(language)
+  }, [selected, language])
+  return [language, setSelected] as const
+}
+
 function DuoFinished({ data, playback, summary, frameProps, extra, footer, readOnly, search }: { search: SearchProps; data: FinishedSessionData; playback: Playback; summary: ReactNode; frameProps: FrameProps; extra?: ReactNode; footer?: ReactNode; readOnly: boolean }) {
   const leftLanguages = data.leftTargetLanguages || []
   const rightLanguages = data.rightTargetLanguages || []
-  const [leftPrimaryLanguage, setLeftPrimaryLanguage] = useState(leftLanguages[0] || '')
-  const [rightPrimaryLanguage, setRightPrimaryLanguage] = useState(rightLanguages[0] || '')
+  const [leftPrimaryLanguage, setLeftPrimaryLanguage] = useDuoPrimaryLanguage(leftLanguages)
+  const [rightPrimaryLanguage, setRightPrimaryLanguage] = useDuoPrimaryLanguage(rightLanguages)
   const bubbles = selectDuoLanguageLayouts(data.bubbles || [], leftPrimaryLanguage, rightPrimaryLanguage)
   const leftSessionId = data.sessionIds[0] || ''
   const rightSessionId = data.sessionIds[1] || leftSessionId
