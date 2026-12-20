@@ -68,6 +68,7 @@ describe('Welcome language selection', () => {
     [['zh-TW'], 'zh-TW'], [['zh-HK'], 'zh-TW'], [['zh-MO'], 'zh-TW'], [['zh-Hant'], 'zh-TW'],
     [['en-US'], 'en'], [['en-GB'], 'en'], [['de-DE'], 'de'], [['fr-FR', 'zh-TW', 'en'], 'zh-TW'],
     [['id-ID'], 'id'], [['id_ID'], 'id'], [['idle'], 'en'],
+    [['tr-TR'], 'tr'], [['tr_TR'], 'tr'], [['tr'], 'tr'], [['true'], 'en'],
     [['ja-JP'], 'en'], [[], 'en'],
   ])('matches browser preferences %j to %s', (languages, expected) => {
     expect(page({ languages }).document.documentElement.lang).toBe(expected)
@@ -90,7 +91,7 @@ describe('Welcome language selection', () => {
     expect(view.text('tryNow')).toBe('Try now')
   })
 
-  it.each(['zh-CN', 'zh-TW', 'en', 'de', 'id'])('translates all HTML keys, title, description and labels in %s', (locale) => {
+  it.each(['zh-CN', 'zh-TW', 'en', 'de', 'id', 'tr'])('translates all HTML keys, title, description and labels in %s', (locale) => {
     const view = page({ query: '?lang=' + locale })
     for (const element of view.texts) {
       if (!element.getAttribute('data-i18n')) continue
@@ -121,6 +122,11 @@ describe('Welcome language selection', () => {
     expect(view.text('openWeb')).toBe('Buka aplikasi web')
     expect(view.storage.get('luna.welcome.language')).toBe('id')
     expect(new URL(view.window.location.href).searchParams.get('lang')).toBe('id')
+    view.choose('tr')
+    expect(view.document.documentElement.lang).toBe('tr')
+    expect(view.text('openWeb')).toBe('Web uygulamasını aç')
+    expect(view.storage.get('luna.welcome.language')).toBe('tr')
+    expect(new URL(view.window.location.href).searchParams.get('lang')).toBe('tr')
     view.choose('de')
     expect(view.document.documentElement.lang).toBe('de')
     expect(view.text('openWeb')).toBe('Web-App öffnen')

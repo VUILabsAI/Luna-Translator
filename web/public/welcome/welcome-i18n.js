@@ -1,4 +1,4 @@
-// Standalone landing-page translations (zh-CN / zh-TW / en / de / id). Every [data-i18n]
+// Standalone landing-page translations (zh-CN / zh-TW / en / de / id / tr). Every [data-i18n]
 // element in index.html needs a key here; missing keys fall back to English.
 (function () {
   "use strict";
@@ -144,6 +144,41 @@
       globalSite: "Situs global",
       githubRepo: "Repositori GitHub"
     },
+    tr: {
+      name: "Türkçe",
+      brandName: "Luna Translator",
+      brandShort: "Luna",
+      title: "Luna Translator",
+      description: "VUI Labs'in kendi geliştirdiği canlı çeviri modeli ve ürünü: düşük gecikme, sektöre özel terim sözlükleri, gerçek zamanlı ses klonlama; Çince veya İngilizce girişle 18 dilde çıkış.",
+      languageLabel: "Arayüz dili",
+      platformLabel: "Platformunuzu seçin",
+      featuresLabel: "Öne çıkanlar",
+      footerLabel: "Alt bilgi bağlantıları",
+      tryNow: "Hemen dene",
+      heroLead: "Tek ses, ",
+      heroAccent: "her dilde",
+      ledeLine1: "VUI Labs'in kendi geliştirdiği simultane çeviri modelleri ve ürünleri; toplantılar ve dersler, sunumlar ve canlı yayınlar, yüz yüze sohbetler ve uzaktan görüşmeler için. ",
+      ledeLine2: "Farklı diller konuşan insanlar aynı anda konuşabilir, dinleyebilir ve anlaşabilir.",
+      openWeb: "Web uygulamasını aç",
+      downloadIos: "iOS için indir",
+      android: "Android için indir",
+      apkPackage: "APK indir",
+      apkUnavailable: "Yakında",
+      enterpriseApi: "Kurumsal API erişimi",
+      realtimeTitle: "Düşük gecikme, doğal akış",
+      realtimeBody: "RealSI Çince\u2013İngilizce testlerinde ilk çevrilmiş metin yalnızca 1,2 saniyede geliyor.",
+      terminologyTitle: "Dil uzmanlıkla buluşuyor",
+      terminologyBody: "Sektöre özel terim sözlükleri ve terminoloji uyarlamasıyla iki yönde yüksek kaliteli Çince\u2013İngilizce çeviri.",
+      voiceTitle: "Sesiniz, çevrilmiş haliyle",
+      voiceBody: "Konuşmacının onayıyla gerçek zamanlı ses klonlama, ses karakterini çeviride korur.",
+      languagesTitle: "Tek konuşma, her dinleyici",
+      languagesBody: "Çince ve İngilizce giriş, 18 dilde çıkış. Daha fazla giriş dili yolda.",
+      terms: "Kullanım koşulları",
+      privacy: "Gizlilik politikası",
+      companySite: "Şirket web sitesi",
+      globalSite: "Global web sitesi",
+      githubRepo: "GitHub deposu"
+    },
     de: {
       name: "Deutsch",
       brandName: "Luna Translator",
@@ -192,6 +227,7 @@
     }
     if (/^en(?:-|$)/.test(tag)) return "en";
     if (/^id(?:-|$)/.test(tag)) return "id";
+    if (/^tr(?:-|$)/.test(tag)) return "tr";
     return /^de(?:-|$)/.test(tag) ? "de" : null;
   }
 

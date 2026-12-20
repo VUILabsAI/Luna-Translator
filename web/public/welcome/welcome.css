@@ -62,7 +62,7 @@ html[lang="zh-TW"] {
   --font-serif: "Noto Serif TC", "Source Han Serif TC", "Songti TC", "PMingLiU", serif;
 }
 
-html:is([lang="en"], [lang="id"]) {
+html:is([lang="en"], [lang="id"], [lang="tr"]) {
   --font-serif: "Welcome Serif Latin", "Source Serif 4", Georgia, "Times New Roman", serif;
 }
 
@@ -316,7 +316,7 @@ a:focus-visible,
   letter-spacing: 0.02em;
 }
 
-html:is([lang="en"], [lang="id"]) .hero h1 {
+html:is([lang="en"], [lang="id"], [lang="tr"]) .hero h1 {
   letter-spacing: -0.01em;
 }
 
@@ -339,11 +339,11 @@ html:is([lang="en"], [lang="id"]) .hero h1 {
 }
 
 /* The two-line split is tuned for Chinese; English reads better as one balanced paragraph. */
-html:is([lang="en"], [lang="id"]) .lede {
+html:is([lang="en"], [lang="id"], [lang="tr"]) .lede {
   text-wrap: balance;
 }
 
-html:is([lang="en"], [lang="id"]) .lede-line {
+html:is([lang="en"], [lang="id"], [lang="tr"]) .lede-line {
   display: inline;
 }
 
@@ -474,11 +474,11 @@ html:is([lang="en"], [lang="id"]) .lede-line {
 /* Four columns: the Chinese titles fill their column exactly as in the frame and may
  * reach a few px into the gap rather than wrap; English titles are smaller instead. */
 @media (min-width: 1180px) {
-  html:not([lang="en"], [lang="id"]) .feature h2 {
+  html:not([lang="en"], [lang="id"], [lang="tr"]) .feature h2 {
     white-space: nowrap;
   }
 
-  html:is([lang="en"], [lang="id"]) .feature h2 {
+  html:is([lang="en"], [lang="id"], [lang="tr"]) .feature h2 {
     font-size: clamp(18px, 1.39vw, 20px);
   }
 }
@@ -624,8 +624,8 @@ html:is([lang="en"], [lang="id"]) .lede-line {
   .lede { margin-top: 16px; font-size: 14px; line-height: 20px; color: #182418; }
   .lede-line { display: inline; }
   .lede-line:last-child { display: block; }
-  html:is([lang="en"], [lang="id"]) .hero h1 { white-space: normal; line-height: 1.2; }
-  html:is([lang="en"], [lang="id"]) .lede-line { display: inline; }
+  html:is([lang="en"], [lang="id"], [lang="tr"]) .hero h1 { white-space: normal; line-height: 1.2; }
+  html:is([lang="en"], [lang="id"], [lang="tr"]) .lede-line { display: inline; }
   .cta-row { flex-direction: column; align-self: center; width: min(238px, 100%); gap: 16px; margin-top: 52px; }
   .cta-row .btn { width: 100%; min-height: 60px; padding: 6px 12px; font-size: 18px; border-radius: 24px; }
   .btn-brand { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(90deg, #113b30, #3f653f); }
@@ -648,7 +648,7 @@ html:is([lang="en"], [lang="id"]) .lede-line {
   .feature p { margin-top: 8px; font-size: 16px; line-height: 23px; }
   .mobile-downloads { display: grid; grid-template-columns: 107fr 111fr 136fr; gap: 8px; padding: 16px 16px 0; }
   .mobile-downloads .btn { min-width: 0; min-height: 48px; padding: 6px; font-size: clamp(12px, 3.98vw, 16px); font-weight: 500; white-space: normal; text-align: center; overflow-wrap: anywhere; }
-  html:is([lang="en"], [lang="id"]) .mobile-downloads .btn { font-size: 13px; }
+  html:is([lang="en"], [lang="id"], [lang="tr"]) .mobile-downloads .btn { font-size: 13px; }
   .mobile-downloads .btn-light { background: #e6ece6; }
   .site-footer { padding: 20px max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .footer-row { flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
@@ -674,7 +674,7 @@ html:is([lang="en"], [lang="id"]) .lede-line {
 
 /* The long English name only fits from about 480px; below that it reads 「Luna」. */
 @media (max-width: 479px) {
-  html:is([lang="en"], [lang="id"]) .wordmark-full {
+  html:is([lang="en"], [lang="id"], [lang="tr"]) .wordmark-full {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -683,7 +683,7 @@ html:is([lang="en"], [lang="id"]) .lede-line {
     clip-path: inset(50%);
   }
 
-  html:is([lang="en"], [lang="id"]) .wordmark-short {
+  html:is([lang="en"], [lang="id"], [lang="tr"]) .wordmark-short {
     display: inline;
   }
 }
