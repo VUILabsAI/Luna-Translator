@@ -23,16 +23,26 @@ export function preserveLiveRowHeight(row: HTMLElement, enabled: boolean) {
 export type TranscriptMotionOptions = {
   /** Keep newly received captions in view without easing while the reader follows. */
   instantFollow?: boolean
+  /** Called when the reader leaves or returns to the live tail. */
+  onFollowingChange?: (following: boolean) => void
 }
+
+// Within this distance of the bottom the reader is considered to be at the live tail.
+const LIVE_TAIL_PX = 24
 
 // Display-only follower. Text, row membership and playback state remain upstream.
 export function createTranscriptMotion(element: HTMLElement, options: TranscriptMotionOptions = {}) {
   const win = element.ownerDocument.defaultView!
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)')
-  let enabled = true, following = true, pointer = false, frame = 0, timer = 0
+  let enabled = true, following = true, pointer = false, frame = 0
   let written = element.scrollTop, position = written, lastTime = 0
   const bottom = () => Math.max(0, element.scrollHeight - element.clientHeight)
-  const clearTimer = () => { win.clearTimeout(timer); timer = 0 }
+  const atTail = () => bottom() - element.scrollTop <= LIVE_TAIL_PX
+  const setFollowing = (value: boolean) => {
+    if (following === value) return
+    following = value
+    options.onFollowingChange?.(value)
+  }
   const stop = () => { win.cancelAnimationFrame(frame); frame = 0; lastTime = 0 }
   const write = (value: number) => { element.scrollTop = value; written = element.scrollTop }
   const snap = () => { stop(); position = bottom(); write(position) }
@@ -58,13 +68,10 @@ export function createTranscriptMotion(element: HTMLElement, options: Transcript
     if (options.instantFollow || reduced.matches) { snap(); return }
     if (!frame) { position = element.scrollTop; frame = win.requestAnimationFrame(tick) }
   }
-  const resume = () => {
-    clearTimer()
-    if (enabled) timer = win.setTimeout(() => {
-      if (!pointer) { following = true; update() }
-    }, 5000)
-  }
-  const interrupt = () => { following = false; stop(); clearTimer() }
+  const follow = () => { setFollowing(true); update() }
+  // Stay paused until the reader returns to the tail or asks for it (jump).
+  // Resuming on a timer would pull the view away while they are still reading.
+  const interrupt = () => { setFollowing(false); stop() }
   const onScroll = () => {
     // A damped frame is deliberately far from the bottom. It isn't a user scroll.
     if (Math.abs(element.scrollTop - written) <= 1) return
@@ -74,21 +81,26 @@ export function createTranscriptMotion(element: HTMLElement, options: Transcript
     // a transient layout shrink (row variant change, entering row) clamps
     // scrollTop and fires scroll too, and that must not read as the user
     // scrolling away. User intent arrives as wheel / key / pointer events.
-    if (bottom() - position <= 24 && !pointer) { following = true; clearTimer(); update() }
+    if (bottom() - position <= LIVE_TAIL_PX && !pointer && !following) follow()
   }
-  const onDown = () => { pointer = true; interrupt() }
+  // Hold the motion while a pointer is down, but don't report leaving the tail:
+  // most presses are taps (e.g. play a sentence), not scrolls.
+  const onDown = () => { pointer = true; stop() }
   const onUp = (event: PointerEvent) => {
     if (!pointer) return
     pointer = false
     if (!enabled) return
     // pointercancel: the browser took the touch over as a scroll — judge by position.
-    // pointerup without a scroll is a tap (e.g. play a sentence); keep following.
-    if (event.type !== 'pointercancel' || bottom() - element.scrollTop <= 24) { following = true; clearTimer(); update() }
-    else resume()
+    if (event.type === 'pointercancel') { if (atTail()) follow(); else interrupt() }
+    // A tap keeps whatever the reader chose before it.
+    else if (following) update()
   }
-  const onWheel = () => { interrupt(); resume() }
+  // Scrolling further down at the tail is not leaving it.
+  const leave = (towardTail: boolean) => { if (!(towardTail && atTail())) interrupt() }
+  const onWheel = (event: WheelEvent) => leave(event.deltaY >= 0)
   const onKey = (event: KeyboardEvent) => {
-    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) onWheel()
+    if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) leave(false)
+    else if (['ArrowDown', 'PageDown', 'End'].includes(event.key)) leave(true)
   }
   const onReduced = () => {
     if (reduced.matches) element.querySelectorAll('.replay-row-entering, .replay-row-reflow').forEach(row => row.classList.remove('replay-row-entering', 'replay-row-reflow'))
@@ -112,15 +124,18 @@ export function createTranscriptMotion(element: HTMLElement, options: Transcript
     update,
     get following() { return following },
     hold: interrupt,
-    jump() { following = true; clearTimer(); snap() },
+    jump() { setFollowing(true); snap() },
+    /** Return to the live tail with the damped follow, so the trip stays readable. */
+    followLive() { if (enabled) follow() },
     setEnabled(value: boolean) {
       if (enabled === value) return
-      enabled = value; following = value
+      enabled = value
+      setFollowing(value)
       if (value) update()
-      else { stop(); clearTimer() }
+      else stop()
     },
     destroy() {
-      stop(); clearTimer(); observer.disconnect()
+      stop(); observer.disconnect()
       element.style.overflowAnchor = oldAnchor
       element.removeEventListener('scroll', onScroll)
       element.removeEventListener('wheel', onWheel)

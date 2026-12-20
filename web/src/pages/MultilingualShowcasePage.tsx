@@ -20,6 +20,7 @@ import { createMeetingAPI } from '@simultrans/core/meeting'
 import { canStartDuoShowcase } from '../lib/showcaseHostPolicy'
 import { ShowcaseMotionArticle } from '../components/ShowcaseMotionArticle'
 import { createTranscriptMotion } from '../lib/transcriptMotion'
+import { JumpToLiveButton } from '../components/JumpToLiveButton'
 import { asrDisplayText } from '../lib/showcaseTranscript'
 import { defaultAudioDeviceLabel, displayAudioDeviceLabel, isHeadsetEarpieceLabel } from '../lib/audioDeviceLabel'
 import { moveLeadingTranslationPunctuation } from '../lib/showcasePunctuation'
@@ -1184,13 +1185,14 @@ export function useTranscriptFollow(revision: unknown, enabled = true, instantFo
   const transcriptRef = useRef<HTMLDivElement>(null)
   const motion = useRef<ReturnType<typeof createTranscriptMotion> | null>(null)
   const attached = useRef<HTMLElement | null>(null)
+  const [following, setFollowing] = useState(true)
   const playbackGesture = useTranscriptPlaybackGesture()
   useLayoutEffect(() => {
     const element = transcriptRef.current
     if (element !== attached.current) {
       motion.current?.destroy()
       attached.current = element
-      motion.current = element ? createTranscriptMotion(element, { instantFollow }) : null
+      motion.current = element ? createTranscriptMotion(element, { instantFollow, onFollowingChange: setFollowing }) : null
       motion.current?.setEnabled(enabled)
       if (enabled) motion.current?.jump()
     }
@@ -1203,6 +1205,7 @@ export function useTranscriptFollow(revision: unknown, enabled = true, instantFo
     attached.current = null
   }, [])
   return { transcriptRef, playbackGesture, onTextProgress: () => motion.current?.update(),
+    showJumpToLive: enabled && !following, jumpToLive: () => motion.current?.followLive(),
     onScroll: undefined, onPointerDown: undefined, onPointerUp: undefined }
 }
 
@@ -3146,6 +3149,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
           {visibleRows.length === 0 && <p className={terminal ? 'showcase-finished-empty-title' : 'realtime-showcase-listening'}>{translate(terminal ? '本次没有识别到语音' : '请开始说话，翻译结果将在这里显示…')}</p>}
           {terminal && <SessionAudioDownloads archives={playback.archives} sessionIds={[visibleSessionId]} playingKey={playback.playingKey} onPlay={playback.stop} />}
         </div>
+        <JumpToLiveButton visible={follow.showJumpToLive} label={translate('回到实时')} onJump={follow.jumpToLive} />
       </div>}
       {/* 727:4475：主要译文语言 chips 在录音全程固定停靠在译文区底部（底栏上方 24），不随句子出现或滚动。 */}
       {!terminal && (session.status === 'recording' || session.status === 'connecting' || session.status === 'processing') && (targetLanguages.length > 1 || canaryUi) && (
@@ -4341,6 +4345,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
                       <p className="realtime-showcase-listening">{visibleBubbles.length === 0 && side === 'a' ? '请甲或乙开始说话，翻译结果将在这里显示…' : `请${duoSideLabel(side)}开始说话…`}</p>
                     )}
                   </div>
+                  <JumpToLiveButton visible={follower.showJumpToLive} label={translate('回到实时')} onJump={follower.jumpToLive} />
                 </div>
                 {(status === 'recording' || status === 'connecting' || status === 'processing') && targets.length > 1 && (
                   <div className="showcase-row-languages showcase-duo-panel-language-switch" role="group" aria-label={`切换${duoSideLabel(side)}主要译文语言`}>

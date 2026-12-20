@@ -4534,3 +4534,73 @@
   font-size: 0.12rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* "Jump to live": a zero-height sticky slot keeps the pill at the bottom of the
+   scroll area without adding to its scroll height. It sits above the bottom fade. */
+.showcase-jump-to-live-slot {
+  position: sticky;
+  bottom: 0.2rem;
+  z-index: 5;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.showcase-jump-to-live {
+  position: absolute;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.07rem;
+  padding: 0.08rem 0.18rem;
+  color: #315c3c;
+  font: inherit;
+  font-size: 0.17rem;
+  font-weight: 600;
+  line-height: 0.24rem;
+  white-space: nowrap;
+  background: #fff;
+  border: 0.01rem solid rgba(49, 92, 60, 0.18);
+  border-radius: 999px;
+  box-shadow: 0 0.04rem 0.14rem rgba(10, 15, 10, 0.14);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: showcase-jump-to-live-in 180ms ease-out;
+}
+
+.showcase-jump-to-live:hover {
+  background: #f3f7f3;
+}
+
+.showcase-jump-to-live:active {
+  transform: scale(0.97);
+}
+
+.showcase-jump-to-live:focus-visible {
+  outline: 0.02rem solid #568157;
+  outline-offset: 0.02rem;
+}
+
+.showcase-jump-to-live-dot {
+  width: 0.08rem;
+  height: 0.08rem;
+  border-radius: 50%;
+  background: #4caf6a;
+  animation: showcase-jump-to-live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes showcase-jump-to-live-in {
+  from { opacity: 0; transform: translateY(0.06rem); }
+}
+
+@keyframes showcase-jump-to-live-pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-jump-to-live,
+  .showcase-jump-to-live-dot {
+    animation: none;
+  }
+}
