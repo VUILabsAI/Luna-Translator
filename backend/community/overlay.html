@@ -125,6 +125,7 @@
       color: var(--text-color);
       text-shadow: var(--shadow);
       word-break: break-word;
+      transition: color 0.2s ease;
     }
 
     .caption-item.draft .translation-line {
@@ -167,6 +168,11 @@
     @keyframes captionIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .caption-item { animation: none; }
+      .stage, .translation-line { transition: none; }
     }
   </style>
 </head>
@@ -225,7 +231,8 @@
         return {
           committed: "",
           draft: "",
-          items: [] // { id, text }
+          nextSeq: 0, // stable row keys, so render() can update rows in place
+          items: [] // { id, seq, text }
         };
       }
 
@@ -281,7 +288,7 @@
               return;
             }
           }
-          state.items.push({ id: segId || ("seg-" + Date.now() + "-" + state.items.length), text: finalText });
+          state.items.push({ id: segId || ("seg-" + Date.now() + "-" + state.items.length), seq: state.nextSeq++, text: finalText });
           if (state.items.length > maxLines * 3) {
             state.items = state.items.slice(-maxLines * 3);
           }
@@ -289,11 +296,27 @@
       }
 
       function visibleEntries(state) {
-        const list = state.items.map((item) => ({ text: item.text, draft: false }));
+        const list = state.items.map((item) => ({ key: item.seq, text: item.text, draft: false }));
         if (state.draft) {
-          list.push({ text: state.draft, draft: true });
+          // A draft keeps the key it will have once it is committed.
+          list.push({ key: state.nextSeq, text: state.draft, draft: true });
         }
         return list.slice(-maxLines);
+      }
+
+      function setLine(item, className, text) {
+        let el = item.querySelector("." + className);
+        if (!text) {
+          if (el) el.remove();
+          return;
+        }
+        if (!el) {
+          el = document.createElement("div");
+          el.className = className;
+          // The source line always comes first.
+          if (className === "source-line") item.prepend(el); else item.appendChild(el);
+        }
+        if (el.textContent !== text) el.textContent = text;
       }
 
       function scheduleFade() {
@@ -314,11 +337,7 @@
         const sources = showSource ? visibleEntries(sourceState) : [];
         const rowCount = Math.max(translations.length, sources.length);
 
-        captionsEl.replaceChildren();
-        if (rowCount === 0) {
-          return;
-        }
-
+        const rows = [];
         const startIdx = Math.max(0, rowCount - maxLines);
         for (let i = startIdx; i < rowCount; i++) {
           const tIdx = translations.length - (rowCount - i);
@@ -327,27 +346,36 @@
           const sEntry = sIdx >= 0 ? sources[sIdx] : null;
 
           if (!tEntry && !sEntry) continue;
-
-          const item = document.createElement("div");
-          item.className = "caption-item" + ((tEntry && tEntry.draft) || (sEntry && sEntry.draft) ? " draft" : "");
-
-          if (showSource && sEntry && sEntry.text) {
-            const srcEl = document.createElement("div");
-            srcEl.className = "source-line";
-            srcEl.textContent = sEntry.text;
-            item.appendChild(srcEl);
-          }
-
-          if (tEntry && tEntry.text) {
-            const trEl = document.createElement("div");
-            trEl.className = "translation-line";
-            trEl.textContent = tEntry.text;
-            item.appendChild(trEl);
-          }
-
-          captionsEl.appendChild(item);
+          // Speech recognition usually starts a row, so key it by its source when shown.
+          rows.push({ key: sEntry ? "s" + sEntry.key : "t" + tEntry.key, tEntry, sEntry });
         }
 
+        // Update rows in place. Recreating them on every streamed token restarted
+        // the entry animation each time, which made the captions flicker.
+        const keep = new Set(rows.map((row) => row.key));
+        Array.from(captionsEl.children).forEach((el) => {
+          if (!keep.has(el.dataset.key)) el.remove();
+        });
+        let cursor = captionsEl.firstElementChild;
+        for (const row of rows) {
+          let item = cursor;
+          if (item && item.dataset.key === row.key) {
+            cursor = item.nextElementSibling;
+          } else {
+            item = document.createElement("div");
+            item.dataset.key = row.key;
+            captionsEl.insertBefore(item, cursor);
+          }
+          const draft = (row.tEntry && row.tEntry.draft) || (row.sEntry && row.sEntry.draft);
+          const className = "caption-item" + (draft ? " draft" : "");
+          if (item.className !== className) item.className = className;
+          setLine(item, "source-line", showSource && row.sEntry ? row.sEntry.text : "");
+          setLine(item, "translation-line", row.tEntry ? row.tEntry.text : "");
+        }
+
+        if (rowCount === 0) {
+          return;
+        }
         scheduleFade();
       }
 

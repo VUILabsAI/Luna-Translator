@@ -18,6 +18,7 @@ export default function LanguageControl() {
       <option value="en">English</option>
       <option value="de">Deutsch</option>
       <option value="id">Bahasa Indonesia</option>
+      <option value="tr">Türkçe</option>
     </select>
   )
 }

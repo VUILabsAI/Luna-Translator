@@ -12,6 +12,14 @@ describe('React app localization', () => {
     expect(translateUiLabel('{count} 处匹配', 'id')).toBe('{count} hasil')
   })
 
+  it('preserves Turkish placeholders, fragments and unknown text', () => {
+    expect(translateUiLabel('历史记录', 'tr')).toBe('Geçmiş')
+    expect(translateUiLabel('unlisted label', 'tr')).toBe('unlisted label')
+    expect(translateUiLabel('{count} 处匹配', 'tr')).toBe('{count} eşleşme')
+    expect(translateUiLabel('最多选择 {count} 种输出语言', 'tr')).toContain('{count}')
+    expect(translateUiLabel('等待', 'tr') + 'Türkçe' + translateUiLabel('译文…', 'tr')).toBe('Çeviri bekleniyor: Türkçe…')
+  })
+
   it('switches UI labels without changing transcript or history content', () => {
     const transcript = '历史记录 / 译文 / Start interpreting'
     const history = '历史记录 / 译文 / Start interpreting'
@@ -30,6 +38,7 @@ describe('React app localization', () => {
       ['en', 'History'],
       ['de', 'Verlauf'],
       ['id', 'Riwayat'],
+      ['tr', 'Geçmiş'],
     ]
 
     for (const [language, expectedLabel] of labels) {
