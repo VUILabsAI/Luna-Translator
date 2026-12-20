@@ -598,6 +598,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const playbackSuppressedRef = useRef(false)
   const completionTimerRef = useRef<number | null>(null)
   const translationCompleteRef = useRef(new Set<string>())
+  const terminalLanguagesRef = useRef(new Set<string>())
   const sessionGenerationRef = useRef(0)
   const startAbortRef = useRef<AbortController | null>(null)
   const captureAbortRef = useRef<AbortController | null>(null)
@@ -844,6 +845,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     drainingTurnRef.current = false
     stopRequestedRef.current = false
     translationCompleteRef.current.clear()
+    terminalLanguagesRef.current.clear()
     playbackSuppressedRef.current = false
     setPausedState(false)
     for (const player of drainingPlayersRef.current) void player.close().catch(() => undefined)
@@ -1311,6 +1313,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         ? targetLanguages
         : [targetLanguage]
       for (const language of affectedLanguages) {
+        terminalLanguagesRef.current.add(language)
         const affectedOutput = outputsRef.current[language]
         if (!affectedOutput) continue
         affectedOutput.error = message
@@ -1334,6 +1337,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       setVoiceMode((current) => current || negotiated)
     }
     if (event.type === 'state' && event.state === 'finished') {
+      terminalLanguagesRef.current.add(targetLanguage)
       output.status = output.error ? 'error' : 'finished'
       publishOutputs()
       if (targetLanguages.every((language) => ['finished', 'error'].includes(outputsRef.current[language]?.status))) {
@@ -1553,6 +1557,26 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         }
         if (finishingRef.current || statusRef.current === 'finished') return
         if (stopRequestedRef.current && statusRef.current === 'processing' && (completionReasonRef.current !== 'session_time_limit' || event.code === 1000)) {
+          // A close after Stop is not proof that the relay finished every
+          // target. Keep the authoritative `state: finished` events as the
+          // only completion signal; an abnormal close fails unfinished targets
+          // while preserving their partial text and audio.
+          const unfinished = targetLanguages.filter((language) => (
+            !terminalLanguagesRef.current.has(language)
+            && !outputsRef.current[language]?.error
+            && outputsRef.current[language]?.status !== 'finished'
+          ))
+          if (unfinished.length > 0) {
+            const message = '多语翻译连接在收尾完成前中断，结果可能不完整。'
+            setError(message)
+            for (const language of unfinished) {
+              const output = outputsRef.current[language]
+              if (!output) continue
+              output.status = 'error'
+              output.error = message
+            }
+            publishOutputs()
+          }
           void finish()
           return
         }

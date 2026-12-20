@@ -24,9 +24,14 @@ class SocketFixture {
   readyState = SocketFixture.OPEN
   sent: (string | ArrayBuffer)[] = []
   onmessage?: (frame: { data: string }) => void
+  onclose?: (event: { code: number; reason: string }) => void
   constructor() { SocketFixture.current = this }
   send(frame: string | ArrayBuffer) { this.sent.push(frame) }
   close() { this.readyState = 3 }
+  disconnect(code: number, reason = '') {
+    this.readyState = 3
+    this.onclose?.({ code, reason })
+  }
   receive(event: object) { this.onmessage?.({ data: JSON.stringify(event) }) }
 }
 
@@ -131,6 +136,29 @@ describe('WebSocket turn completion', () => {
     expect(await session.start()).toBeUndefined()
     record(spokenPCM())
     expect(SocketFixture.current.sent).toEqual([])
+  })
+
+  it('preserves partial results but fails unfinished targets when the socket closes abnormally during processing', async () => {
+    const { session, socket, onSessionRecorded } = await start({ targetLanguages: ['es', 'fr'] })
+    socket.receive({ type: 'translation_done', text: 'Hola', targetLanguage: 'es' })
+    await session.stop()
+    socket.receive({ type: 'translation_done', text: 'Bonjour', targetLanguage: 'fr' })
+    socket.receive({ type: 'audio', audio: 'AQACAA==', targetLanguage: 'es' })
+    socket.receive({ type: 'audio', audio: 'AQACAA==', targetLanguage: 'fr' })
+    socket.receive({ type: 'state', state: 'finished', targetLanguage: 'es' })
+    socket.disconnect(1006)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(onSessionRecorded).toHaveBeenCalledOnce()
+    const entry = onSessionRecorded.mock.calls[0]?.[0]
+    expect(entry.outcome).toBe('error')
+    const outputs = entry.multilingualOutputs || []
+    expect(outputs.find(output => output.targetLanguage === 'es')).toMatchObject({
+      outcome: 'completed', translationText: 'Hola',
+    })
+    expect(outputs.find(output => output.targetLanguage === 'fr')).toMatchObject({
+      outcome: 'error', translationText: 'Bonjour', errorCategory: 'service_error',
+    })
+    expect(outputs.find(output => output.targetLanguage === 'fr')?.errorReason).toBeTruthy()
   })
 
   it('waits for final audio and the terminal session event after text completes', async () => {
