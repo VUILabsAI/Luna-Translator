@@ -1,6 +1,7 @@
 package openai
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
@@ -93,9 +94,10 @@ func TestPCM16Resampler16To24(t *testing.T) {
 
 	r := newPCM16Resampler16To24()
 	var out []byte
-	out = append(out, r.Process(raw[:102])...)  // 51 samples (odd)
+	out = append(out, r.Process(raw[:102])...) // 51 samples (odd)
 	out = append(out, r.Process(raw[102:300])...)
 	out = append(out, r.Process(raw[300:])...)
+	out = append(out, r.Flush()...)
 
 	wantSamples := totalIn * 3 / 2
 	if gotSamples := len(out) / 2; gotSamples != wantSamples {
@@ -113,6 +115,65 @@ func TestPCM16Resampler16To24(t *testing.T) {
 	}
 	if crossings < 16 || crossings > 19 {
 		t.Fatalf("unexpected zero crossings for 440Hz sine: %d", crossings)
+	}
+}
+
+func pcm16Bytes(samples ...int16) []byte {
+	raw := make([]byte, 0, len(samples)*2)
+	for _, sample := range samples {
+		raw = binary.LittleEndian.AppendUint16(raw, uint16(sample))
+	}
+	return raw
+}
+
+func TestPCM16Resampler16To24Lookahead(t *testing.T) {
+	r := newPCM16Resampler16To24()
+	if got := r.Process(pcm16Bytes(0, 300)); !bytes.Equal(got, pcm16Bytes(0, 200)) {
+		t.Fatalf("before lookahead: got %x, want [0 200]", got)
+	}
+	if got := r.Process(nil); len(got) != 0 {
+		t.Fatalf("empty chunk emitted %x", got)
+	}
+	if got := r.Process(pcm16Bytes(600, 900)); !bytes.Equal(got, pcm16Bytes(400, 600, 800)) {
+		t.Fatalf("after lookahead: got %x, want [400 600 800]", got)
+	}
+	if got := r.Flush(); !bytes.Equal(got, pcm16Bytes(900)) {
+		t.Fatalf("final sample: got %x, want [900]", got)
+	}
+	if got := r.Flush(); len(got) != 0 {
+		t.Fatalf("second flush emitted %x", got)
+	}
+}
+
+func TestPCM16Resampler16To24Partitions(t *testing.T) {
+	if got := newPCM16Resampler16To24().Flush(); len(got) != 0 {
+		t.Fatalf("empty stream emitted %x", got)
+	}
+	for _, tc := range []struct {
+		in, want []int16
+	}{
+		{[]int16{-7}, []int16{-7}},
+		{[]int16{0, 300, 600, 900}, []int16{0, 200, 400, 600, 800, 900}},
+		{[]int16{-32768, 32767, -32768, 0, -2}, []int16{-32768, 10922, 10922, -32768, -10923, -1, -2}},
+	} {
+		raw, want := pcm16Bytes(tc.in...), pcm16Bytes(tc.want...)
+		// Each bit chooses whether to split at one of the sample boundaries.
+		for mask := range 1 << (len(tc.in) - 1) {
+			r := newPCM16Resampler16To24()
+			var got []byte
+			start := 0
+			for i := 1; i < len(tc.in); i++ {
+				if mask&(1<<(i-1)) != 0 {
+					got = append(got, r.Process(raw[start:i*2])...)
+					start = i * 2
+				}
+			}
+			got = append(got, r.Process(raw[start:])...)
+			got = append(got, r.Flush()...)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("input %v, split mask %b: got %x, want %v", tc.in, mask, got, tc.want)
+			}
+		}
 	}
 }
 
@@ -156,10 +217,12 @@ func TestStreamNormalizerGAAndLegacyEvents(t *testing.T) {
 
 func TestAdapterRunEndToEndMock(t *testing.T) {
 	var receivedAuth string
-	var receivedAudioBytes int
+	var receivedAudio []byte
 	var gotCommit, gotCreate bool
+	upstreamDone := make(chan struct{})
 
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(upstreamDone)
 		receivedAuth = r.Header.Get("Authorization")
 		ws, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
 		if err != nil {
@@ -189,7 +252,10 @@ func TestAdapterRunEndToEndMock(t *testing.T) {
 					t.Errorf("decode audio: %v", err)
 					return
 				}
-				receivedAudioBytes += len(raw)
+				if gotCommit {
+					t.Error("received audio after commit")
+				}
+				receivedAudio = append(receivedAudio, raw...)
 			case "input_audio_buffer.commit":
 				gotCommit = true
 			case "response.create":
@@ -219,8 +285,11 @@ func TestAdapterRunEndToEndMock(t *testing.T) {
 	}
 	audio := make(chan []byte, 4)
 	events := make(chan core.Event, 32)
-	// Send 160ms of 16 kHz PCM16 (2560 samples = 5120 bytes -> 7680 bytes at 24 kHz)
-	audio <- make([]byte, 5120)
+	// Exactly 100 ms: the final sample must be sent and counted to reach
+	// the 2400-sample commit threshold. Split the ramp across two chunks.
+	audio <- make([]byte, 1596*2)
+	audio <- pcm16Bytes(0, 300)
+	audio <- pcm16Bytes(600, 900)
 	close(audio)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -229,12 +298,17 @@ func TestAdapterRunEndToEndMock(t *testing.T) {
 		t.Fatalf("Run failed: %v", err)
 	}
 	close(events)
+	<-upstreamDone
 
 	if receivedAuth != "Bearer sk-test-fixture" {
 		t.Fatalf("auth = %q", receivedAuth)
 	}
-	if receivedAudioBytes != 7680 {
-		t.Fatalf("receivedAudioBytes = %d, want 7680 (1.5x 5120)", receivedAudioBytes)
+	if len(receivedAudio) != 4800 {
+		t.Fatalf("received %d audio bytes, want 4800 (100 ms at 24 kHz)", len(receivedAudio))
+	}
+	wantTail := pcm16Bytes(0, 200, 400, 600, 800, 900)
+	if tail := receivedAudio[len(receivedAudio)-len(wantTail):]; !bytes.Equal(tail, wantTail) {
+		t.Fatalf("received audio tail %x, want %x", tail, wantTail)
 	}
 	if !gotCommit || !gotCreate {
 		t.Fatalf("expected commit and response.create on stop (commit=%v create=%v)", gotCommit, gotCreate)

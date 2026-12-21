@@ -200,28 +200,29 @@ func (a Adapter) Run(ctx context.Context, config core.SessionConfig, audio <-cha
 		case err := <-readDone:
 			return err
 		case chunk, ok := <-audio:
-			if !ok {
-				return a.finishSession(runCtx, writeJSON, events, state, readDone, uncommittedSamples)
-			}
-			if len(chunk) == 0 {
-				continue
-			}
 			if len(chunk)%2 != 0 {
 				return errors.New("invalid PCM16 frame: odd byte length")
 			}
-			resampled := resampler.Process(chunk)
-			if len(resampled) == 0 {
-				continue
+			var resampled []byte
+			if ok {
+				resampled = resampler.Process(chunk)
+			} else {
+				resampled = resampler.Flush()
 			}
-			if err := writeJSON(map[string]any{
-				"type":  "input_audio_buffer.append",
-				"audio": base64.StdEncoding.EncodeToString(resampled),
-			}); err != nil {
-				return fmt.Errorf("send OpenAI audio chunk: %w", err)
+			if len(resampled) > 0 {
+				if err := writeJSON(map[string]any{
+					"type":  "input_audio_buffer.append",
+					"audio": base64.StdEncoding.EncodeToString(resampled),
+				}); err != nil {
+					return fmt.Errorf("send OpenAI audio chunk: %w", err)
+				}
+				uncommittedSamples += len(resampled) / 2
+				if ok && state.consumeServerCommitted() {
+					uncommittedSamples = 0
+				}
 			}
-			uncommittedSamples += len(resampled) / 2
-			if state.consumeServerCommitted() {
-				uncommittedSamples = 0
+			if !ok {
+				return a.finishSession(runCtx, writeJSON, events, state, readDone, uncommittedSamples)
 			}
 		}
 	}
@@ -575,7 +576,7 @@ func (n *streamNormalizer) normalize(typeName string, payload map[string]any) (c
 type pcm16Resampler16To24 struct {
 	hasPrev bool
 	prev    int16
-	odd     bool // tracks phase across odd-sample chunk boundaries
+	odd     bool // prev is the first sample of an input pair
 }
 
 func newPCM16Resampler16To24() *pcm16Resampler16To24 {
@@ -583,62 +584,44 @@ func newPCM16Resampler16To24() *pcm16Resampler16To24 {
 }
 
 func (r *pcm16Resampler16To24) Process(in []byte) []byte {
-	n := len(in) / 2
-	if n == 0 {
+	if len(in) < 2 {
 		return nil
 	}
-	samples := make([]int16, n)
-	for i := 0; i < n; i++ {
-		samples[i] = int16(binary.LittleEndian.Uint16(in[i*2:]))
-	}
-
-	// Capacity: at most ceil(n * 3 / 2) + 1 output samples.
-	out := make([]byte, 0, (n*3/2+2)*2)
-	writeSample := func(v float64) {
-		rounded := int(math.Round(v))
-		if rounded > math.MaxInt16 {
-			rounded = math.MaxInt16
-		} else if rounded < math.MinInt16 {
-			rounded = math.MinInt16
-		}
-		var buf [2]byte
-		binary.LittleEndian.PutUint16(buf[:], uint16(int16(rounded)))
-		out = append(out, buf[:]...)
-	}
-
-	idx := 0
-	if r.odd {
-		r.odd = false
-		combined := make([]int16, 0, n+1)
-		combined = append(combined, r.prev)
-		combined = append(combined, samples...)
-		samples = combined
-		n = len(samples)
-	}
-
-	for idx+1 < n {
-		s0 := float64(samples[idx])
-		s1 := float64(samples[idx+1])
-		s2 := s1
-		if idx+2 < n {
-			s2 = float64(samples[idx+2])
-		}
-		// Exact 3:2 linear interpolation at input positions 0, 2/3, 4/3:
-		writeSample(s0)
-		writeSample((s0 + 2*s1) / 3.0)
-		writeSample((2*s1 + s2) / 3.0)
-		idx += 2
-	}
-	if idx < n {
-		r.prev = samples[idx]
+	if !r.hasPrev {
+		r.prev = int16(binary.LittleEndian.Uint16(in))
 		r.hasPrev = true
 		r.odd = true
-	} else {
-		r.prev = samples[n-1]
-		r.hasPrev = true
-		r.odd = false
+		in = in[2:]
+	}
+
+	// Each pair (a, b) produces a, (a + 2b)/3, (2b + c)/3. Wait for
+	// the first sample c of the next pair, even if it is in another chunk.
+	n := len(in) / 2
+	out := make([]byte, 0, ((n*3+1)/2)*2)
+	for i := range n {
+		cur := int16(binary.LittleEndian.Uint16(in[i*2:]))
+		var interpolated float64
+		if r.odd {
+			out = binary.LittleEndian.AppendUint16(out, uint16(r.prev))
+			interpolated = (float64(r.prev) + 2*float64(cur)) / 3
+		} else {
+			interpolated = (2*float64(r.prev) + float64(cur)) / 3
+		}
+		out = binary.LittleEndian.AppendUint16(out, uint16(int16(math.Round(interpolated))))
+		r.prev = cur
+		r.odd = !r.odd
 	}
 	return out
+}
+
+// Flush emits the unpaired sample or holds the last pair's endpoint when
+// there is no more lookahead, giving floor(3*N/2) samples over the stream.
+func (r *pcm16Resampler16To24) Flush() []byte {
+	if !r.hasPrev {
+		return nil
+	}
+	r.hasPrev = false
+	return binary.LittleEndian.AppendUint16(nil, uint16(r.prev))
 }
 
 func isBenignShutdownError(payload map[string]any) bool {
