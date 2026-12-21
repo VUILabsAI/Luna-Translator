@@ -143,7 +143,6 @@ struct CommunityAPI {
         }
         base = url
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 12
         config.httpShouldSetCookies = false
         network = URLSession(configuration: config, delegate: WorkspaceRedirectPolicy(), delegateQueue: nil)
     }
@@ -186,6 +185,7 @@ struct CommunityAPI {
         _ path: String, fields: [String: String]? = nil, token: String? = nil
     ) async throws -> T {
         var request = URLRequest(url: base.appending(path: path))
+        request.timeoutInterval = 12
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let fields {

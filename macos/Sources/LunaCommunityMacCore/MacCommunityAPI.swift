@@ -81,7 +81,6 @@ public struct MacCommunityAPI: Sendable {
         let url = try MacEndpointValidator.validate(address)
         self.base = url
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 15
         config.httpShouldSetCookies = false
         self.network = URLSession(configuration: config, delegate: MacWorkspaceRedirectPolicy(), delegateQueue: nil)
     }
@@ -143,6 +142,7 @@ public struct MacCommunityAPI: Sendable {
         token: String? = nil
     ) async throws -> T {
         var req = URLRequest(url: base.appending(path: path))
+        req.timeoutInterval = 15
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
