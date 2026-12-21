@@ -72,7 +72,9 @@ class CommunityApiClient(rawAddress: String) {
             val payload = MiniJson.stringifyObject(body)
             builder.post(payload.toRequestBody(JSON_MEDIA_TYPE))
         }
-        client.newCall(builder.build()).execute().use { resp ->
+        val call = client.newCall(builder.build())
+        call.timeout().timeout(30, TimeUnit.SECONDS)
+        call.execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             val parsed = try {
                 if (raw.isNotBlank()) MiniJson.parse(raw) as? Map<String, Any?> else null
