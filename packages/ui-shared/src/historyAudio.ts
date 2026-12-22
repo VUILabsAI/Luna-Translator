@@ -235,19 +235,30 @@ export async function loadHistoryAudio(id: string): Promise<HistoryAudioArchive>
 }
 
 export async function deleteHistoryAudio(ids: string[]) {
-  if (ids.length === 0) return
+  const targets = new Set(ids.map((id) => id.trim()).filter(Boolean))
+  if (targets.size === 0) return
+  const inFlightWrites: Promise<void>[] = []
+  for (const [key, pending] of pendingPCM.entries()) {
+    if (!targets.has(pending.id)) continue
+    if (pending.timer !== null) {
+      clearTimeout(pending.timer)
+      pending.timer = null
+    }
+    pending.chunks = []
+    pending.bytes = 0
+    pendingPCM.delete(key)
+    inFlightWrites.push(pending.write.catch(() => undefined))
+  }
+  if (inFlightWrites.length > 0) await Promise.all(inFlightWrites)
   const database = await openDatabase()
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction([STORE_NAME, PCM_STORE_NAME], 'readwrite')
       const store = transaction.objectStore(STORE_NAME)
       const pcmStore = transaction.objectStore(PCM_STORE_NAME)
-      ids.forEach((id) => {
+      targets.forEach((id) => {
         store.delete(id)
         deletePCMChunks(pcmStore, id)
-        for (const key of pendingPCM.keys()) {
-          if (key.startsWith(`${id}:`)) pendingPCM.delete(key)
-        }
       })
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error || new Error('删除历史音频失败'))

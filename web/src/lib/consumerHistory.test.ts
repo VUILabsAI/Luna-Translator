@@ -4,6 +4,7 @@ import {
   buildConsumerHistoryInput,
   checkpointConsumerHistory,
   clearConsumerHistoryCheckpoint,
+  clearLocalConsumerHistory,
   consumerHistoryAudioRange,
   consumerHistoryCheckpointOwner,
   consumerHistorySubtitleCues,
@@ -590,5 +591,151 @@ describe('subtitle export (.srt / .vtt)', () => {
     expect(srt).toBe('1\n00:00:00,000 --> 00:00:03,000\nA & B\none\ntwo <b> --> three\n')
     const vtt = consumerHistorySubtitles(risky, { format: 'vtt', content: 'bilingual' })
     expect(vtt).toBe('WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nA &amp; B\none\ntwo &lt;b&gt; --&gt; three\n')
+  })
+})
+
+describe('clearLocalConsumerHistory', () => {
+  function setupLocalStorage(owner = 'owner-a') {
+    const values = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    })
+    values.set('consumer_access_token', `e30.${btoa(JSON.stringify({ sub: owner }))}.signature`)
+    return values
+  }
+
+  function setupMinimalIndexedDB(initialSessions: string[], initialChunks: { sequence: number; sessionId: string }[]) {
+    const sessions = new Map(initialSessions.map((id) => [id, { id }]))
+    const pcmChunks = new Map(initialChunks.map((chunk) => [chunk.sequence, chunk]))
+    const db = {
+      objectStoreNames: { contains: () => true },
+      createObjectStore: () => ({ createIndex: () => ({}) }),
+      close: () => undefined,
+      transaction: () => {
+        let pendingOps = 0
+        let done = false
+        const tx: Record<string, unknown> = { oncomplete: null, onerror: null, onabort: null, error: null }
+        const maybeDone = () => {
+          if (done || pendingOps > 0) return
+          done = true
+          queueMicrotask(() => { if (typeof tx.oncomplete === 'function') (tx.oncomplete as () => void)() })
+        }
+        const track = (fn: () => void) => {
+          pendingOps += 1
+          queueMicrotask(() => { fn(); pendingOps -= 1; maybeDone() })
+        }
+        tx.objectStore = (name: string) => {
+          if (name === 'sessions') {
+            return {
+              delete: (id: string) => {
+                const req: Record<string, unknown> = { onsuccess: null, onerror: null }
+                track(() => { sessions.delete(id); if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)() })
+                return req
+              },
+            }
+          }
+          return {
+            delete: (sequence: number) => {
+              const req: Record<string, unknown> = { onsuccess: null, onerror: null }
+              track(() => { pcmChunks.delete(sequence); if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)() })
+              return req
+            },
+            index: () => ({
+              openKeyCursor: (range: { only: string }) => {
+                const req: Record<string, unknown> = { result: null, onsuccess: null, onerror: null }
+                const keys = [...pcmChunks.values()].filter((c) => c.sessionId === range.only).map((c) => c.sequence)
+                let idx = 0
+                const step = () => track(() => {
+                  if (idx >= keys.length) {
+                    req.result = null
+                    if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)()
+                    return
+                  }
+                  const primaryKey = keys[idx++]
+                  req.result = { primaryKey, continue: () => step() }
+                  if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)()
+                })
+                step()
+                return req
+              },
+            }),
+          }
+        }
+        queueMicrotask(maybeDone)
+        return tx
+      },
+    }
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req: Record<string, unknown> = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null }
+        queueMicrotask(() => {
+          req.result = db
+          if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)()
+        })
+        return req
+      },
+    })
+    vi.stubGlobal('IDBKeyRange', { only: (value: string) => ({ only: value }) })
+    return { sessions, pcmChunks }
+  }
+
+  it('removes matching localStorage transcripts, checkpoints, and IndexedDB audio for Duo and Solo sessions', async () => {
+    const values = setupLocalStorage('owner-a')
+    const checkpointKey = 'simultrans.consumerHistoryCheckpoints.v2:owner-a'
+    const historyKey = 'simultrans.history.v1'
+    values.set(historyKey, JSON.stringify([
+      { id: 'left-1', createdAt: '2026-12-20T00:00:00Z', sourceText: 'Left', translationText: '左' },
+      { id: 'other-entry', multilingualSessionId: 'right-1', createdAt: '2026-12-20T00:00:01Z', sourceText: 'Right', translationText: '右' },
+      { id: 'keep-me', createdAt: '2026-12-20T00:00:02Z', sourceText: 'Keep', translationText: '保留' },
+    ]))
+    checkpointConsumerHistory(buildConsumerHistoryInput({
+      sessionId: 'left-1:right-1', provider: 'flash', sourceLanguage: 'en', targetLanguages: ['zh'], durationMs: 1000,
+      rows: [{ id: 'r1', source: 'Left', startMs: 0, translations: { zh: '左' } }],
+    }))
+    checkpointConsumerHistory(buildConsumerHistoryInput({
+      sessionId: 'keep-me', provider: 'flash', sourceLanguage: 'en', targetLanguages: ['zh'], durationMs: 1000,
+      rows: [{ id: 'r2', source: 'Keep', startMs: 0, translations: { zh: '保留' } }],
+    }))
+    const { sessions, pcmChunks } = setupMinimalIndexedDB(
+      ['left-1', 'right-1', 'keep-me'],
+      [
+        { sequence: 1, sessionId: 'left-1' },
+        { sequence: 2, sessionId: 'right-1' },
+        { sequence: 3, sessionId: 'keep-me' },
+      ],
+    )
+
+    await clearLocalConsumerHistory('left-1:right-1')
+
+    expect(JSON.parse(values.get(historyKey) || '[]').map((e: { id: string }) => e.id)).toEqual(['keep-me'])
+    expect(JSON.parse(values.get(checkpointKey) || '[]').map((e: { sessionId: string }) => e.sessionId)).toEqual(['keep-me'])
+    expect([...sessions.keys()]).toEqual(['keep-me'])
+    expect([...pcmChunks.values()].map((c) => c.sessionId)).toEqual(['keep-me'])
+  })
+
+  it('removes the localStorage history key when deleting the last local transcript and tolerates unavailable IndexedDB', async () => {
+    const values = setupLocalStorage('owner-a')
+    const checkpointKey = 'simultrans.consumerHistoryCheckpoints.v2:owner-a'
+    const historyKey = 'simultrans.history.v1'
+    values.set(historyKey, JSON.stringify([
+      { id: 'solo-only', createdAt: '2026-12-20T00:00:00Z', sourceText: 'Solo', translationText: '单人' },
+    ]))
+    checkpointConsumerHistory(buildConsumerHistoryInput({
+      sessionId: 'solo-only', provider: 'flash', sourceLanguage: 'en', targetLanguages: ['zh'], durationMs: 1000,
+      rows: [{ id: 'r1', source: 'Solo', startMs: 0, translations: { zh: '单人' } }],
+    }))
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req: Record<string, unknown> = { result: null, error: new Error('blocked'), onupgradeneeded: null, onsuccess: null, onerror: null }
+        queueMicrotask(() => { if (typeof req.onerror === 'function') (req.onerror as () => void)() })
+        return req
+      },
+    })
+
+    await expect(clearLocalConsumerHistory('solo-only')).resolves.toBeUndefined()
+    expect(values.has(historyKey)).toBe(false)
+    expect(values.has(checkpointKey)).toBe(false)
   })
 })

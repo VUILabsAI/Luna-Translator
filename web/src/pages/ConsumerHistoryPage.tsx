@@ -20,6 +20,7 @@ import { useAppLanguage } from '../lib/AppLanguageProvider'
 import {
   ACTIVE_MEETING_TAB_GRACE_MS,
   activeConsumerHistoryShare,
+  clearLocalConsumerHistory,
   consumerHistoryCheckpointOwner,
   consumerHistorySubtitleCues,
   consumerHistorySubtitles,
@@ -380,6 +381,7 @@ function ConsumerHistoryContent({ record, onRefresh, refreshing, refreshError }:
     setDeleteError('')
     try {
       await deleteConsumerHistory(record.id)
+      await clearLocalConsumerHistory(record.sessionId)
       window.location.assign('/history')
     } catch (caught) {
       setDeleteError(caught instanceof Error ? caught.message : '无法删除同传历史记录。')

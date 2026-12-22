@@ -413,6 +413,31 @@ export function saveHistory(history: HistoryEntry[]): HistoryEntry[] {
   throw new Error('浏览器本地存储空间不足，本次历史文本未能保存。')
 }
 
+export function deleteLocalHistoryBySessionIds(sessionIds: Iterable<string>): void {
+  const targets = new Set([...sessionIds].map((id) => id.trim()).filter(Boolean))
+  if (targets.size === 0 || typeof localStorage === 'undefined') return
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY)
+    if (!raw) return
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return
+    const kept = parsed.filter((entry) => {
+      if (!entry || typeof entry !== 'object') return true
+      const item = entry as { id?: unknown; multilingualSessionId?: unknown; observability?: { sessionId?: unknown } }
+      return !(
+        (typeof item.id === 'string' && targets.has(item.id))
+        || (typeof item.multilingualSessionId === 'string' && targets.has(item.multilingualSessionId))
+        || (typeof item.observability?.sessionId === 'string' && targets.has(item.observability.sessionId))
+      )
+    })
+    if (kept.length === parsed.length) return
+    if (kept.length === 0) localStorage.removeItem(HISTORY_STORAGE_KEY)
+    else localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(kept))
+  } catch {
+    // Best-effort cleanup when browser storage is unavailable.
+  }
+}
+
 export async function uploadHistoryEntry(entry: HistoryEntry, providedAudio?: HistoryAudioArchive): Promise<HistorySyncResult> {
   const audio: HistoryAudioArchive = providedAudio || await loadHistoryAudio(entry.id).catch(() => ({}))
   const uploads: { kind: HistoryAudioKind; blob: Blob }[] = []

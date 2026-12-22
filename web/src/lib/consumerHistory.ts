@@ -1,4 +1,6 @@
 import { consumerFetch, createConsumerSessionGuard, getConsumerToken } from '@simultrans/ui-shared/src/lib/consumerSession'
+import { deleteHistoryAudio } from '@simultrans/ui-shared/src/historyAudio'
+import { deleteLocalHistoryBySessionIds } from '@simultrans/ui-shared/src/lib/historyApi'
 import type { HistoryScene, HistoryTitleStatus } from '@simultrans/core/historyTitle'
 import {
   buildMeetingHistoryInput,
@@ -973,6 +975,18 @@ export async function deleteConsumerHistory(
     method: 'DELETE',
   })
   await responseJSON(response, '无法删除同传历史记录。')
+}
+
+export async function clearLocalConsumerHistory(sessionId: string, owner?: string): Promise<void> {
+  const trimmed = (sessionId ?? '').trim()
+  if (!trimmed) return
+  const sessionIds = [...new Set([trimmed, ...trimmed.split(':').map((part) => part.trim()).filter(Boolean)])]
+  const targets = new Set(sessionIds)
+  const checkpoints = readConsumerHistoryCheckpoints(owner)
+  const keptCheckpoints = checkpoints.filter((item) => !targets.has(item.sessionId))
+  if (keptCheckpoints.length !== checkpoints.length) writeConsumerHistoryCheckpoints(keptCheckpoints, owner)
+  deleteLocalHistoryBySessionIds(sessionIds)
+  await deleteHistoryAudio(sessionIds).catch(() => undefined)
 }
 
 export async function createConsumerShareLink(
