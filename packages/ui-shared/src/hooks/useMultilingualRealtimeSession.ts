@@ -130,6 +130,10 @@ export const BACKFILL_BUSY_MESSAGE = '有任务正在翻译，请稍后再试'
 const PAUSE_VAD_DRAIN_MS = 2_100
 const STOP_VAD_DRAIN_MS = 1_200
 const VAD_TAIL_CHUNK_MS = 100
+// Audio captured before the socket opens is held for the start frame. Cap it at
+// 60 s of 16 kHz PCM16: well above a connect timeout even for paced backfill
+// replay, so it only drops audio when the handshake hangs.
+const MAX_PENDING_PCM_BYTES = 16_000 * 2 * 60
 
 function sendVADTail(send: (pcm: ArrayBuffer) => void, durationMs: number) {
   const chunkBytes = 16_000 * 2 * VAD_TAIL_CHUNK_MS / 1000
@@ -1384,26 +1388,14 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       clearStartController()
       return
     }
-    let socket: WebSocket
-    let socketOpen: Promise<void>
-    try {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      socket = new WebSocket(mode === 'consumer' || mode === 'guest' ? `${protocol}//${window.location.host}/ws/translate` : apiURL(`${protocol}//${window.location.host}/ws/translate`))
-      socket.binaryType = 'arraybuffer'
-      socketRef.current = socket
-      socketOpen = waitForOpen(socket, CONNECTION_TIMEOUT_MS, startController.signal)
-      void socketOpen.catch(() => undefined)
-    } catch (caught) {
-      analyticsEvent('session_error', { reason: 'connection_failed' })
-      setError(caught instanceof Error ? caught.message : '无法连接翻译服务。')
-      setRuntimeStatus('error')
-      clearStartController()
-      return
-    }
+    // The relay closes a socket that has not sent `start` within its pre-auth
+    // timeout, and the microphone prompt can take longer than that. Open the
+    // socket only once preflight and the recorder are ready, then send `start`
+    // as soon as it opens.
+    let socket: WebSocket | null = null
     let consumerSession: ConsumerWsPreflight | null = null
     if (mode === 'consumer' || mode === 'guest') {
       if (mode === 'guest' && !options.guestFetcher) {
-        socket.close()
         setError('游客凭证不可用')
         setRuntimeStatus('error')
         clearStartController()
@@ -1412,12 +1404,10 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       const preflight = await preflightConsumerWsSession(backendProvider, mode === 'guest' ? options.guestFetcher : undefined, backfill, analyticsScopeRef.current, startController.signal)
       // 组件可能在等待预检时被卸载/收尾（cleanup 不会改 statusRef，但 finish 会）。
       if ((statusRef.current as Status) !== 'connecting' || !isCurrentSession(generation) || !privacyAttempt.fence.allowed()) {
-        socket.close()
         clearStartController()
         return
       }
       if (!preflight.ok) {
-        socket.close()
         analyticsEvent('session_error', { reason: preflight.error === QUOTA_EXHAUSTED_MESSAGE ? 'quota_exhausted' : 'session_issue_failed' })
         setError(preflight.error)
         setRuntimeStatus('error')
@@ -1438,6 +1428,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     let readyPlayers: Array<readonly [string, PCMStreamPlayer]> = []
     try {
       const pendingPCM: ArrayBuffer[] = []
+      let pendingPCMBytes = 0
       let audioReady = false
       const consumePCM = (pcm: ArrayBuffer) => {
         if (!privacyAttempt.fence.allowed()) { pendingPCM.length = 0; return }
@@ -1462,7 +1453,14 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
           queueHistoryPCMChunk(parentSessionIDRef.current, 'input', chunk, 16000)
         }
         if (audioReady && socket?.readyState === WebSocket.OPEN) socket.send(pcmCopy)
-        else pendingPCM.push(pcmCopy)
+        else {
+          // Keep only the most recent audio while the socket is still opening.
+          pendingPCM.push(pcmCopy)
+          pendingPCMBytes += pcmCopy.byteLength
+          while (pendingPCMBytes > MAX_PENDING_PCM_BYTES && pendingPCM.length > 1) {
+            pendingPCMBytes -= pendingPCM.shift()!.byteLength
+          }
+        }
       }
       consumePCMRef.current = consumePCM
       const recorderGeneration = recorderGenerationRef.current + 1
@@ -1480,8 +1478,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       void parallelRecorderSetup?.catch(() => undefined)
       const runtime = await createRuntime(inputDeviceId, outputDeviceId)
       readyPlayers = [...runtime.players.entries()]
-      if (!isCurrentSession(generation, socket) || !privacyAttempt.fence.allowed()) {
-        socket.close()
+      if (!isCurrentSession(generation) || !privacyAttempt.fence.allowed()) {
         // A permission prompt may resolve after revocation/unmount. Release its
         // eventual microphone as well as the already prepared playback handles.
         void parallelRecorderSetup?.then(releaseMultilingualRecorder).catch(() => undefined)
@@ -1502,10 +1499,18 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         if (!isCurrentSession(generation) || !privacyAttempt.fence.allowed()) void releaseMultilingualRecorder(created)
         return created
       })
-      const [, readyRecorder] = await Promise.all([
-        socketOpen,
-        recorderSetup,
-      ])
+      const readyRecorder = await recorderSetup
+      if (!isCurrentSession(generation) || (statusRef.current as Status) !== 'connecting' || !privacyAttempt.fence.allowed()) {
+        await releaseMultilingualRecorder(readyRecorder)
+        await Promise.all(readyPlayers.map(([, player]) => player.close().catch(() => undefined)))
+        return
+      }
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const openedSocket = new WebSocket(mode === 'consumer' || mode === 'guest' ? `${protocol}//${window.location.host}/ws/translate` : apiURL(`${protocol}//${window.location.host}/ws/translate`))
+      socket = openedSocket
+      socket.binaryType = 'arraybuffer'
+      socketRef.current = socket
+      await waitForOpen(socket, CONNECTION_TIMEOUT_MS, startController.signal)
       if (!isCurrentSession(generation, socket) || (statusRef.current as Status) !== 'connecting' || !privacyAttempt.fence.allowed()) {
         await releaseMultilingualRecorder(readyRecorder)
         socket.close()
@@ -1598,10 +1603,9 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         void finish()
       }
       if (!privacyAttempt.fence.allowed()) throw new Error(MULTILINGUAL_PRIVACY_STOPPED_MESSAGE)
-      // The relay closes a socket that has not sent `start` within its pre-auth
-      // timeout (e.g. while the microphone prompt is still open). That close
-      // fired before the handlers above existed, and send() on a closed socket
-      // is silently dropped, so fail here instead of entering `recording`.
+      // A close that fired before the handlers above existed went unseen, and
+      // send() on a closed socket is silently dropped, so fail here instead of
+      // entering `recording`.
       if (socket.readyState !== WebSocket.OPEN) throw new Error('多语翻译连接已提前关闭。')
       socket.send(JSON.stringify({ ...buildMultilingualStartFrame({
         sessionId: parentSessionID,
@@ -1631,6 +1635,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         if (socket?.readyState === WebSocket.OPEN) socket.send(chunk)
       }
       pendingPCM.length = 0
+      pendingPCMBytes = 0
       if (!privacyAttempt.fence.allowed() || !isCurrentSession(generation, socket) || (statusRef.current as Status) !== 'connecting') {
         await releaseMultilingualRecorder(readyRecorder)
         socket.close()
@@ -1652,8 +1657,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         activeRecorderFactoryRef.current = null
       }
       const readyRecorder = recorder || (recorderSetup ? await recorderSetup.catch(() => null) : null)
-      await readyRecorder?.stop().catch(() => undefined)
-      socket.close()
+      await releaseMultilingualRecorder(readyRecorder)
+      socket?.close()
       await Promise.all(readyPlayers.map(([, player]) => player.close().catch(() => undefined)))
       if (!isCurrentSession(generation, socket)) return
       await closePlayers(false)

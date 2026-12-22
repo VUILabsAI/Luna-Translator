@@ -20,6 +20,8 @@ vi.mock('@simultrans/ui-shared/src/audio', async (importOriginal) => ({
 
 class SocketFixture {
   static OPEN = 1
+  static CLOSING = 2
+  static CLOSED = 3
   static current: SocketFixture
   readyState = SocketFixture.OPEN
   sent: (string | ArrayBuffer)[] = []
@@ -112,7 +114,11 @@ describe('WebSocket turn completion', () => {
     expect(socket.sent.slice(1)).toEqual([spokenPCM(), stopFrame])
   })
 
-  it('does not start recording when the relay closed the socket during the permission prompt', async () => {
+  it('opens the socket only after a slow microphone prompt, so the relay pre-auth timeout cannot close it', async () => {
+    const sockets: SocketFixture[] = []
+    vi.stubGlobal('WebSocket', class extends SocketFixture {
+      constructor() { super(); sockets.push(this) }
+    })
     let record: (pcm: ArrayBuffer) => void = () => undefined
     const session = useMultilingualRealtimeSession({
       provider: 'demo', model: 'demo', sourceLanguage: 'en', targetLanguages: ['es'],
@@ -121,9 +127,9 @@ describe('WebSocket turn completion', () => {
       inputDeviceId: 'default', outputDeviceId: 'default', mutedLanguages: new Set(), refreshAudioDevices() {},
       recorderFactory: async (onPCM) => {
         record = onPCM
-        // The relay's pre-auth read timeout fires while the user is still
-        // answering the microphone prompt and closes the socket.
-        SocketFixture.current.readyState = 3
+        // The user answers the microphone prompt after the relay's 5 s
+        // pre-auth read timeout.
+        await new Promise((resolve) => setTimeout(resolve, 6000))
         return {
           diagnostics: {
             capturePipeline: 'audio-worklet', capturePurpose: 'websocket-input', inputProcessing: 'raw',
@@ -133,9 +139,94 @@ describe('WebSocket turn completion', () => {
         }
       },
     })
-    expect(await session.start()).toBeUndefined()
+    const started = session.start()
+    await vi.advanceTimersByTimeAsync(5999)
+    expect(sockets).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await started).toBeTruthy()
+    expect(sockets).toHaveLength(1)
+    expect(JSON.parse(sockets[0].sent[0] as string)).toMatchObject({ type: 'start' })
     record(spokenPCM())
-    expect(SocketFixture.current.sent).toEqual([])
+    expect(sockets[0].sent.slice(1)).toEqual([spokenPCM()])
+  })
+
+  it('does not start recording and releases the microphone when the socket closes while opening', async () => {
+    const sockets: ConnectingSocket[] = []
+    class ConnectingSocket extends SocketFixture {
+      readyState = 0
+      onopen?: () => void
+      onerror?: () => void
+      constructor() { super(); sockets.push(this) }
+    }
+    vi.stubGlobal('WebSocket', ConnectingSocket)
+    let record: (pcm: ArrayBuffer) => void = () => undefined
+    const stopRecorder = vi.fn(async () => undefined)
+    const stopTrack = vi.fn()
+    const session = useMultilingualRealtimeSession({
+      provider: 'demo', model: 'demo', sourceLanguage: 'en', targetLanguages: ['es'],
+      effectiveVoiceClone: false, selectedVoice: '', deepFilterNet: false, qwen3ModelIntervalMs: 1000,
+      vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: -40, ready: true, notReadyReason: '',
+      inputDeviceId: 'default', outputDeviceId: 'default', mutedLanguages: new Set(), refreshAudioDevices() {},
+      recorderFactory: async (onPCM) => {
+        record = onPCM
+        return {
+          inputTrack: { stop: stopTrack } as unknown as MediaStreamTrack,
+          diagnostics: {
+            capturePipeline: 'audio-worklet', capturePurpose: 'websocket-input', inputProcessing: 'raw',
+            echoCancellation: null, noiseSuppression: null, autoGainControl: null, voiceIsolation: null,
+          },
+          stop: stopRecorder,
+        }
+      },
+    })
+    const started = session.start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sockets).toHaveLength(1)
+    record(spokenPCM())
+    sockets[0].onerror?.()
+    sockets[0].disconnect(1006)
+    expect(await started).toBeUndefined()
+    expect(sockets[0].sent).toEqual([])
+    expect(stopTrack).toHaveBeenCalled()
+    expect(stopRecorder).toHaveBeenCalled()
+  })
+
+  it('keeps only the most recent minute of audio captured while the socket opens', async () => {
+    const sockets: ConnectingSocket[] = []
+    class ConnectingSocket extends SocketFixture {
+      readyState = 0
+      onopen?: () => void
+      constructor() { super(); sockets.push(this) }
+      open() { this.readyState = SocketFixture.OPEN; this.onopen?.() }
+    }
+    vi.stubGlobal('WebSocket', ConnectingSocket)
+    let record: (pcm: ArrayBuffer) => void = () => undefined
+    const session = useMultilingualRealtimeSession({
+      provider: 'demo', model: 'demo', sourceLanguage: 'en', targetLanguages: ['es'],
+      effectiveVoiceClone: false, selectedVoice: '', deepFilterNet: false, qwen3ModelIntervalMs: 1000,
+      vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: -40, ready: true, notReadyReason: '',
+      inputDeviceId: 'default', outputDeviceId: 'default', mutedLanguages: new Set(), refreshAudioDevices() {},
+      recorderFactory: async (onPCM) => {
+        record = onPCM
+        return {
+          diagnostics: {
+            capturePipeline: 'audio-worklet', capturePurpose: 'websocket-input', inputProcessing: 'raw',
+            echoCancellation: null, noiseSuppression: null, autoGainControl: null, voiceIsolation: null,
+          },
+          stop: async () => undefined,
+        }
+      },
+    })
+    const started = session.start()
+    await vi.advanceTimersByTimeAsync(0)
+    // 70 one-second chunks of 16 kHz PCM16, each tagged with its index.
+    for (let second = 0; second < 70; second++) record(new Int16Array(16_000).fill(second).buffer)
+    sockets[0].open()
+    expect(await started).toBeTruthy()
+    const flushed = sockets[0].sent.slice(1) as ArrayBuffer[]
+    expect(flushed).toHaveLength(60)
+    expect(new Int16Array(flushed[0])[0]).toBe(10)
+    expect(new Int16Array(flushed[59])[0]).toBe(69)
   })
 
   it('preserves partial results but fails unfinished targets when the socket closes abnormally during processing', async () => {
