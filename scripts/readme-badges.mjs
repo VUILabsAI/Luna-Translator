@@ -20,6 +20,7 @@ const CHECK = args.includes('--check');
 const [command, input] = args.filter((arg) => arg !== '--check');
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans SC',Helvetica,Arial,sans-serif";
+const FONT_AR = `'Geeza Pro','Noto Sans Arabic','Segoe UI',Tahoma,${FONT}`;
 const CARD = {
   light: { bg: '#FFFFFF', stroke: '#4A0E99', disc: '#F1EBFB', rank: '#4A0E99', top: '#6B4FA8', main: '#432787' },
   dark: { bg: '#161B22', stroke: '#8957E5', disc: '#2A1F45', rank: '#D2A8FF', top: '#A38BD8', main: '#E2D4FF' },
@@ -211,7 +212,7 @@ const README = {
   },
   ar: {
     file: 'README.ar.md',
-    topicPrefix: 'ترتيب المستودع',
+    topicPrefix: 'ترتيب المستودع في',
     recordsAnchor: '#التصنيفات',
     subHeading: '###',
     trendshiftDailyBadgeTitle: 'إنجاز Trendshift الرسمي · الترتيب اليومي لـ TypeScript',
@@ -219,11 +220,14 @@ const README = {
     medalHeading: 'موضوع GitHub',
     medalOrder: 'حسب النجوم',
     topicFirstPlacesCaption: 'المركز الأول في عدة مواضيع على GitHub متعلقة بالترجمة الفورية',
-    topicSummary: (n) => `المركز الأول في ${n >= 3 && n <= 10 ? `${n} مواضيع` : `${n} موضوعًا`} على GitHub في مجال ترجمة الكلام · اعرض كل التصنيفات ←`,
+    topicSummary: (n) => {
+      const count = n === 1 ? 'موضوع واحد' : n === 2 ? 'موضوعين' : n <= 10 ? `${n} مواضيع` : n <= 99 ? `${n} موضوعًا` : `${n} موضوع`;
+      return `المركز الأول في ${count} على GitHub في مجال ترجمة الكلام · اعرض كل التصنيفات ←`;
+    },
     officialHeading: 'الإنجازات الرسمية',
     officialNote: (url) => `شارات إنجاز رسمية موثّقة ومستضافة على [صفحة الإنجازات الرسمية في Trendshift](${url}).`,
     trendingHeading: 'تصنيفات الرواج المباشرة',
-    trendingNote: 'أفضل المراتب الموثّقة من لقطات مباشرة لقوائم Trendshift وGitHub Trending اليومية والأسبوعية (مرتبة حسب المرتبة، قوائم كل اللغات أولًا ثم الأحدث).',
+    trendingNote: 'أفضل المراتب الموثّقة من لقطات مباشرة لقوائم Trendshift وGitHub Trending اليومية والأسبوعية (مرتّبة حسب المركز، قوائم كل اللغات أولًا ثم الأحدث).',
     topicHeading: 'تصنيفات المواضيع',
     topicNote: 'أفضل المراتب الموثّقة في مواضيع GitHub المتعلقة بترجمة الكلام، مرتبة حسب إجمالي عدد النجوم.',
     officialRecord: 'إنجاز رسمي',
@@ -232,7 +236,7 @@ const README = {
     head: '| المرتبة | التاريخ (UTC) | الشارة | القائمة |',
     topic: (scope) => `موضوع GitHub · ${scope}`,
     footer: 'البيانات المصدرية في [docs/rankings.json](docs/rankings.json). [صيانة التصنيفات](docs/rankings.md) (بالصينية)',
-    generated: '<!-- أُنشئ بواسطة scripts/readme-badges.mjs. للتحديث عدّل docs/rankings.json وأعد تشغيل السكربت. -->',
+    generated: '<!-- أُنشئ بواسطة scripts/readme-badges.mjs. للتحديث عدّل docs/rankings.json وأعد تشغيل البرنامج النصي. -->',
   },
   de: {
     file: 'README.de.md',
@@ -301,14 +305,17 @@ function cardSvg({ rank, rankLabel = String(rank), top, main, title }, width, la
     textX, topY, topSize, topWeight = 600, topLetterSpacing = 0.8, mainY, mainSize,
   } = layout;
   const fontSize = rank >= 10 ? multiRankSize : rankSize;
+  // Letter-spacing breaks the joining of Arabic letters.
+  const arabic = /\p{Script=Arabic}/u.test(`${top ?? ''}${main}`);
+  const textFont = arabic ? FONT_AR : FONT;
   const topFill = topWeight === 700 ? c.main : c.top;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">
   <title>${esc(title)}</title>
   <rect x="0.5" y="${insetY + 0.5}" width="${width - 1}" height="${height - 2 * insetY - 1}" rx="${radius}" fill="${c.bg}" stroke="${c.stroke}"/>
   <circle cx="${rankX}" cy="${height / 2}" r="${rankRadius}" fill="${c.disc}"/>
   <text x="${rankX}" y="${Math.round(height / 2 + fontSize / 3)}" text-anchor="middle" font-family="${FONT}" font-size="${fontSize}" font-weight="700" fill="${c.rank}">${esc(rankLabel)}</text>${top ? `
-  <text x="${textX}" y="${topY}" font-family="${FONT}" font-size="${topSize}" font-weight="${topWeight}" letter-spacing="${topLetterSpacing}" fill="${topFill}">${esc(top)}</text>` : ''}
-  <text x="${textX}" y="${mainY}" font-family="${FONT}" font-size="${mainSize}" font-weight="700" fill="${c.main}">${esc(main)}</text>
+  <text x="${textX}" y="${topY}" font-family="${textFont}" font-size="${topSize}" font-weight="${topWeight}" letter-spacing="${arabic ? 0 : topLetterSpacing}" fill="${topFill}">${esc(top)}</text>` : ''}
+  <text x="${textX}" y="${mainY}" font-family="${textFont}" font-size="${mainSize}" font-weight="700" fill="${c.main}">${esc(main)}</text>
 </svg>
 `;
 }
@@ -331,12 +338,12 @@ function writeTopicMedal(outputs, { file, title, label, url }, width, lang) {
   const labelSize = lang === 'id' || lang === 'tr' || lang === 'ar' ? 25 : lang === 'de' ? 27 : 30;
   // Arabic is right-to-left: right-align the text and keep letter-spacing at 0 so letters stay joined.
   const rtl = lang === 'ar';
-  const textX = (x) => (rtl ? 'x="596" direction="rtl"' : `x="${x}"`);
+  const textX = (x, rtlX = 596) => (rtl ? `x="${rtlX}" direction="rtl"` : `x="${x}"`);
   const font = {
     en: 'Arial, Helvetica, sans-serif',
     ja: `'Hiragino Sans','Yu Gothic','Noto Sans JP',${FONT}`,
     ko: `'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',${FONT}`,
-    ar: `'Geeza Pro','Noto Sans Arabic','Segoe UI',Tahoma,${FONT}`,
+    ar: FONT_AR,
   }[lang] ?? FONT;
   for (const theme of ['light', 'dark']) {
     const colors = theme === 'dark' ? CARD.dark : {
@@ -373,11 +380,11 @@ function writeTopicMedal(outputs, { file, title, label, url }, width, lang) {
           font-size="22" font-weight="800">#1</text>
   </g>
   <g font-family="${font}">
-    <g aria-hidden="true" transform="translate(113 21)" fill="none" stroke="${colors.top}"
+    <g aria-hidden="true" transform="translate(${rtl ? 581 : 113} 21)" fill="none" stroke="${colors.top}"
        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M1 7.5h14l-2-2m2 2-2 2M15 14.5H1l2-2m-2 2 2 2"/>
     </g>
-    <text ${textX(137)} y="36" fill="${colors.top}" font-size="17" font-weight="700" letter-spacing="${rtl ? 0 : 1.55}">
+    <text ${textX(137, 572)} y="36" fill="${colors.top}" font-size="17" font-weight="700" letter-spacing="${rtl ? 0 : 1.55}">
       ${esc(medalHeading)}<tspan fill="${colors.main}" letter-spacing="${rtl ? 0 : '.2'}"> · ${esc(medalOrder)}</tspan>
     </text>
     <text ${textX(112)} y="67" fill="${colors.main}" font-size="27" font-weight="700">${README[lang].topicPrefix ?? TOPIC_BADGE_PREFIX}</text>

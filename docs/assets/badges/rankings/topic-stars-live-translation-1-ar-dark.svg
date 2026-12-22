@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="255" height="60"
      viewBox="0 -7 624 146" xml:lang="ar" role="img" aria-labelledby="badge-title">
-  <title id="badge-title">#1 ترتيب المستودع الترجمة المباشرة · مواضيع GitHub · حسب عدد النجوم</title>
+  <title id="badge-title">#1 ترتيب المستودع في الترجمة المباشرة · مواضيع GitHub · حسب عدد النجوم</title>
   <defs>
     <linearGradient id="gold-edge" x2=".85" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#fff1ad"/>
@@ -28,14 +28,14 @@
           font-size="22" font-weight="800">#1</text>
   </g>
   <g font-family="'Geeza Pro','Noto Sans Arabic','Segoe UI',Tahoma,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans SC',Helvetica,Arial,sans-serif">
-    <g aria-hidden="true" transform="translate(113 21)" fill="none" stroke="#A38BD8"
+    <g aria-hidden="true" transform="translate(581 21)" fill="none" stroke="#A38BD8"
        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M1 7.5h14l-2-2m2 2-2 2M15 14.5H1l2-2m-2 2 2 2"/>
     </g>
-    <text x="596" direction="rtl" y="36" fill="#A38BD8" font-size="17" font-weight="700" letter-spacing="0">
+    <text x="572" direction="rtl" y="36" fill="#A38BD8" font-size="17" font-weight="700" letter-spacing="0">
       موضوع GitHub<tspan fill="#E2D4FF" letter-spacing="0"> · حسب النجوم</tspan>
     </text>
-    <text x="596" direction="rtl" y="67" fill="#E2D4FF" font-size="27" font-weight="700">ترتيب المستودع</text>
+    <text x="596" direction="rtl" y="67" fill="#E2D4FF" font-size="27" font-weight="700">ترتيب المستودع في</text>
     <text x="596" direction="rtl" y="100" fill="#E2D4FF" font-size="25" font-weight="700">الترجمة المباشرة</text>
   </g>
 </svg>

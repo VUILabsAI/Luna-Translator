@@ -660,7 +660,7 @@
         "en": "Live Captions",
         "id": "Takarir Langsung",
         "tr": "Canlı Altyazı",
-        "ar": "التسميات التوضيحية المباشرة",
+        "ar": "الترجمة النصية المباشرة",
         "ja": "リアルタイム字幕",
         "ko": "실시간 자막",
         "de": "Live-Untertitel"
@@ -735,7 +735,7 @@
         "en": "Bilingual Subtitles",
         "id": "Takarir Dwibahasa",
         "tr": "İki Dilli Altyazı",
-        "ar": "الترجمة المرئية ثنائية اللغة",
+        "ar": "الترجمة النصية ثنائية اللغة",
         "ja": "二言語字幕",
         "ko": "이중 언어 자막",
         "de": "Zweisprachige Untertitel"
