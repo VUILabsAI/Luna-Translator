@@ -21,6 +21,7 @@
           "en": "Week 49, 2026",
           "id": "Minggu ke-49 tahun 2026",
           "tr": "2026 yılı 49. hafta",
+          "ar": "الأسبوع 49 من 2026",
           "ja": "2026 年第 49 週",
           "ko": "2026년 49주차",
           "de": "Kalenderwoche 49, 2026"
@@ -614,6 +615,7 @@
         "en": "Speech-to-Speech Translation",
         "id": "Penerjemahan Suara ke Suara",
         "tr": "Konuşmadan Konuşmaya Çeviri",
+        "ar": "الترجمة من كلام إلى كلام",
         "ja": "音声から音声への翻訳",
         "ko": "음성 간 번역",
         "de": "Sprache-zu-Sprache-Übersetzung"
@@ -628,6 +630,7 @@
         "en": "Simultaneous Interpretation",
         "id": "Penjurubahasaan Simultan",
         "tr": "Simultane Tercümanlık",
+        "ar": "الترجمة الفورية",
         "ja": "同時通訳",
         "ko": "동시 통역",
         "de": "Simultandolmetschen"
@@ -642,6 +645,7 @@
         "en": "Simultaneous Translation",
         "id": "Penerjemahan Simultan",
         "tr": "Simultane Çeviri",
+        "ar": "الترجمة المتزامنة",
         "ja": "同時翻訳",
         "ko": "동시 번역",
         "de": "Simultanübersetzung"
@@ -656,6 +660,7 @@
         "en": "Live Captions",
         "id": "Takarir Langsung",
         "tr": "Canlı Altyazı",
+        "ar": "التسميات التوضيحية المباشرة",
         "ja": "リアルタイム字幕",
         "ko": "실시간 자막",
         "de": "Live-Untertitel"
@@ -670,6 +675,7 @@
         "en": "Real-Time Translation",
         "id": "Penerjemahan Waktu Nyata",
         "tr": "Gerçek Zamanlı Çeviri",
+        "ar": "الترجمة في الوقت الفعلي",
         "ja": "リアルタイム翻訳",
         "ko": "실시간 번역",
         "de": "Echtzeitübersetzung"
@@ -684,6 +690,7 @@
         "en": "Live Translation",
         "id": "Penerjemahan Langsung",
         "tr": "Canlı Çeviri",
+        "ar": "الترجمة المباشرة",
         "ja": "ライブ翻訳",
         "ko": "라이브 번역",
         "de": "Live-Übersetzung"
@@ -698,6 +705,7 @@
         "en": "Speech Translation",
         "id": "Penerjemahan Ujaran",
         "tr": "Konuşma Çevirisi",
+        "ar": "ترجمة الكلام",
         "ja": "音声翻訳",
         "ko": "음성 번역",
         "de": "Sprachübersetzung"
@@ -712,6 +720,7 @@
         "en": "Voice Translation",
         "id": "Penerjemahan Suara",
         "tr": "Ses Çevirisi",
+        "ar": "الترجمة الصوتية",
         "ja": "音声翻訳",
         "ko": "음성 번역",
         "de": "Sprachübersetzung"
@@ -726,6 +735,7 @@
         "en": "Bilingual Subtitles",
         "id": "Takarir Dwibahasa",
         "tr": "İki Dilli Altyazı",
+        "ar": "الترجمة المرئية ثنائية اللغة",
         "ja": "二言語字幕",
         "ko": "이중 언어 자막",
         "de": "Zweisprachige Untertitel"
@@ -740,6 +750,7 @@
         "en": "Translation API",
         "id": "API Terjemahan",
         "tr": "Çeviri API'si",
+        "ar": "واجهة API للترجمة",
         "ja": "翻訳 API",
         "ko": "번역 API",
         "de": "Übersetzungs-API"
@@ -754,6 +765,7 @@
         "en": "Realtime Translator",
         "id": "Penerjemah Waktu Nyata",
         "tr": "Gerçek Zamanlı Çevirmen",
+        "ar": "مترجم فوري",
         "ja": "リアルタイム翻訳ツール",
         "ko": "실시간 번역 도구",
         "de": "Echtzeit-Übersetzer"
@@ -768,6 +780,7 @@
         "en": "Speech-to-Speech",
         "id": "Suara ke Suara",
         "tr": "Konuşmadan Konuşmaya",
+        "ar": "من كلام إلى كلام",
         "ja": "音声から音声へ",
         "ko": "음성 간 변환",
         "de": "Sprache-zu-Sprache"
@@ -782,6 +795,7 @@
         "en": "AI Translator",
         "id": "Penerjemah AI",
         "tr": "Yapay Zekâ Çevirmeni",
+        "ar": "مترجم بالذكاء الاصطناعي",
         "ja": "AI 翻訳",
         "ko": "AI 번역기",
         "de": "KI-Übersetzer"
@@ -796,6 +810,7 @@
         "en": "Audio Translation",
         "id": "Penerjemahan Audio",
         "tr": "Ses Dosyası Çevirisi",
+        "ar": "ترجمة الصوت",
         "ja": "オーディオ翻訳",
         "ko": "오디오 번역",
         "de": "Audio-Übersetzung"
@@ -810,6 +825,7 @@
         "en": "Live Translate",
         "id": "Terjemahkan Langsung",
         "tr": "Canlı Çevir",
+        "ar": "ترجمة مباشرة",
         "ja": "ライブ翻訳",
         "ko": "실시간 통역",
         "de": "Live-Übersetzen"
@@ -824,6 +840,7 @@
         "en": "Meeting Translator",
         "id": "Penerjemah Rapat",
         "tr": "Toplantı Çevirmeni",
+        "ar": "مترجم الاجتماعات",
         "ja": "会議翻訳",
         "ko": "회의 번역기",
         "de": "Meeting-Übersetzer"
@@ -838,6 +855,7 @@
         "en": "OpenAI Realtime",
         "id": "OpenAI Realtime",
         "tr": "OpenAI Realtime",
+        "ar": "OpenAI Realtime",
         "ja": "OpenAI Realtime",
         "ko": "OpenAI Realtime",
         "de": "OpenAI Realtime"
@@ -852,6 +870,7 @@
         "en": "Simultaneous Interpreting",
         "id": "Penjurubahasaan Simultan",
         "tr": "Eşzamanlı Tercüme",
+        "ar": "الترجمة الشفهية الفورية",
         "ja": "同時通訳",
         "ko": "동시 통역",
         "de": "Simultandolmetschen"
@@ -866,6 +885,7 @@
         "en": "Voice Translator",
         "id": "Penerjemah Suara",
         "tr": "Sesli Çevirmen",
+        "ar": "مترجم صوتي",
         "ja": "音声翻訳ツール",
         "ko": "음성 번역기",
         "de": "Sprachübersetzer"
@@ -880,6 +900,7 @@
         "en": "Voice Cloning",
         "id": "Kloning Suara",
         "tr": "Ses Klonlama",
+        "ar": "استنساخ الصوت",
         "ja": "音声クローン",
         "ko": "음성 복제",
         "de": "Stimmklonen"

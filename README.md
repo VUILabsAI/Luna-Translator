@@ -26,7 +26,7 @@
 <p align="center">
   <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">China / 国内官网 (lunalabs.cn)</a> · <strong>iOS</strong> (<a href="https://apps.apple.com/us/app/luna-translator/id6806330215">US</a> · <a href="https://apps.apple.com/hk/app/luna-%E5%90%8C%E5%82%B3/id6806330215">HK</a> · <a href="https://apps.apple.com/cn/app/luna%E5%90%8C%E4%BC%A0/id6806330215">CN</a>)<br />
   <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Releases (v0.3.4)</a> · <a href="#enterprise-and-developer-solutions">B2B&nbsp;Solutions&nbsp;&amp;&nbsp;API</a> · <a href="#open-benchmarks">Benchmarks</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Discussions</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Sample&nbsp;Audio</a> · <a href="examples/quickstart/README.en.md">Go&nbsp;API</a> · <a href="https://x.com/VUILabsAI">X (@VUILabsAI)</a><br />
-  English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.tr.md">Türkçe</a>
+  English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ar.md">العربية</a>
 </p>
 
 ## Live demo

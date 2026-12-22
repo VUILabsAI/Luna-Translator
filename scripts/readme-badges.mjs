@@ -209,6 +209,31 @@ const README = {
     footer: 'Kaynak veriler [docs/rankings.json](docs/rankings.json) dosyasındadır. [Sıralamaların bakımı](docs/rankings.md) (Çince)',
     generated: '<!-- scripts/readme-badges.mjs ile üretildi. Güncellemek için docs/rankings.json dosyasını düzenleyip betiği yeniden çalıştırın. -->',
   },
+  ar: {
+    file: 'README.ar.md',
+    topicPrefix: 'ترتيب المستودع',
+    recordsAnchor: '#التصنيفات',
+    subHeading: '###',
+    trendshiftDailyBadgeTitle: 'إنجاز Trendshift الرسمي · الترتيب اليومي لـ TypeScript',
+    topicRankingTitle: 'مواضيع GitHub · حسب عدد النجوم',
+    medalHeading: 'موضوع GitHub',
+    medalOrder: 'حسب النجوم',
+    topicFirstPlacesCaption: 'المركز الأول في عدة مواضيع على GitHub متعلقة بالترجمة الفورية',
+    topicSummary: (n) => `المركز الأول في ${n >= 3 && n <= 10 ? `${n} مواضيع` : `${n} موضوعًا`} على GitHub في مجال ترجمة الكلام · اعرض كل التصنيفات ←`,
+    officialHeading: 'الإنجازات الرسمية',
+    officialNote: (url) => `شارات إنجاز رسمية موثّقة ومستضافة على [صفحة الإنجازات الرسمية في Trendshift](${url}).`,
+    trendingHeading: 'تصنيفات الرواج المباشرة',
+    trendingNote: 'أفضل المراتب الموثّقة من لقطات مباشرة لقوائم Trendshift وGitHub Trending اليومية والأسبوعية (مرتبة حسب المرتبة، قوائم كل اللغات أولًا ثم الأحدث).',
+    topicHeading: 'تصنيفات المواضيع',
+    topicNote: 'أفضل المراتب الموثّقة في مواضيع GitHub المتعلقة بترجمة الكلام، مرتبة حسب إجمالي عدد النجوم.',
+    officialRecord: 'إنجاز رسمي',
+    period: { daily: 'اليومي', weekly: 'الأسبوعي', monthly: 'الشهري' },
+    all: 'كل اللغات',
+    head: '| المرتبة | التاريخ (UTC) | الشارة | القائمة |',
+    topic: (scope) => `موضوع GitHub · ${scope}`,
+    footer: 'البيانات المصدرية في [docs/rankings.json](docs/rankings.json). [صيانة التصنيفات](docs/rankings.md) (بالصينية)',
+    generated: '<!-- أُنشئ بواسطة scripts/readme-badges.mjs. للتحديث عدّل docs/rankings.json وأعد تشغيل السكربت. -->',
+  },
   de: {
     file: 'README.de.md',
     recordsAnchor: '#ranglisten',
@@ -255,6 +280,7 @@ function textWidth(text, size, letterSpacing = 0) {
   let em = 0;
   for (const ch of text) {
     if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}＀-￯]/u.test(ch)) em += 1;
+    else if (/\p{Script=Arabic}/u.test(ch)) em += 0.6;
     else if (/[A-Z#@MWmw]/.test(ch)) em += 0.74;
     else if (/[a-z0-9]/.test(ch)) em += 0.6;
     else if (ch === ' ') em += 0.3;
@@ -302,11 +328,15 @@ function writeTopicMedal(outputs, { file, title, label, url }, width, lang) {
   const height = Math.round(width * 146 / 624);
   const { medalHeading, medalOrder } = README[lang];
   const languageTag = lang === 'zh' ? 'zh-CN' : lang;
-  const labelSize = lang === 'id' || lang === 'tr' ? 25 : lang === 'de' ? 27 : 30;
+  const labelSize = lang === 'id' || lang === 'tr' || lang === 'ar' ? 25 : lang === 'de' ? 27 : 30;
+  // Arabic is right-to-left: right-align the text and keep letter-spacing at 0 so letters stay joined.
+  const rtl = lang === 'ar';
+  const textX = (x) => (rtl ? 'x="596" direction="rtl"' : `x="${x}"`);
   const font = {
     en: 'Arial, Helvetica, sans-serif',
     ja: `'Hiragino Sans','Yu Gothic','Noto Sans JP',${FONT}`,
     ko: `'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',${FONT}`,
+    ar: `'Geeza Pro','Noto Sans Arabic','Segoe UI',Tahoma,${FONT}`,
   }[lang] ?? FONT;
   for (const theme of ['light', 'dark']) {
     const colors = theme === 'dark' ? CARD.dark : {
@@ -347,11 +377,11 @@ function writeTopicMedal(outputs, { file, title, label, url }, width, lang) {
        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M1 7.5h14l-2-2m2 2-2 2M15 14.5H1l2-2m-2 2 2 2"/>
     </g>
-    <text x="137" y="36" fill="${colors.top}" font-size="17" font-weight="700" letter-spacing="1.55">
-      ${esc(medalHeading)}<tspan fill="${colors.main}" letter-spacing=".2"> · ${esc(medalOrder)}</tspan>
+    <text ${textX(137)} y="36" fill="${colors.top}" font-size="17" font-weight="700" letter-spacing="${rtl ? 0 : 1.55}">
+      ${esc(medalHeading)}<tspan fill="${colors.main}" letter-spacing="${rtl ? 0 : '.2'}"> · ${esc(medalOrder)}</tspan>
     </text>
-    <text x="112" y="67" fill="${colors.main}" font-size="27" font-weight="700">${README[lang].topicPrefix ?? TOPIC_BADGE_PREFIX}</text>
-    <text x="112" y="100" fill="${colors.main}" font-size="${labelSize}" font-weight="700">${esc(label)}</text>
+    <text ${textX(112)} y="67" fill="${colors.main}" font-size="27" font-weight="700">${README[lang].topicPrefix ?? TOPIC_BADGE_PREFIX}</text>
+    <text ${textX(112)} y="100" fill="${colors.main}" font-size="${labelSize}" font-weight="700">${esc(label)}</text>
   </g>
 </svg>
 `);
