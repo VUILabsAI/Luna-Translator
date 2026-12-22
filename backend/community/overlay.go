@@ -1,6 +1,7 @@
 package community
 
 import (
+	"cmp"
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"simultrans/core"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +24,7 @@ var overlayHTML []byte
 const (
 	overlayReplayCap      = 12
 	maxOverlaySubscribers = 32
+	maxOverlaySessions    = 8
 	overlayCloseRevoked   = 4001
 )
 
@@ -72,6 +75,8 @@ func overlayEventFromCore(sessionID string, e core.Event) (overlayEvent, bool) {
 
 type overlaySub struct {
 	lang      string
+	sessionID string
+	pinned    bool
 	ch        chan overlayEvent
 	closed    chan struct{}
 	closeOnce sync.Once
@@ -85,7 +90,7 @@ func (s *overlaySub) close(revoked bool) {
 	})
 }
 
-func (s *overlaySub) accepts(ev overlayEvent) bool {
+func (s *overlaySub) acceptsLang(ev overlayEvent) bool {
 	if s.lang == "" {
 		return true
 	}
@@ -95,19 +100,107 @@ func (s *overlaySub) accepts(ev overlayEvent) bool {
 	return true
 }
 
-type overlayHub struct {
-	mu     sync.Mutex
-	token  string
-	subs   map[*overlaySub]struct{}
-	recent []overlayEvent
-	// sourceLanguage is the target language whose worker speaks for the
+func isTerminalOverlayState(ev overlayEvent) bool {
+	if ev.Type != "state" {
+		return false
+	}
+	switch ev.State {
+	case "finished", "error", "cancelled", "disconnected", "timeout":
+		return true
+	default:
+		return false
+	}
+}
+
+type overlayRecordedEvent struct {
+	seq uint64
+	ev  overlayEvent
+}
+
+// overlaySession holds per-session source selection and replay buffers so
+// concurrent /ws/translate sessions and multilingual target streams do not
+// overwrite or interleave each other's overlay state.
+type overlaySession struct {
+	id string
+	// sourceLanguage is the target language whose worker speaks for this
 	// session's source captions. Every target-language worker transcribes the
 	// same audio, so the overlay keeps only one of their source_* streams.
-	sourceLanguage string
+	sourceLanguage    string
+	active            bool
+	createdSeq        uint64
+	updatedSeq        uint64
+	started           *overlayRecordedEvent
+	sourceRecent      []overlayRecordedEvent
+	translationRecent map[string][]overlayRecordedEvent
+	terminal          *overlayRecordedEvent
+}
+
+func newOverlaySession(id string, seq uint64) *overlaySession {
+	return &overlaySession{
+		id:                id,
+		createdSeq:        seq,
+		updatedSeq:        seq,
+		translationRecent: map[string][]overlayRecordedEvent{},
+	}
+}
+
+func appendReplayBounded(buf []overlayRecordedEvent, rec overlayRecordedEvent, coalesceType string) []overlayRecordedEvent {
+	if coalesceType != "" {
+		if n := len(buf); n > 0 && buf[n-1].ev.Type == coalesceType {
+			buf[n-1] = rec
+			return buf
+		}
+	}
+	buf = append(buf, rec)
+	if len(buf) > overlayReplayCap {
+		buf = append([]overlayRecordedEvent(nil), buf[len(buf)-overlayReplayCap:]...)
+	}
+	return buf
+}
+
+func (s *overlaySession) replayFor(lang string) []overlayEvent {
+	if s == nil {
+		return nil
+	}
+	var records []overlayRecordedEvent
+	if s.started != nil {
+		records = append(records, *s.started)
+	}
+	records = append(records, s.sourceRecent...)
+	if lang != "" {
+		key := strings.ToLower(strings.TrimSpace(lang))
+		records = append(records, s.translationRecent[key]...)
+	} else {
+		for _, list := range s.translationRecent {
+			records = append(records, list...)
+		}
+	}
+	if s.terminal != nil {
+		records = append(records, *s.terminal)
+	}
+	slices.SortFunc(records, func(a, b overlayRecordedEvent) int {
+		return cmp.Compare(a.seq, b.seq)
+	})
+	replay := make([]overlayEvent, len(records))
+	for i, r := range records {
+		replay[i] = r.ev
+	}
+	return replay
+}
+
+type overlayHub struct {
+	mu       sync.Mutex
+	token    string
+	subs     map[*overlaySub]struct{}
+	sessions map[string]*overlaySession
+	nextSeq  uint64
 }
 
 func newOverlayHub() *overlayHub {
-	return &overlayHub{subs: map[*overlaySub]struct{}{}}
+	return &overlayHub{
+		subs:     map[*overlaySub]struct{}{},
+		sessions: map[string]*overlaySession{},
+	}
 }
 
 func (h *overlayHub) status() (bool, string) {
@@ -135,7 +228,7 @@ func (h *overlayHub) revoke() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.token = ""
-	h.recent = nil
+	h.sessions = map[string]*overlaySession{}
 	h.closeAllLocked(true)
 }
 
@@ -156,25 +249,74 @@ func (h *overlayHub) validToken(candidate string) bool {
 	return subtle.ConstantTimeCompare([]byte(candidate), []byte(token)) == 1
 }
 
+func (h *overlayHub) pickSessionForUnpinnedLocked() *overlaySession {
+	var primaryActive *overlaySession
+	var latestEnded *overlaySession
+	for _, sess := range h.sessions {
+		if sess.active {
+			if primaryActive == nil || sess.createdSeq < primaryActive.createdSeq {
+				primaryActive = sess
+			}
+			continue
+		}
+		if latestEnded == nil || sess.updatedSeq > latestEnded.updatedSeq {
+			latestEnded = sess
+		}
+	}
+	if primaryActive != nil {
+		return primaryActive
+	}
+	return latestEnded
+}
+
+func (h *overlayHub) pruneSessionsLocked() {
+	for len(h.sessions) > maxOverlaySessions {
+		var oldest *overlaySession
+		for _, sess := range h.sessions {
+			if sess.active {
+				continue
+			}
+			if oldest == nil || sess.updatedSeq < oldest.updatedSeq {
+				oldest = sess
+			}
+		}
+		if oldest == nil {
+			return
+		}
+		delete(h.sessions, oldest.id)
+	}
+}
+
 func (h *overlayHub) subscribe(lang string) (*overlaySub, []overlayEvent, error) {
+	return h.subscribeSession(lang, "")
+}
+
+func (h *overlayHub) subscribeSession(lang, sessionID string) (*overlaySub, []overlayEvent, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if len(h.subs) >= maxOverlaySubscribers {
 		return nil, nil, errOverlayCapacity
 	}
+	cleanSession := strings.TrimSpace(sessionID)
 	sub := &overlaySub{
-		lang:   strings.TrimSpace(lang),
-		ch:     make(chan overlayEvent, 64),
-		closed: make(chan struct{}),
+		lang:      strings.TrimSpace(lang),
+		sessionID: cleanSession,
+		pinned:    cleanSession != "",
+		ch:        make(chan overlayEvent, 64),
+		closed:    make(chan struct{}),
 	}
 	h.subs[sub] = struct{}{}
-	replay := make([]overlayEvent, 0, len(h.recent))
-	for _, ev := range h.recent {
-		if sub.accepts(ev) {
-			replay = append(replay, ev)
+
+	var target *overlaySession
+	if sub.pinned {
+		target = h.sessions[sub.sessionID]
+	} else {
+		target = h.pickSessionForUnpinnedLocked()
+		if target != nil {
+			sub.sessionID = target.id
 		}
 	}
-	return sub, replay, nil
+	return sub, target.replayFor(sub.lang), nil
 }
 
 func (h *overlayHub) unsubscribe(sub *overlaySub) {
@@ -184,38 +326,93 @@ func (h *overlayHub) unsubscribe(sub *overlaySub) {
 	sub.close(false)
 }
 
+func (h *overlayHub) shouldDeliverLocked(sub *overlaySub, ev overlayEvent) bool {
+	if !sub.acceptsLang(ev) {
+		return false
+	}
+	if sub.pinned {
+		return ev.SessionID == sub.sessionID
+	}
+	if ev.SessionID == "" {
+		return true
+	}
+	if sub.sessionID == ev.SessionID {
+		return true
+	}
+	if sub.sessionID == "" {
+		sub.sessionID = ev.SessionID
+		return true
+	}
+	cur := h.sessions[sub.sessionID]
+	if cur != nil && cur.active {
+		return false
+	}
+	if ev.Type == "session_started" {
+		sub.sessionID = ev.SessionID
+		return true
+	}
+	return false
+}
+
 func (h *overlayHub) publish(ev overlayEvent) {
 	if ev.Timestamp == "" {
 		ev.Timestamp = time.Now().UTC().Format(time.RFC3339Nano)
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+
+	h.nextSeq++
+	seq := h.nextSeq
+	ev.SessionID = strings.TrimSpace(ev.SessionID)
+	sessID := ev.SessionID
+	sess := h.sessions[sessID]
+	if sess == nil {
+		sess = newOverlaySession(sessID, seq)
+		h.sessions[sessID] = sess
+	}
+
 	if ev.Type == "session_started" {
-		h.sourceLanguage = ""
+		sess.sourceLanguage = ""
 		if len(ev.TargetLanguages) > 0 {
-			h.sourceLanguage = ev.TargetLanguages[0]
+			sess.sourceLanguage = ev.TargetLanguages[0]
 		}
-	} else if strings.HasPrefix(ev.Type, "source_") && h.sourceLanguage != "" && ev.TargetLanguage != "" &&
-		!strings.EqualFold(ev.TargetLanguage, h.sourceLanguage) {
-		return
-	}
-	switch ev.Type {
-	case "session_started":
-		h.recent = []overlayEvent{ev}
-	case "source_update", "translation_update":
-		if n := len(h.recent); n > 0 && h.recent[n-1].Type == ev.Type && h.recent[n-1].TargetLanguage == ev.TargetLanguage {
-			h.recent[n-1] = ev
-		} else {
-			h.recent = append(h.recent, ev)
+		sess.active = true
+		sess.createdSeq = seq
+		sess.updatedSeq = seq
+		rec := overlayRecordedEvent{seq: seq, ev: ev}
+		sess.started = &rec
+		sess.sourceRecent = nil
+		sess.translationRecent = map[string][]overlayRecordedEvent{}
+		sess.terminal = nil
+		h.pruneSessionsLocked()
+	} else {
+		if strings.HasPrefix(ev.Type, "source_") && sess.sourceLanguage != "" && ev.TargetLanguage != "" &&
+			!strings.EqualFold(ev.TargetLanguage, sess.sourceLanguage) {
+			return
 		}
-	default:
-		h.recent = append(h.recent, ev)
+		sess.updatedSeq = seq
+		rec := overlayRecordedEvent{seq: seq, ev: ev}
+		switch ev.Type {
+		case "source_update":
+			sess.sourceRecent = appendReplayBounded(sess.sourceRecent, rec, "source_update")
+		case "source_delta", "source_done":
+			sess.sourceRecent = appendReplayBounded(sess.sourceRecent, rec, "")
+		case "translation_update":
+			key := strings.ToLower(strings.TrimSpace(ev.TargetLanguage))
+			sess.translationRecent[key] = appendReplayBounded(sess.translationRecent[key], rec, "translation_update")
+		case "translation_delta", "translation_done":
+			key := strings.ToLower(strings.TrimSpace(ev.TargetLanguage))
+			sess.translationRecent[key] = appendReplayBounded(sess.translationRecent[key], rec, "")
+		default:
+			if isTerminalOverlayState(ev) {
+				sess.active = false
+				sess.terminal = &rec
+			}
+		}
 	}
-	if len(h.recent) > overlayReplayCap {
-		h.recent = append([]overlayEvent(nil), h.recent[len(h.recent)-overlayReplayCap:]...)
-	}
+
 	for sub := range h.subs {
-		if !sub.accepts(ev) {
+		if !h.shouldDeliverLocked(sub, ev) {
 			continue
 		}
 		select {
@@ -277,7 +474,7 @@ func (a *App) overlayStream(w http.ResponseWriter, r *http.Request) {
 		problem(w, 401, "Invalid or inactive overlay token")
 		return
 	}
-	sub, replay, err := a.overlay.subscribe(r.URL.Query().Get("lang"))
+	sub, replay, err := a.overlay.subscribeSession(r.URL.Query().Get("lang"), r.URL.Query().Get("sessionId"))
 	if err != nil {
 		problem(w, 429, "Too many overlay subscribers")
 		return

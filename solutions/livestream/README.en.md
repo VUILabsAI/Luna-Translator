@@ -42,6 +42,7 @@ Unlike native C++ OBS translation plugins that run inside OBS and can crash your
 | --- | --- | --- | --- |
 | `token` | *(required unless `demo=1`)* | `ov-...` | Read-only overlay token from `POST /api/overlay/token`. |
 | `lang` | *(all targets)* | `en`, `ja`, `ko`, `zh`, ... | Show only one target language (useful for multi-language OBS scenes). |
+| `sessionId` | *(primary active session)* | `cs-...` | Pin the overlay to one session ID when multiple sessions run concurrently on the same relay. |
 | `fontSize` | `34` | `16`–`96` | Translated caption font size in px (source text scales to `0.64x`). |
 | `maxLines` | `2` | `1`–`6` | Maximum visible caption rows. |
 | `showSource` | `1` | `1` / `0` | `1` shows bilingual source + translation; `0` shows translation only. |

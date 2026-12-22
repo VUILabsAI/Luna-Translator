@@ -398,3 +398,281 @@ func TestOverlayShowsEachSourceLineOnceForMultiTargetSessions(t *testing.T) {
 		t.Fatalf("replay holds %d source lines, want 1", replayed)
 	}
 }
+
+func drainOverlaySub(sub *overlaySub) []overlayEvent {
+	var out []overlayEvent
+	for {
+		select {
+		case ev := <-sub.ch:
+			out = append(out, ev)
+		default:
+			return out
+		}
+	}
+}
+
+func TestOverlayConcurrentSessionsAreIsolated(t *testing.T) {
+	hub := newOverlayHub()
+	unpinned, _, err := hub.subscribe("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinnedS2, _, err := hub.subscribeSession("", "s2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinnedS1Ja, _, err := hub.subscribeSession("ja", "s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Start two concurrent sessions with different target languages.
+	hub.publish(overlayEvent{Type: "session_started", SessionID: "s1", SourceLanguage: "zh", TargetLanguages: []string{"en", "ja"}})
+	hub.publish(overlayEvent{Type: "session_started", SessionID: "s2", SourceLanguage: "en", TargetLanguages: []string{"fr", "de"}})
+
+	// Both sessions emit source_* from every worker; each must deduplicate using its own sourceLanguage.
+	for _, lang := range []string{"en", "ja"} {
+		hub.publish(overlayEvent{Type: "source_done", SessionID: "s1", TargetLanguage: lang, Text: "S1 原文"})
+		hub.publish(overlayEvent{Type: "translation_done", SessionID: "s1", TargetLanguage: lang, Text: "s1-" + lang})
+	}
+	for _, lang := range []string{"fr", "de"} {
+		hub.publish(overlayEvent{Type: "source_done", SessionID: "s2", TargetLanguage: lang, Text: "S2 source"})
+		hub.publish(overlayEvent{Type: "translation_done", SessionID: "s2", TargetLanguage: lang, Text: "s2-" + lang})
+	}
+
+	// Unpinned subscriber attached to s1 must never receive s2 events.
+	s1Events := drainOverlaySub(unpinned)
+	s1Sources, s1Translations := 0, 0
+	for _, ev := range s1Events {
+		if ev.SessionID != "s1" {
+			t.Fatalf("unpinned subscriber attached to s1 received %q event: %+v", ev.SessionID, ev)
+		}
+		if ev.Type == "source_done" {
+			s1Sources++
+		}
+		if ev.Type == "translation_done" {
+			s1Translations++
+		}
+	}
+	if s1Sources != 1 || s1Translations != 2 {
+		t.Fatalf("s1 unpinned got %d sources, %d translations; want 1 and 2", s1Sources, s1Translations)
+	}
+
+	// Pinned s2 subscriber receives only s2 events with deduplicated source.
+	s2Events := drainOverlaySub(pinnedS2)
+	s2Sources, s2Translations := 0, 0
+	for _, ev := range s2Events {
+		if ev.SessionID != "s2" {
+			t.Fatalf("pinned s2 subscriber received %q event: %+v", ev.SessionID, ev)
+		}
+		if ev.Type == "source_done" {
+			s2Sources++
+		}
+		if ev.Type == "translation_done" {
+			s2Translations++
+		}
+	}
+	if s2Sources != 1 || s2Translations != 2 {
+		t.Fatalf("pinned s2 got %d sources, %d translations; want 1 and 2", s2Sources, s2Translations)
+	}
+
+	// Pinned s1 + lang=ja gets only s1's source and ja translation.
+	s1JaEvents := drainOverlaySub(pinnedS1Ja)
+	jaSources, jaTranslations := 0, 0
+	for _, ev := range s1JaEvents {
+		if ev.SessionID != "s1" {
+			t.Fatalf("pinned s1+ja received %q event: %+v", ev.SessionID, ev)
+		}
+		if ev.Type == "source_done" {
+			jaSources++
+		}
+		if ev.Type == "translation_done" {
+			if ev.TargetLanguage != "ja" {
+				t.Fatalf("pinned s1+ja received lang=%q: %+v", ev.TargetLanguage, ev)
+			}
+			jaTranslations++
+		}
+	}
+	if jaSources != 1 || jaTranslations != 1 {
+		t.Fatalf("pinned s1+ja got %d sources, %d translations; want 1 and 1", jaSources, jaTranslations)
+	}
+
+	// Flood s1's English stream with > overlayReplayCap deltas; ja replay must survive intact.
+	for i := range overlayReplayCap + 4 {
+		hub.publish(overlayEvent{Type: "translation_delta", SessionID: "s1", TargetLanguage: "en", Text: strings.Repeat("x", i+1)})
+	}
+	_ = drainOverlaySub(unpinned)
+	_, jaReplay, err := hub.subscribeSession("ja", "s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sawStarted, sawJa := false, false
+	for _, ev := range jaReplay {
+		if ev.SessionID != "s1" {
+			t.Fatalf("s1 ja replay leaked session %q", ev.SessionID)
+		}
+		if ev.Type == "session_started" {
+			sawStarted = true
+		}
+		if ev.Type == "translation_done" && ev.TargetLanguage == "ja" {
+			sawJa = true
+		}
+	}
+	if !sawStarted || !sawJa {
+		t.Fatalf("s1 ja replay missing session_started=%v or ja=%v (replay=%+v)", sawStarted, sawJa, jaReplay)
+	}
+
+	// Replay for s2 must still exist and stay isolated from s1.
+	_, s2Replay, err := hub.subscribeSession("", "s2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s2Replay) == 0 {
+		t.Fatal("expected non-empty replay for s2")
+	}
+	for _, ev := range s2Replay {
+		if ev.SessionID != "s2" {
+			t.Fatalf("s2 replay leaked session %q", ev.SessionID)
+		}
+	}
+
+	// Finishing s1 keeps unpinned from absorbing mid-flight s2 deltas, then lets s3 attach.
+	hub.publish(overlayEvent{Type: "state", SessionID: "s1", State: "finished"})
+	hub.publish(overlayEvent{Type: "translation_delta", SessionID: "s2", TargetLanguage: "fr", Text: "mid-flight"})
+	hub.publish(overlayEvent{Type: "session_started", SessionID: "s3", SourceLanguage: "zh", TargetLanguages: []string{"en"}})
+	after := drainOverlaySub(unpinned)
+	if len(after) != 2 || after[0].SessionID != "s1" || after[0].State != "finished" || after[1].SessionID != "s3" || after[1].Type != "session_started" {
+		t.Fatalf("unexpected transition events for unpinned subscriber: %+v", after)
+	}
+}
+
+type blockingOverlayProvider struct {
+	ready chan struct{}
+}
+
+func (p blockingOverlayProvider) Name() string { return "blocking-overlay" }
+func (p blockingOverlayProvider) Ready() bool  { return true }
+func (p blockingOverlayProvider) Run(ctx context.Context, _ core.SessionConfig, _ <-chan []byte, out chan<- core.Event) error {
+	if p.ready != nil {
+		select {
+		case p.ready <- struct{}{}:
+		default:
+		}
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func startOverlayTestSession(t *testing.T, app *App, wsBase, adminToken string) (*websocket.Conn, string) {
+	t.Helper()
+	_, admitted := request(t, app, "POST", "/api/consumer/ws/session", adminToken, map[string]string{"provider": "demo"})
+	txWS, _, err := websocket.DefaultDialer.Dial(wsBase+"/ws/translate", nil)
+	if err != nil {
+		t.Fatalf("dial /ws/translate: %v", err)
+	}
+	_ = txWS.SetReadDeadline(time.Now().Add(4 * time.Second))
+	sessionID := admitted["sessionId"].(string)
+	if err := txWS.WriteJSON(map[string]any{
+		"type":            "start",
+		"provider":        "demo",
+		"sessionId":       sessionID,
+		"ticket":          admitted["ticket"],
+		"sourceLanguage":  "zh",
+		"targetLanguages": []string{"en"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var ack core.Event
+	if err := txWS.ReadJSON(&ack); err != nil || ack.Type != "session_started" {
+		t.Fatalf("start ack: %+v err=%v", ack, err)
+	}
+	return txWS, sessionID
+}
+
+func readOverlayTerminalState(t *testing.T, ws *websocket.Conn, wantSession, wantState string) {
+	t.Helper()
+	_ = ws.SetReadDeadline(time.Now().Add(4 * time.Second))
+	for {
+		var ev overlayEvent
+		if err := ws.ReadJSON(&ev); err != nil {
+			t.Fatalf("waiting for terminal state %q on %q: %v", wantState, wantSession, err)
+		}
+		if ev.Type == "state" {
+			if ev.SessionID != wantSession || ev.State != wantState {
+				t.Fatalf("got state event %+v, want session=%q state=%q", ev, wantSession, wantState)
+			}
+			return
+		}
+	}
+}
+
+func TestOverlayTerminalStatesOnCancelDisconnectAndTimeout(t *testing.T) {
+	app := testApp(t, t.TempDir())
+	app.providers["demo"] = blockingOverlayProvider{}
+	server := httptest.NewServer(app)
+	defer server.Close()
+	wsBase := "ws" + strings.TrimPrefix(server.URL, "http")
+
+	adminToken := app.issueToken()
+	_, created := request(t, app, "POST", "/api/overlay/token", adminToken, map[string]any{})
+	overlayToken := created["token"].(string)
+
+	dialOverlay := func(extraQuery string) *websocket.Conn {
+		ws, _, err := websocket.DefaultDialer.Dial(wsBase+"/ws/overlay?token="+overlayToken+extraQuery, nil)
+		if err != nil {
+			t.Fatalf("dial /ws/overlay: %v", err)
+		}
+		_ = ws.SetReadDeadline(time.Now().Add(4 * time.Second))
+		var hello overlayEvent
+		if err := ws.ReadJSON(&hello); err != nil || hello.Type != "overlay_connected" {
+			t.Fatalf("expected overlay_connected, got %+v err=%v", hello, err)
+		}
+		return ws
+	}
+
+	t.Run("cancel", func(t *testing.T) {
+		txWS, sid := startOverlayTestSession(t, app, wsBase, adminToken)
+		defer txWS.Close()
+		ovWS := dialOverlay("&sessionId=" + sid)
+		defer ovWS.Close()
+		if err := txWS.WriteJSON(map[string]string{"type": "cancel"}); err != nil {
+			t.Fatal(err)
+		}
+		readOverlayTerminalState(t, ovWS, sid, "cancelled")
+	})
+
+	t.Run("disconnect", func(t *testing.T) {
+		txWS, sid := startOverlayTestSession(t, app, wsBase, adminToken)
+		ovWS := dialOverlay("&sessionId=" + sid)
+		defer ovWS.Close()
+		_ = txWS.Close()
+		readOverlayTerminalState(t, ovWS, sid, "disconnected")
+	})
+
+	t.Run("finish-timeout", func(t *testing.T) {
+		prev := finishTimeout
+		finishTimeout = 50 * time.Millisecond
+		t.Cleanup(func() { finishTimeout = prev })
+
+		txWS, sid := startOverlayTestSession(t, app, wsBase, adminToken)
+		defer txWS.Close()
+		ovWS := dialOverlay("&sessionId=" + sid)
+		defer ovWS.Close()
+		if err := txWS.WriteJSON(map[string]string{"type": "stop"}); err != nil {
+			t.Fatal(err)
+		}
+		readOverlayTerminalState(t, ovWS, sid, "timeout")
+	})
+
+	t.Run("session-timeout", func(t *testing.T) {
+		prev := sessionTimeout
+		sessionTimeout = 60 * time.Millisecond
+		t.Cleanup(func() { sessionTimeout = prev })
+
+		txWS, sid := startOverlayTestSession(t, app, wsBase, adminToken)
+		defer txWS.Close()
+		ovWS := dialOverlay("&sessionId=" + sid)
+		defer ovWS.Close()
+		readOverlayTerminalState(t, ovWS, sid, "timeout")
+	})
+}

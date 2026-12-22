@@ -210,8 +210,8 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 	}()
 	ws.SetReadLimit(1 << 20)
-	_ = ws.SetReadDeadline(time.Now().Add(30 * time.Minute))
-	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
+	_ = ws.SetReadDeadline(time.Now().Add(sessionTimeout))
+	ctx, cancel := context.WithTimeout(r.Context(), sessionTimeout)
 	defer cancel()
 	go func() { <-ctx.Done(); _ = ws.Close() }()
 	incoming := make(chan packet, 16)
@@ -331,11 +331,30 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	// Every "error" reaching handle comes from a non-ASR worker whose language
 	// is set by forward() and validated above as a unique supported target.
 	failed := map[string]bool{}
+	discard := false
+	overlayTerminal := ""
+	publishOverlayTerminal := func(state string) {
+		if overlayTerminal != "" || state == "" {
+			return
+		}
+		overlayTerminal = state
+		a.overlay.publish(overlayEvent{Type: "state", SessionID: frame.SessionID, State: state})
+	}
 	defer func() {
-		// The overlay never sees "finished" after a failure; give it a terminal
-		// state so it does not stay "live" forever.
-		if len(failed) > 0 {
-			a.overlay.publish(overlayEvent{Type: "state", SessionID: frame.SessionID, State: "error"})
+		// Every started session must publish one terminal overlay state so
+		// OBS does not stay "live" after a failure, cancel, disconnect, or timeout.
+		if overlayTerminal != "" {
+			return
+		}
+		switch {
+		case len(failed) > 0:
+			publishOverlayTerminal("error")
+		case discard:
+			publishOverlayTerminal("cancelled")
+		case errors.Is(ctx.Err(), context.DeadlineExceeded):
+			publishOverlayTerminal("timeout")
+		default:
+			publishOverlayTerminal("disconnected")
 		}
 	}()
 	handle := func(e core.Event) bool {
@@ -356,6 +375,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		if e.Type == "audio" {
 			pcm, err := base64.StdEncoding.DecodeString(e.Audio)
 			if err != nil {
+				publishOverlayTerminal("error")
 				return false
 			}
 			key := "output-" + e.TargetLanguage
@@ -387,7 +407,6 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		return e.Type != "error" || len(failed) < len(frame.TargetLanguages)
 	}
 
-	discard := false
 	var archiveOnce sync.Once
 	var archiveError error
 	persistAudio := func() error {
@@ -419,21 +438,32 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				publishOverlayTerminal("timeout")
+			} else {
+				publishOverlayTerminal("disconnected")
+			}
 			return
 		case <-finishDeadline:
 			send(core.Event{Type: "error", Error: "Provider completion timed out"})
+			publishOverlayTerminal("timeout")
 			return
 		case p := <-incoming:
 			if p.err != nil {
+				if len(failed) == 0 {
+					publishOverlayTerminal("disconnected")
+				}
 				return
 			}
 			if p.kind == websocket.TextMessage {
 				var action struct{ Type string }
 				if json.Unmarshal(p.data, &action) != nil {
+					publishOverlayTerminal("error")
 					return
 				}
 				if action.Type == "cancel" {
 					discard = true
+					publishOverlayTerminal("cancelled")
 					return
 				}
 				if action.Type == "stop" && !stopped {
@@ -441,7 +471,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					for _, input := range inputs {
 						close(input.audio)
 					}
-					finishDeadline = time.After(195 * time.Second)
+					finishDeadline = time.After(finishTimeout)
 				}
 				continue
 			}
@@ -450,6 +480,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 			if len(p.data)%2 != 0 || len(p.data) > 32000 || buffers["input"].Len()+len(p.data) > maxInputArchiveBytes {
 				send(core.Event{Type: "error", Error: "Invalid or excessive audio input"})
+				publishOverlayTerminal("error")
 				return
 			}
 			buffers["input"].Write(p.data)
@@ -464,9 +495,15 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 				case input.audio <- p.data:
 				case <-input.done:
 				case <-ctx.Done():
+					if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+						publishOverlayTerminal("timeout")
+					} else {
+						publishOverlayTerminal("disconnected")
+					}
 					return
 				case <-time.After(5 * time.Second):
 					send(core.Event{Type: "error", Error: "Upstream cannot keep up"})
+					publishOverlayTerminal("error")
 					return
 				}
 			}
@@ -484,6 +521,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 				default:
 					if persistAudio() != nil {
 						send(core.Event{Type: "error", Error: "Could not persist replay audio"})
+						publishOverlayTerminal("error")
 						return
 					}
 					for _, lang := range frame.TargetLanguages {
@@ -494,11 +532,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					if len(failed) > 0 {
 						return
 					}
-					a.overlay.publish(overlayEvent{
-						Type:      "state",
-						SessionID: frame.SessionID,
-						State:     "finished",
-					})
+					publishOverlayTerminal("finished")
 					return
 				}
 			}
@@ -516,6 +550,13 @@ const maxInputArchiveBytes = 64 << 20
 // it replay audio is dropped while the live stream continues. A variable so
 // tests can lower it.
 var maxArchiveBytes = 64 << 20
+
+// sessionTimeout and finishTimeout govern /ws/translate lifetimes. Package
+// variables so tests can exercise timeout paths deterministically.
+var (
+	sessionTimeout = 30 * time.Minute
+	finishTimeout  = 195 * time.Second
+)
 
 func wav(pcm []byte, rate int) []byte {
 	if rate == 0 {

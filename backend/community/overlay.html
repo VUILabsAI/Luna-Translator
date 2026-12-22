@@ -209,6 +209,9 @@
       const demoMode = params.get("demo") === "1";
       const token = (params.get("token") || "").trim();
       const lang = (params.get("lang") || "").trim();
+      const normalizedLang = lang.toLowerCase();
+      const pinnedSessionId = (params.get("sessionId") || "").trim();
+      const maxDraftUnits = maxLines * 110;
 
       document.documentElement.style.setProperty("--font-size", fontSize + "px");
       document.documentElement.style.setProperty("--source-size", Math.max(14, Math.round(fontSize * 0.64)) + "px");
@@ -227,22 +230,72 @@
         }
       }
 
+      function liveStatusLabel() {
+        if (demoMode) return "OBS Overlay · Demo Preview";
+        return lang ? "OBS Overlay · " + lang.toUpperCase() : "OBS Overlay · Live";
+      }
+
+      function normalizeLang(val) {
+        return typeof val === "string" ? val.trim().toLowerCase() : "";
+      }
+
       function createStreamState() {
         return {
           committed: "",
           draft: "",
+          draftOrder: 0,
           nextSeq: 0, // stable row keys, so render() can update rows in place
-          items: [] // { id, seq, text }
+          items: [] // { id, seq, order, text }
         };
       }
 
       let sourceState = createStreamState();
-      let translationState = createStreamState();
+      let translationStates = new Map();
+      let activeSessionId = pinnedSessionId;
+      let sessionActive = false;
+      let sourceLangSelector = "";
+      let entryOrder = 0;
       let fadeTimer = null;
 
       function resetStreams() {
         sourceState = createStreamState();
-        translationState = createStreamState();
+        translationStates = new Map();
+        entryOrder = 0;
+        if (fadeTimer) {
+          clearTimeout(fadeTimer);
+          fadeTimer = null;
+        }
+        stageEl.classList.remove("faded");
+      }
+
+      function charVisualUnits(ch) {
+        return ch.codePointAt(0) > 0x2e7f ? 2 : 1;
+      }
+
+      function clampTail(text, maxUnits) {
+        const value = (text || "").trimStart();
+        if (!value) return "";
+        const chars = Array.from(value);
+        let units = 0;
+        let start = chars.length;
+        for (let i = chars.length - 1; i >= 0; i--) {
+          const w = charVisualUnits(chars[i]);
+          if (units + w > maxUnits) break;
+          units += w;
+          start = i;
+        }
+        if (start === 0) return value;
+        const wordChar = /[A-Za-z0-9'_-]/;
+        if (wordChar.test(chars[start - 1]) && wordChar.test(chars[start])) {
+          const limit = Math.min(chars.length, start + Math.max(12, Math.floor((chars.length - start) * 0.25)));
+          let idx = start;
+          while (idx < limit && !/\s/.test(chars[idx])) idx++;
+          if (idx < limit) {
+            while (idx < chars.length && /\s/.test(chars[idx])) idx++;
+            if (idx < chars.length) start = idx;
+          }
+        }
+        return chars.slice(start).join("").trimStart();
       }
 
       function extractTail(fullText, committed) {
@@ -264,21 +317,32 @@
           // Tokens carry their own spaces (" everyone,", " "), so append them untrimmed.
           const delta = ev.text || "";
           if (!delta) return;
-          state.draft = (state.draft + delta).trimStart();
+          if (!state.draft) {
+            state.draftOrder = ++entryOrder;
+          }
+          state.draft = clampTail(state.draft + delta, maxDraftUnits);
           return;
         }
 
         if (kind === "update") {
-          state.draft = segText || extractTail(text, state.committed);
+          const nextDraft = clampTail(segText || extractTail(text, state.committed), maxDraftUnits);
+          if (nextDraft && !state.draft) {
+            state.draftOrder = ++entryOrder;
+          } else if (!nextDraft) {
+            state.draftOrder = 0;
+          }
+          state.draft = nextDraft;
           return;
         }
 
         if (kind === "done") {
-          const finalText = segText || extractTail(text, state.committed) || state.draft;
+          const finalText = clampTail(segText || extractTail(text, state.committed) || state.draft, maxDraftUnits);
           if (text) {
             state.committed = text;
           }
+          const order = state.draftOrder || ++entryOrder;
           state.draft = "";
+          state.draftOrder = 0;
           if (!finalText) return;
 
           if (segId) {
@@ -288,20 +352,48 @@
               return;
             }
           }
-          state.items.push({ id: segId || ("seg-" + Date.now() + "-" + state.items.length), seq: state.nextSeq++, text: finalText });
+          state.items.push({ id: segId || ("seg-" + Date.now() + "-" + state.items.length), seq: state.nextSeq++, order, text: finalText });
           if (state.items.length > maxLines * 3) {
             state.items = state.items.slice(-maxLines * 3);
           }
         }
       }
 
-      function visibleEntries(state) {
-        const list = state.items.map((item) => ({ key: item.seq, text: item.text, draft: false }));
+      function visibleEntries(state, keyPrefix) {
+        const list = state.items.map((item) => ({
+          key: keyPrefix ? keyPrefix + item.seq : item.seq,
+          order: item.order,
+          text: item.text,
+          draft: false
+        }));
         if (state.draft) {
           // A draft keeps the key it will have once it is committed.
-          list.push({ key: state.nextSeq, text: state.draft, draft: true });
+          list.push({
+            key: keyPrefix ? keyPrefix + state.nextSeq : state.nextSeq,
+            order: state.draftOrder || Number.MAX_SAFE_INTEGER,
+            text: state.draft,
+            draft: true
+          });
         }
         return list.slice(-maxLines);
+      }
+
+      function visibleTranslationEntries() {
+        if (normalizedLang) {
+          const target = translationStates.get(normalizedLang) || translationStates.get("");
+          return target ? visibleEntries(target, "") : [];
+        }
+        if (translationStates.size === 0) return [];
+        if (translationStates.size === 1) {
+          const only = translationStates.values().next().value;
+          return visibleEntries(only, "");
+        }
+        const merged = [];
+        for (const [langKey, st] of translationStates.entries()) {
+          merged.push(...visibleEntries(st, "t:" + langKey + ":"));
+        }
+        merged.sort((a, b) => a.order - b.order);
+        return merged.slice(-maxLines);
       }
 
       function setLine(item, className, text) {
@@ -333,8 +425,9 @@
       }
 
       function render() {
-        const translations = visibleEntries(translationState);
-        const sources = showSource ? visibleEntries(sourceState) : [];
+        const translations = visibleTranslationEntries();
+        const sources = showSource ? visibleEntries(sourceState, "") : [];
+        const multiTarget = !normalizedLang && translationStates.size > 1;
         const rowCount = Math.max(translations.length, sources.length);
 
         const rows = [];
@@ -347,7 +440,10 @@
 
           if (!tEntry && !sEntry) continue;
           // Speech recognition usually starts a row, so key it by its source when shown.
-          rows.push({ key: sEntry ? "s" + sEntry.key : "t" + tEntry.key, tEntry, sEntry });
+          const rowKey = multiTarget
+            ? (tEntry ? String(tEntry.key) : "s" + sEntry.key)
+            : (sEntry ? "s" + sEntry.key : "t" + tEntry.key);
+          rows.push({ key: rowKey, tEntry, sEntry });
         }
 
         // Update rows in place. Recreating them on every streamed token restarted
@@ -379,44 +475,100 @@
         scheduleFade();
       }
 
+      function resetForReconnect() {
+        activeSessionId = pinnedSessionId;
+        sessionActive = false;
+        sourceLangSelector = "";
+        resetStreams();
+        render();
+      }
+
+      function acceptsSession(ev) {
+        const evSession = typeof ev.sessionId === "string" ? ev.sessionId.trim() : "";
+        if (pinnedSessionId) {
+          return evSession === pinnedSessionId;
+        }
+        if (ev.type === "session_started") {
+          if (evSession && activeSessionId && evSession !== activeSessionId && sessionActive) {
+            return false;
+          }
+          activeSessionId = evSession;
+          sessionActive = true;
+          return true;
+        }
+        if (!evSession) return true;
+        if (activeSessionId && evSession !== activeSessionId) {
+          return false;
+        }
+        if (!activeSessionId) {
+          activeSessionId = evSession;
+        }
+        return true;
+      }
+
       function handleEvent(ev) {
         if (!ev || typeof ev.type !== "string") return;
+        if (ev.type === "overlay_connected") {
+          resetForReconnect();
+          setStatus("live", liveStatusLabel(), demoMode);
+          return;
+        }
+        if (!acceptsSession(ev)) return;
         switch (ev.type) {
-          case "overlay_connected":
-            setStatus("live", lang ? "OBS Overlay · " + lang.toUpperCase() : "OBS Overlay · Live", false);
-            return;
           case "session_started":
+            sourceLangSelector = Array.isArray(ev.targetLanguages) && ev.targetLanguages.length > 0
+              ? normalizeLang(ev.targetLanguages[0])
+              : "";
             resetStreams();
             render();
+            setStatus("live", liveStatusLabel(), demoMode);
             return;
           case "source_delta":
-            applyStreamEvent(sourceState, "delta", ev);
-            render();
-            return;
           case "source_update":
-            applyStreamEvent(sourceState, "update", ev);
+          case "source_done": {
+            const srcLang = normalizeLang(ev.targetLanguage);
+            if (srcLang) {
+              if (!sourceLangSelector) {
+                sourceLangSelector = srcLang;
+              } else if (srcLang !== sourceLangSelector) {
+                return;
+              }
+            }
+            applyStreamEvent(sourceState, ev.type.slice("source_".length), ev);
             render();
             return;
-          case "source_done":
-            applyStreamEvent(sourceState, "done", ev);
-            render();
-            return;
+          }
           case "translation_delta":
-            applyStreamEvent(translationState, "delta", ev);
-            render();
-            return;
           case "translation_update":
-            applyStreamEvent(translationState, "update", ev);
+          case "translation_done": {
+            const trLang = normalizeLang(ev.targetLanguage);
+            if (normalizedLang && trLang && trLang !== normalizedLang) {
+              return;
+            }
+            let st = translationStates.get(trLang);
+            if (!st) {
+              st = createStreamState();
+              translationStates.set(trLang, st);
+            }
+            applyStreamEvent(st, ev.type.slice("translation_".length), ev);
             render();
             return;
-          case "translation_done":
-            applyStreamEvent(translationState, "done", ev);
-            render();
-            return;
+          }
           case "state":
             if (ev.state === "finished") {
+              sessionActive = false;
               setStatus("live", "Session finished · Waiting", false);
+            } else if (ev.state === "cancelled") {
+              sessionActive = false;
+              setStatus("live", "Session cancelled · Waiting", false);
+            } else if (ev.state === "disconnected") {
+              sessionActive = false;
+              setStatus("reconnecting", "Source disconnected · Waiting", false);
+            } else if (ev.state === "timeout") {
+              sessionActive = false;
+              setStatus("error", "Session timed out · Waiting", true);
             } else if (ev.state === "error") {
+              sessionActive = false;
               setStatus("error", "Session failed · Waiting", true);
             }
             return;
@@ -447,6 +599,9 @@
         }
         if (lang && !target.searchParams.has("lang")) {
           target.searchParams.set("lang", lang);
+        }
+        if (pinnedSessionId && !target.searchParams.has("sessionId")) {
+          target.searchParams.set("sessionId", pinnedSessionId);
         }
         return target.toString();
       }
@@ -511,6 +666,7 @@
       }
 
       let attempt = 0;
+      let hasConnectedBefore = false;
       let stopped = false;
 
       function connect() {
@@ -519,6 +675,10 @@
         const ws = new WebSocket(wsURL);
 
         ws.addEventListener("open", () => {
+          if (hasConnectedBefore) {
+            resetForReconnect();
+          }
+          hasConnectedBefore = true;
           attempt = 0;
         });
 

@@ -74,6 +74,93 @@ try {
       await expect(drafts).toHaveCount(0);
       await page.clock.fastForward(18_000);
       await expect(stage).not.toHaveClass(/faded/);
+
+      // session_started clears a stuck error status banner and resets captions.
+      const statusPill = page.locator("#status");
+      send({ type: "state", state: "error" });
+      await expect(status).toHaveText("Session failed · Waiting");
+      await expect(statusPill).toHaveClass(/error/);
+      await expect(statusPill).toHaveClass(/visible/);
+      send({ type: "session_started", sessionId: "s-fresh", targetLanguages: ["en"] });
+      await expect(status).toHaveText("OBS Overlay · Live");
+      await expect(statusPill).not.toHaveClass(/error/);
+      await expect(statusPill).not.toHaveClass(/visible/);
+      await expect(lines).toHaveCount(0);
+
+      // Concurrent sessions cannot overwrite or fail an active livestream overlay.
+      send({ type: "translation_delta", sessionId: "s-fresh", targetLanguage: "en", text: "Primary live" });
+      send({ type: "session_started", sessionId: "s-other", targetLanguages: ["fr"] });
+      send({ type: "translation_delta", sessionId: "s-other", targetLanguage: "fr", text: "Leaked other" });
+      send({ type: "state", sessionId: "s-other", state: "error" });
+      await expect(lines).toHaveText(["Primary live"]);
+      await expect(statusPill).not.toHaveClass(/error/);
+
+      // Terminal states (cancelled, disconnected, timeout) update status and release the session lock.
+      send({ type: "state", sessionId: "s-fresh", state: "cancelled" });
+      await expect(status).toHaveText("Session cancelled · Waiting");
+      send({ type: "session_started", sessionId: "s-disc", targetLanguages: ["en"] });
+      send({ type: "state", sessionId: "s-disc", state: "disconnected" });
+      await expect(status).toHaveText("Source disconnected · Waiting");
+      send({ type: "session_started", sessionId: "s-to", targetLanguages: ["en"] });
+      send({ type: "state", sessionId: "s-to", state: "timeout" });
+      await expect(status).toHaveText("Session timed out · Waiting");
+      await expect(statusPill).toHaveClass(/error/);
+
+      // Multilingual deltas without ?lang= must never merge across languages into one string.
+      await openOverlay("&showSource=0&fadeSec=0&maxLines=2");
+      send({ type: "session_started", sessionId: "m1", targetLanguages: ["en", "fr"] });
+      send({ type: "translation_delta", sessionId: "m1", targetLanguage: "en", text: "Hello" });
+      send({ type: "translation_delta", sessionId: "m1", targetLanguage: "fr", text: "Bonjour" });
+      send({ type: "translation_delta", sessionId: "m1", targetLanguage: "en", text: " world" });
+      send({ type: "translation_delta", sessionId: "m1", targetLanguage: "fr", text: " le monde" });
+      await expect(lines).toHaveText(["Hello world", "Bonjour le monde"]);
+
+      // ?lang=fr and ?sessionId=s-pin strictly filter client-side events too.
+      await openOverlay("&showSource=0&fadeSec=0&lang=fr&sessionId=s-pin");
+      send({ type: "translation_delta", sessionId: "s-other", targetLanguage: "fr", text: "Wrong session" });
+      send({ type: "translation_delta", sessionId: "s-pin", targetLanguage: "en", text: "Wrong lang" });
+      send({ type: "translation_delta", sessionId: "s-pin", targetLanguage: "fr", text: "Salut" });
+      await expect(lines).toHaveText(["Salut"]);
+
+      // Reconnecting resets stream state before replay so deltas are never duplicated.
+      await openOverlay("&showSource=0&fadeSec=0&maxLines=2");
+      send({ type: "overlay_connected" });
+      send({ type: "session_started", sessionId: "r1", targetLanguages: ["en"] });
+      send({ type: "translation_delta", sessionId: "r1", targetLanguage: "en", text: "Hello" });
+      send({ type: "translation_delta", sessionId: "r1", targetLanguage: "en", text: " world" });
+      await expect(lines).toHaveText(["Hello world"]);
+      // Simulate real WebSocket drop, backoff reconnect, and replay without session_started.
+      const prevSocket = socket;
+      socket = undefined;
+      prevSocket.close();
+      await page.clock.fastForward(1_000);
+      await expect.poll(() => Boolean(socket)).toBe(true);
+      send({ type: "overlay_connected" });
+      send({ type: "translation_delta", sessionId: "r1", targetLanguage: "en", text: "Hello" });
+      send({ type: "translation_delta", sessionId: "r1", targetLanguage: "en", text: " world" });
+      await expect(lines).toHaveText(["Hello world"]);
+
+      // Continuous Luna-style delta streams must be tail-clamped instead of growing unbounded.
+      await openOverlay("&showSource=0&fadeSec=0&maxLines=1");
+      send({ type: "session_started", sessionId: "luna-long", targetLanguages: ["en"] });
+      for (let i = 0; i < 40; i++) {
+        send({ type: "translation_delta", sessionId: "luna-long", targetLanguage: "en", text: `word${String(i).padStart(2, "0")} ` });
+      }
+      send({ type: "translation_delta", sessionId: "luna-long", targetLanguage: "en", text: "tail-end." });
+      const clampedText = await lines.first().textContent();
+      expect(clampedText).toContain("tail-end.");
+      expect(clampedText).not.toContain("word00");
+      expect(clampedText.length).toBeLessThanOrEqual(110);
+
+      // CJK continuous deltas are also bounded by visual width units while preserving the tail.
+      send({ type: "state", sessionId: "luna-long", state: "finished" });
+      send({ type: "session_started", sessionId: "luna-cjk", targetLanguages: ["zh"] });
+      send({ type: "translation_delta", sessionId: "luna-cjk", targetLanguage: "zh", text: "开头文字" + "测".repeat(80) + "最新结尾" });
+      await expect(lines.first()).toContainText("最新结尾");
+      const clampedCjk = await lines.first().textContent();
+      expect(clampedCjk).not.toContain("开头文字");
+      expect(Array.from(clampedCjk).length).toBeLessThanOrEqual(55);
+
       console.log(`PASS: ${surface}`);
     } finally {
       await page.close();
