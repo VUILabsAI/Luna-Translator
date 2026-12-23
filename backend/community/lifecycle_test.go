@@ -1,6 +1,7 @@
 package community
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,36 @@ import (
 
 	"github.com/gorilla/websocket"
 )
+
+func TestSessionStartedAnnouncesTimeLimit(t *testing.T) {
+	app := testApp(t, t.TempDir())
+	server := httptest.NewServer(app)
+	defer server.Close()
+	_, admitted := request(t, app, "POST", "/api/consumer/ws/session", app.issueToken(), map[string]string{"provider": "demo"})
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/ws/translate", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	_ = ws.SetReadDeadline(time.Now().Add(3 * time.Second))
+	before := time.Now().UnixMilli()
+	if err := ws.WriteJSON(map[string]any{"type": "start", "provider": "demo", "sessionId": admitted["sessionId"], "ticket": admitted["ticket"], "sourceLanguage": "zh", "targetLanguages": []string{"en"}}); err != nil {
+		t.Fatal(err)
+	}
+	var started struct {
+		Type                     string
+		TimeLimitMs, StartedAtMs int64
+	}
+	if err := ws.ReadJSON(&started); err != nil || started.Type != "session_started" {
+		t.Fatalf("start stream: %+v %v", started, err)
+	}
+	received := time.Now().UnixMilli()
+	_ = ws.WriteJSON(map[string]string{"type": "cancel"})
+	waitForSlotsDrained(t, app)
+	if started.TimeLimitMs != sessionTimeout.Milliseconds() || started.StartedAtMs < before || started.StartedAtMs > received {
+		t.Fatalf("session_started does not announce the session limit: %+v", started)
+	}
+}
 
 func TestCancelDiscardsRecording(t *testing.T) {
 	dir := t.TempDir()
