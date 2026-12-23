@@ -210,7 +210,9 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 	}()
 	ws.SetReadLimit(1 << 20)
-	_ = ws.SetReadDeadline(time.Now().Add(sessionTimeout))
+	// The context below ends the session and closes the socket. A read deadline
+	// of the same length would race with it and look like a lost connection.
+	_ = ws.SetReadDeadline(time.Time{})
 	ctx, cancel := context.WithTimeout(r.Context(), sessionTimeout)
 	defer cancel()
 	go func() { <-ctx.Done(); _ = ws.Close() }()
@@ -451,7 +453,12 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		case p := <-incoming:
 			if p.err != nil {
 				if len(failed) == 0 {
-					publishOverlayTerminal("disconnected")
+					// The timeout closes the socket, so this can arrive before ctx.Done.
+					if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+						publishOverlayTerminal("timeout")
+					} else {
+						publishOverlayTerminal("disconnected")
+					}
 				}
 				return
 			}
