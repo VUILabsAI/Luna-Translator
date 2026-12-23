@@ -243,6 +243,36 @@ export function reconcileTimedTranscriptPreview(
   }
 }
 
+function normalizeSnapshotWhitespace(value: string) {
+  return value.trim().replace(/\s+/gu, ' ')
+}
+
+function isSpaceDelimitedWordChar(ch: string | undefined) {
+  return Boolean(
+    ch
+    && /[\p{L}\p{N}]/u.test(ch)
+    && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(ch),
+  )
+}
+
+function containsSegmentUnit(snapshot: string, unit: string) {
+  const normalizedSnapshot = normalizeSnapshotWhitespace(snapshot)
+  const normalizedUnit = normalizeSnapshotWhitespace(unit)
+  if (!normalizedUnit || normalizedSnapshot.length <= normalizedUnit.length) return false
+  let fromIndex = 0
+  while (fromIndex <= normalizedSnapshot.length - normalizedUnit.length) {
+    const matchIndex = normalizedSnapshot.indexOf(normalizedUnit, fromIndex)
+    if (matchIndex < 0) return false
+    const before = matchIndex > 0 ? normalizedSnapshot[matchIndex - 1] : undefined
+    const after = normalizedSnapshot[matchIndex + normalizedUnit.length]
+    const startsOnBoundary = !isSpaceDelimitedWordChar(before) || !isSpaceDelimitedWordChar(normalizedUnit[0])
+    const endsOnBoundary = !isSpaceDelimitedWordChar(normalizedUnit[normalizedUnit.length - 1]) || !isSpaceDelimitedWordChar(after)
+    if (startsOnBoundary && endsOnBoundary) return true
+    fromIndex = matchIndex + 1
+  }
+  return false
+}
+
 export function nextTranslationSnapshot(
   current: string,
   event: Pick<ServerEvent, 'type' | 'text' | 'segmentText'>,
@@ -256,7 +286,7 @@ export function nextTranslationSnapshot(
     preserveLongerCumulativeSnapshot
     && event.type === 'translation_done'
     && doneContainsOnlyCurrentUnit
-    && current.trim().length > eventText.trim().length
+    && containsSegmentUnit(current, eventText)
   ) {
     return current
   }
