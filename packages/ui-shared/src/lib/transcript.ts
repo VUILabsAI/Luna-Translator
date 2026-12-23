@@ -17,10 +17,22 @@ import type {
   TranslationDisplayUnit,
 } from '../types/history'
 
+// Sentence end marks: the same set as splitCompletedSentences, including the
+// Arabic / Urdu ؟ (U+061F), ۔ (U+06D4) and ؛ (U+061B).
+const sentenceEndMarks = '。！？!?；;.\\u061F\\u06D4\\u061B'
+// Quotes and brackets that close the sentence before them. A » (U+00BB) only
+// closes when no letter follows it; in German »…« it opens the next sentence.
+const sentenceClosers = '(?:[”"\'’）)\\]】》」』]|\\s*\\u00BB(?=[\\s.,;:!?…)\\]"”\'’\\u00BB\\u060C\\u061B\\u061F\\u06D4\\u2013\\u2014-]|$))*'
+// A period between two digits is a decimal point, not a sentence boundary.
+// A run of end marks ("?!", "...") belongs to one sentence.
+const transcriptLinePattern = new RegExp(
+  `(?:[^${sentenceEndMarks}]|(?<=\\d)\\.(?=\\d))*(?:[${sentenceEndMarks}]+|$)${sentenceClosers}`,
+  'gu',
+)
+
 export function splitTranscriptLines(value: string) {
-  // A period between two digits is a decimal point, not a sentence boundary.
   return value.split(/\r\n?|\n/u)
-    .flatMap((line) => line.match(/(?:[^。！？!?；;.]|(?<=\d)\.(?=\d))+(?:[。！？!?；;.]|$)[”"’'）)\]】》」』]*/gu) || [])
+    .flatMap((line) => line.match(transcriptLinePattern) || [])
     .map((line) => line.trim())
     .filter(Boolean)
 }
