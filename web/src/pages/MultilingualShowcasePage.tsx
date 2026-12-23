@@ -36,6 +36,7 @@ import { LiveShareConfirmation } from '../components/LiveShareConfirmation'
 import { SessionShareDialog } from '../components/SessionShareDialog'
 import { ConsumerRecordShare } from '../components/ConsumerRecordShare'
 import { useLiveSharing, existingLiveShare, type ShareSnapshot, type LivePublishStatus } from '../hooks/useLiveSharing'
+import { useShowcaseHistoryPersistence } from '../hooks/useShowcaseHistoryPersistence'
 import { communityTargetLanguageOptions, limitShowcaseTargets, normalizeShowcaseSourceLanguage, readShowcasePreferences, showcaseSourceLanguages, showcaseSourceOptions, showcaseTargetOptions, writeShowcasePreferences } from '../lib/showcasePreferences'
 import { SessionAudioDownloads } from '../components/SessionAudioDownloads'
 import { SentencePlaybackIcon } from '../components/SentencePlaybackIcon'
@@ -70,7 +71,6 @@ import {
   buildConsumerHistoryInput,
   consumerSubtitleTrack,
   checkpointConsumerHistory,
-  clearConsumerHistoryCheckpoint,
   copySnapshotLink,
   createConsumerShareLink,
   appendConsumerHistoryLanguage,
@@ -78,7 +78,6 @@ import {
   lookupConsumerHistoryId,
   recoveredConsumerHistoryPath,
   retryConsumerHistoryCheckpoints,
-  saveConsumerHistory,
   type ConsumerHistoryInput,
 } from '../lib/consumerHistory'
 import {
@@ -2117,8 +2116,6 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const quickAudioEnabled = canaryUi && !scene
   const [quickTranscriptDisplay, setQuickTranscriptDisplay] = useState(readQuickTranscriptDisplay)
   const inputSelectionManuallyChangedRef = useRef(false)
-  const [snapshotError, setSnapshotError] = useState('')
-  const [savedHistoryId, setSavedHistoryId] = useState(returnView?.historyId || '')
   // ---------- 结束页补译（docs/post-session-language-backfill-plan.md） ----------
   // 勾选新语言只出现「生成 X 语译文」按钮；点击后用本次录音只带新语言再跑一条
   // 同传会话（不计费），事件走同一套 reducer 与语义分段，完成后追加进历史记录。
@@ -2139,9 +2136,6 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   }, [backfillToast])
   const inputAudioRef = useRef<Blob | null>(null)
   const archiveRef = useRef<HistoryAudioArchive | null>(null)
-  const [historySaving, setHistorySaving] = useState(false)
-  const [completionRequested, setCompletionRequested] = useState(false)
-  const finalizedSessionIdRef = useRef('')
   const [echoCancellationSetupOpen, setEchoCancellationSetupOpen] = useState(false)
   // 手机浏览器的两个提示弹窗：环境提示（每天一次，可勾选以后不再提示；确认后才开始）与连接麦克风。
   const [environmentNoticeOpen, setEnvironmentNoticeOpen] = useState(false)
@@ -2151,7 +2145,6 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const pendingStartPageLeaseRef = useRef<(() => boolean) | null>(null)
   // 手机上手动选过降噪模式（本地设置里记着）：不再按耳机 / 自带麦自动切换。
   const mobileNoisePresetManualRef = useRef(Boolean(storedMenuSettings.mobileNoisePresetManual))
-  const snapshotSavingRef = useRef(false)
   const startedAtRef = useRef(0)
   const historySync = useHistorySync({ config, initialScope: 'local', sessionMode: 'multilingual', transientErrorMs: 5000 })
   const playback = useArchivedAudioPlayback()
@@ -2269,7 +2262,6 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     enabled: !backfill,
   })
   micSilenceEnergyRef.current = micSilence.onInputAudioEnergy
-  useEffect(()=>{const stop=()=>{setCompletionRequested(true);void session.stopAndDrain()};window.addEventListener('community:audio-ended',stop);return ()=>window.removeEventListener('community:audio-ended',stop)},[session.stopAndDrain])
   useEffect(()=>{communityAudio.setBusy(['connecting','recording','processing'].includes(session.status));return ()=>communityAudio.setBusy(false)},[session.status,communityAudio.setBusy])
   useConsumerQuotaRefresh(loggedIn || sessionMode === 'guest', session.status, setConsumerQuota, sessionMode === 'guest' ? canaryGuestFetch : consumerFetch)
   const backfillMuted = useMemo(() => new Set(backfill ? [backfill.language] : []), [backfill?.language])
@@ -2536,65 +2528,65 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     })
     return () => { active = false }
   }, [backfill?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
+  const {
+    snapshotError,
+    setSnapshotError,
+    savedHistoryId,
+    setSavedHistoryId,
+    historySaving,
+    completionRequested,
+    requestCompletion,
+    resetForNewSession,
+  } = useShowcaseHistoryPersistence({
+    initialHistoryId: returnView?.historyId || '',
+    status: session.status,
+    sessionId: session.parentSessionID,
+    audioSessionIds: session.parentSessionID ? [session.parentSessionID] : [],
+    canSave: sessionMode === 'consumer' && historyRows.length > 0,
+    buildInput: () => {
+      const sessionFailed = session.status === 'error' || Object.values(session.outputs).some(output => Boolean(output.error))
+      return {
+        ...buildConsumerHistoryInput({
+          sessionId: session.parentSessionID,
+          provider,
+          sourceLanguage,
+          targetLanguages: displayLanguageOrder,
+          durationMs: startedAtRef.current > 0 ? Date.now() - startedAtRef.current : 0,
+          startedAt: session.recordingStartedAt || startedAtRef.current,
+          devices: {
+            inputs: [{
+              label: actualInputLabel,
+            }],
+            outputs: [{
+              label: selectedAudioDeviceLabel(
+                audioDevices.outputDevices,
+                outputDeviceId,
+                audioDevices.defaultOutputDeviceLabel,
+                '系统默认输出（具体设备由系统决定）',
+              ),
+            }],
+          },
+          rows: historyRows,
+          settings: sessionSettings,
+          traceId: session.traceId,
+        }),
+        abnormalExit: sessionFailed,
+        completionReason: sessionFailed ? 'client_error' : session.completionReason || 'client_stopped',
+      }
+    },
+    waitForAudioSave: historySync.waitForAudioSave,
+  })
   useEffect(() => {
-    if (session.completionReason === 'session_time_limit') setCompletionRequested(true)
-  }, [session.completionReason])
-  useEffect(() => {
-    if (session.status === 'finished' && session.parentSessionID && finalizedSessionIdRef.current !== session.parentSessionID) {
-      finalizedSessionIdRef.current = session.parentSessionID
-      setCompletionRequested(true)
+    const stop = () => {
+      requestCompletion()
+      void session.stopAndDrain()
     }
-  }, [session.parentSessionID, session.status])
+    window.addEventListener('community:audio-ended', stop)
+    return () => window.removeEventListener('community:audio-ended', stop)
+  }, [requestCompletion, session.stopAndDrain])
   useEffect(() => {
-    if (!completionRequested) return
-    if (session.status === 'idle') {
-      setCompletionRequested(false)
-      return
-    }
-    if (!terminalStatus(session.status)) return
-    if (session.parentSessionID) finalizedSessionIdRef.current = session.parentSessionID
-    setCompletionRequested(false)
-    if (sessionMode !== 'consumer' || historyRows.length === 0 || snapshotSavingRef.current) return
-    snapshotSavingRef.current = true
-    setHistorySaving(true)
-    const localSessionId = session.parentSessionID
-    const sessionFailed = Object.values(session.outputs).some(output => Boolean(output.error))
-    const input = { ...buildConsumerHistoryInput({
-      sessionId: localSessionId,
-      provider,
-      sourceLanguage,
-      targetLanguages: displayLanguageOrder,
-      durationMs: startedAtRef.current > 0 ? Date.now() - startedAtRef.current : 0,
-      startedAt: session.recordingStartedAt || startedAtRef.current,
-      devices: {
-        inputs: [{
-          label: actualInputLabel,
-        }],
-        outputs: [{
-          label: selectedAudioDeviceLabel(
-            audioDevices.outputDevices,
-            outputDeviceId,
-            audioDevices.defaultOutputDeviceLabel,
-            '系统默认输出（具体设备由系统决定）',
-          ),
-        }],
-      },
-      rows: historyRows,
-      settings: sessionSettings,
-      traceId: session.traceId,
-    }), abnormalExit: sessionFailed, completionReason: sessionFailed ? 'client_error' : session.completionReason || 'client_stopped' }
-    void saveConsumerHistory(input).then((saved) => {
-      snapshotSavingRef.current = false
-      setHistorySaving(false)
-      setSavedHistoryId(saved.id)
-      clearConsumerHistoryCheckpoint(localSessionId)
-      void historySync.waitForAudioSave(localSessionId).catch(() => undefined)
-    }).catch((caught) => {
-      snapshotSavingRef.current = false
-      setHistorySaving(false)
-      setSnapshotError(caught instanceof Error ? caught.message : '无法保存同传历史记录。')
-    })
-  }, [audioDevices.defaultInputDeviceLabel, audioDevices.defaultOutputDeviceLabel, audioDevices.inputDevices, audioDevices.outputDevices, completionRequested, displayLanguageOrder, historyRows, inputDeviceId, outputDeviceId, provider, session.parentSessionID, session.recordingStartedAt, session.status, session.outputs, session.traceId, sessionMode, sessionSettings, sourceLanguage])
+    if (session.completionReason === 'session_time_limit') requestCompletion()
+  }, [requestCompletion, session.completionReason])
   const feedback = useSentenceFeedback(visibleSessionId)
   const terminal = completionRequested || terminalStatus(session.status) || Boolean(returnView && session.status === 'idle')
   useModelInputArchive([visibleSessionId], terminal && sessionMode === 'consumer' && config?.community !== true, playback.capture)
@@ -2783,11 +2775,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
 
   const beginSoloSession = async (fields: ProductAttempt['fields'], pageLease = session.capturePageLease()) => {
     if (!pageLease()) return
-    setSnapshotError('')
-    setSavedHistoryId('')
-    setHistorySaving(false)
-    setCompletionRequested(false)
-    finalizedSessionIdRef.current = ''
+    resetForNewSession()
     clearShowcaseReturnView()
     setReturnView(null)
     playback.clear()
@@ -3059,11 +3047,11 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
       leaveReady={(terminalStatus(session.status) || session.status === 'idle') && !completionRequested && !historySaving}
       onLeave={async () => {
         if (!session.paused && !await session.pause()) throw new Error('microphone release failed')
-        setCompletionRequested(true)
+        requestCompletion()
         await session.stop()
       }}
       onComplete={() => {
-        setCompletionRequested(true)
+        requestCompletion()
         void session.stop()
       }}
       footerAction={terminal && sessionMode === 'consumer' && visibleRows.length > 0
@@ -3276,12 +3264,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
     + (stereoOutput ? ' · R/右声道，乙收听甲的译音' : '')
   const rightOutputLabel = selectedAudioDeviceLabel(audioDevices.outputDevices, effectiveRightOutputDeviceId, audioDevices.defaultOutputDeviceLabel, '乙的系统默认输出')
     + (stereoOutput ? ' · L/左声道，甲收听乙的译音' : '')
-  const [snapshotError, setSnapshotError] = useState('')
-  const [savedHistoryId, setSavedHistoryId] = useState(returnView?.historyId || '')
-  const [historySaving, setHistorySaving] = useState(false)
-  const [completionRequested, setCompletionRequested] = useState(false)
   const [echoCancellationSetupOpen, setEchoCancellationSetupOpen] = useState(false)
-  const snapshotSavingRef = useRef(false)
   const startedAtRef = useRef(0)
   const [leftSourceLanguage, setLeftSourceLanguage] = useState(normalizeShowcaseSourceLanguage(returnView?.leftSourceLanguage || storedPreferences.duoLeft?.sourceLanguage))
   const [finishedDurationMs, setFinishedDurationMs] = useState<number | null>(null)
@@ -3648,82 +3631,83 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
     }).catch(() => undefined)
     return () => { active = false }
   }, [captureArchivedAudio, returnView?.leftSessionId, returnView?.rightSessionId])
-  useEffect(() => {
-    if (leftSession.completionReason !== 'session_time_limit' && rightSession.completionReason !== 'session_time_limit') return
-    setCompletionRequested(true)
-    // Either microphone reaching the limit ends the whole dual-mic session.
-    void leftSession.stop('session_time_limit')
-    void rightSession.stop('session_time_limit')
-  }, [leftSession.completionReason, rightSession.completionReason])
-  useEffect(() => {
-    if (!completionRequested) return
-    if (status === 'idle') {
-      setCompletionRequested(false)
-      return
-    }
-    if (!terminalStatus(status)) return
-    setCompletionRequested(false)
-    if (sessionMode !== 'consumer' || bubbles.length === 0 || snapshotSavingRef.current) return
-    snapshotSavingRef.current = true
-    setHistorySaving(true)
-    const targetLanguages = [...new Set([...leftTargetLanguages, ...rightTargetLanguages])]
-    const localSessionIds = [leftSession.parentSessionID, rightSession.parentSessionID].filter(Boolean)
-    const sessionFailed = [...Object.values(leftSession.outputs), ...Object.values(rightSession.outputs)].some(output => Boolean(output.error))
-    const input = { ...buildConsumerHistoryInput({
-      sessionId: localSessionIds.join(':'),
-      provider,
-      sourceLanguage: leftSourceLanguage === rightSourceLanguage ? leftSourceLanguage : 'auto',
-      targetLanguages,
-      durationMs: startedAtRef.current > 0 ? Date.now() - startedAtRef.current : 0,
-      startedAt: startedAtRef.current,
-      devices: {
-        inputs: microphoneMode === 'stereo'
-          ? [{
-              side: 'shared',
-              label: selectedAudioDeviceLabel(
-                audioDevices.inputDevices,
-                stereoDeviceId,
-                audioDevices.defaultInputDeviceLabel,
-                '系统默认麦克风（具体设备由系统决定）',
-              ),
-            }]
-          : [
+  const duoSessionIds = [leftSession.parentSessionID, rightSession.parentSessionID].filter(Boolean)
+  const duoSessionId = duoSessionIds.join(':')
+  const {
+    snapshotError,
+    savedHistoryId,
+    setSavedHistoryId,
+    historySaving,
+    completionRequested,
+    requestCompletion,
+    resetForNewSession,
+  } = useShowcaseHistoryPersistence({
+    initialHistoryId: returnView?.historyId || '',
+    status,
+    sessionId: duoSessionId,
+    audioSessionIds: duoSessionIds,
+    canSave: sessionMode === 'consumer' && bubbles.length > 0,
+    buildInput: () => {
+      const targetLanguages = [...new Set([...leftTargetLanguages, ...rightTargetLanguages])]
+      const sessionFailed = status === 'error'
+        || [...Object.values(leftSession.outputs), ...Object.values(rightSession.outputs)].some(output => Boolean(output.error))
+      return {
+        ...buildConsumerHistoryInput({
+          sessionId: duoSessionId,
+          provider,
+          sourceLanguage: leftSourceLanguage === rightSourceLanguage ? leftSourceLanguage : 'auto',
+          targetLanguages,
+          durationMs: startedAtRef.current > 0 ? Date.now() - startedAtRef.current : 0,
+          startedAt: startedAtRef.current,
+          devices: {
+            inputs: microphoneMode === 'stereo'
+              ? [{
+                  side: 'shared',
+                  label: selectedAudioDeviceLabel(
+                    audioDevices.inputDevices,
+                    stereoDeviceId,
+                    audioDevices.defaultInputDeviceLabel,
+                    '系统默认麦克风（具体设备由系统决定）',
+                  ),
+                }]
+              : [
+                  {
+                    side: 'a',
+                    label: selectedAudioDeviceLabel(audioDevices.inputDevices, leftDeviceId, audioDevices.defaultInputDeviceLabel, '甲的输入设备（名称不可用）'),
+                  },
+                  {
+                    side: 'b',
+                    label: selectedAudioDeviceLabel(audioDevices.inputDevices, rightDeviceId, audioDevices.defaultInputDeviceLabel, '乙的输入设备（名称不可用）'),
+                  },
+                ],
+            outputs: [
               {
                 side: 'a',
-                label: selectedAudioDeviceLabel(audioDevices.inputDevices, leftDeviceId, audioDevices.defaultInputDeviceLabel, '甲的输入设备（名称不可用）'),
+                label: leftOutputLabel,
               },
               {
                 side: 'b',
-                label: selectedAudioDeviceLabel(audioDevices.inputDevices, rightDeviceId, audioDevices.defaultInputDeviceLabel, '乙的输入设备（名称不可用）'),
+                label: rightOutputLabel,
               },
             ],
-        outputs: [
-          {
-            side: 'a',
-            label: leftOutputLabel,
           },
-          {
-            side: 'b',
-            label: rightOutputLabel,
-          },
-        ],
-      },
-      rows: historyBubbles,
-      settings: sessionSettings,
-      traceId: leftSession.traceId,
-    }), abnormalExit: sessionFailed, completionReason: sessionFailed ? 'client_error' : leftSession.completionReason || rightSession.completionReason || 'client_stopped' }
-    void saveConsumerHistory(input).then((saved) => {
-      snapshotSavingRef.current = false
-      setHistorySaving(false)
-      setSavedHistoryId(saved.id)
-      clearConsumerHistoryCheckpoint(localSessionIds.join(':'))
-      void Promise.all(localSessionIds.map(historySync.waitForAudioSave)).catch(() => undefined)
-    }).catch((caught) => {
-      snapshotSavingRef.current = false
-      setHistorySaving(false)
-      setSnapshotError(caught instanceof Error ? caught.message : '无法保存同传历史记录。')
-    })
-  }, [audioDevices.defaultInputDeviceLabel, audioDevices.defaultOutputDeviceLabel, audioDevices.inputDevices, audioDevices.outputDevices, bubbles, historyBubbles, completionRequested, leftSession.outputs, rightSession.outputs, leftDeviceId, leftOutputDeviceId, leftPrimaryLanguage, leftSession.parentSessionID, leftSession.traceId, leftSourceLanguage, leftTargetLanguages, microphoneMode, provider, rightDeviceId, rightOutputDeviceId, rightPrimaryLanguage, rightSession.parentSessionID, rightSourceLanguage, rightTargetLanguages, sessionMode, sessionSettings, status, stereoDeviceId, leftOutputLabel, rightOutputLabel])
+          rows: historyBubbles,
+          settings: sessionSettings,
+          traceId: leftSession.traceId,
+        }),
+        abnormalExit: sessionFailed,
+        completionReason: sessionFailed ? 'client_error' : leftSession.completionReason || rightSession.completionReason || 'client_stopped',
+      }
+    },
+    waitForAudioSave: historySync.waitForAudioSave,
+  })
+  useEffect(() => {
+    if (leftSession.completionReason !== 'session_time_limit' && rightSession.completionReason !== 'session_time_limit') return
+    requestCompletion()
+    // Either microphone reaching the limit ends the whole dual-mic session.
+    void leftSession.stop('session_time_limit')
+    void rightSession.stop('session_time_limit')
+  }, [leftSession.completionReason, requestCompletion, rightSession.completionReason])
   const terminal = completionRequested || terminalStatus(status) || Boolean(returnView && status === 'idle')
   useModelInputArchive([visibleLeftSessionId, visibleRightSessionId], terminal && sessionMode === 'consumer' && config?.community !== true, playback.capture)
   const finishedView = terminal && sessionMode === 'consumer'
@@ -4104,10 +4088,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
       return
     }
     if (microphoneError || outputDeviceError || !modelReady) { trackProduct('session_error', { ...fields, reason: !modelReady ? 'provider_not_ready' : 'device_configuration' }); return }
-    setSnapshotError('')
-    setSavedHistoryId('')
-    setHistorySaving(false)
-    setCompletionRequested(false)
+    resetForNewSession()
     clearShowcaseReturnView()
     setReturnView(null)
     playback.clear()
@@ -4116,7 +4097,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
     await Promise.all([leftSession.start(fields, leftPageLease), rightSession.start(fields, rightPageLease)])
   }
   const stopBoth = () => {
-    setCompletionRequested(true)
+    requestCompletion()
     void Promise.all([leftSession.stop(), rightSession.stop()])
   }
   const togglePauseBoth = () => {
@@ -4303,7 +4284,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
           rightSession.paused ? true : rightSession.pause(),
         ])
         if (released.some(value => !value)) throw new Error('microphone release failed')
-        setCompletionRequested(true)
+        requestCompletion()
         await Promise.all([leftSession.stop(), rightSession.stop()])
       }}
       onComplete={stopBoth}
