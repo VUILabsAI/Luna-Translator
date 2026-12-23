@@ -412,13 +412,19 @@ func (a *App) preflight(w http.ResponseWriter, r *http.Request) {
 	a.tickets[key] = ticket{id, b.Provider, time.Now().Add(30 * time.Second)}
 	respond(w, 200, map[string]any{"sessionId": id, "provider": b.Provider, "ticket": key, "eventSchemaVersion": 1})
 }
+
+// A face-to-face conversation is saved under the session IDs of all its turns,
+// joined with ":". At 51 bytes per ID this leaves room for 1,260 turns, which a
+// 15-minute conversation cannot reach.
+const maxHistorySessionID = 64 << 10
+
 func (a *App) createHistory(w http.ResponseWriter, r *http.Request) {
 	var rec map[string]any
 	if !decode(w, r, &rec) {
 		return
 	}
 	sid, _ := rec["sessionId"].(string)
-	if sid == "" || len(sid) > 8192 {
+	if sid == "" || len(sid) > maxHistorySessionID {
 		problem(w, 400, "Invalid sessionId")
 		return
 	}
