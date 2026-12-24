@@ -396,6 +396,10 @@ func (a Adapter) readEvents(
 		case "response.created":
 			state.markResponseActive(true)
 		case "response.done":
+			if failure, failed := responseFailure(payload); failed {
+				// Like an error frame: returned, so the consumer reports exactly one error.
+				return errors.New(failure)
+			}
 			state.markResponseActive(false)
 		case "error":
 			if state.isFinishing() && isBenignShutdownError(payload) {
@@ -720,6 +724,21 @@ func errorMessage(payload map[string]any) string {
 	}
 	encoded, _ := json.Marshal(payload)
 	return string(encoded)
+}
+
+// responseFailure returns the reason why the model failed to respond, as when the account
+// has no quota left. A cancelled or incomplete response is not a failure of the session.
+func responseFailure(payload map[string]any) (string, bool) {
+	response, _ := payload["response"].(map[string]any)
+	if firstString(response, "status") != "failed" {
+		return "", false
+	}
+	details, _ := response["status_details"].(map[string]any)
+	reason, _ := details["error"].(map[string]any)
+	if message := firstString(reason, "message", "code", "type"); message != "" {
+		return message, true
+	}
+	return "OpenAI Realtime response failed", true
 }
 
 func languageOr(value, fallback string) string {

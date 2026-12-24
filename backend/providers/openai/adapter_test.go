@@ -826,3 +826,60 @@ func TestStopCommitsAudioSentAfterServerCommit(t *testing.T) {
 		})
 	}
 }
+
+// A failed response has no error frame. Without its own error the sentence would just be missing.
+func TestFailedResponseEndsSession(t *testing.T) {
+	for name, tc := range map[string]struct {
+		response map[string]any
+		wantErr  string // empty when the session goes on
+	}{
+		"failed with a message": {
+			response: map[string]any{"status": "failed", "status_details": map[string]any{
+				"type": "failed",
+				"error": map[string]any{
+					"type": "insufficient_quota", "code": "insufficient_quota", "message": "You exceeded your current quota.",
+				},
+			}},
+			wantErr: "You exceeded your current quota.",
+		},
+		"failed with a code": {
+			response: map[string]any{"status": "failed", "status_details": map[string]any{
+				"type": "failed", "error": map[string]any{"type": "tokens", "code": "rate_limit_exceeded"},
+			}},
+			wantErr: "rate_limit_exceeded",
+		},
+		"failed without details": {
+			response: map[string]any{"status": "failed", "status_details": nil},
+			wantErr:  "OpenAI Realtime response failed",
+		},
+		"cancelled": {
+			response: map[string]any{"status": "cancelled", "status_details": map[string]any{
+				"type": "cancelled", "reason": "turn_detected",
+			}},
+		},
+		"incomplete": {
+			response: map[string]any{"status": "incomplete", "status_details": map[string]any{
+				"type": "incomplete", "reason": "max_output_tokens",
+			}},
+		},
+		"completed": {response: map[string]any{"status": "completed", "status_details": nil}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err, events := runFakeUpstream(t, func(ws *websocket.Conn) {
+				_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+				_ = ws.WriteJSON(map[string]any{"type": "response.done", "response": tc.response})
+				_ = ws.WriteJSON(map[string]any{"type": "response.output_audio_transcript.done", "item_id": "out_2", "transcript": "下一句。"})
+			})
+			next := eventIndex(events, func(ev core.Event) bool { return ev.Type == "translation_done" })
+			if tc.wantErr == "" {
+				if err != nil || next < 0 {
+					t.Fatalf("session must go on: err=%v events=%+v", err, events)
+				}
+				return
+			}
+			if err == nil || err.Error() != tc.wantErr || next >= 0 {
+				t.Fatalf("err = %v, want %q; events=%+v", err, tc.wantErr, events)
+			}
+		})
+	}
+}
