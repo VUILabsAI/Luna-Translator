@@ -2786,6 +2786,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const startSolo = async () => {
     const pageLease = session.capturePageLease()
     if (!pageLease()) return
+    if (communityAudio.blocked) { setSnapshotError(communityAudio.blocked); return }
     const consentLease = sessionMode !== 'eval' ? canaryAIPrivacyGate.captureAuthorization() : () => true
     if (sessionMode !== 'eval' && !await canaryAIPrivacyGate.ensureAuthorized()) return
     if (!consentLease() || !pageLease()) return

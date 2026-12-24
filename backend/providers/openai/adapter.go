@@ -30,6 +30,7 @@ const (
 	inputSampleRate        = 16000
 	realtimeSampleRate     = 24000
 	minCommitSamples       = realtimeSampleRate / 10 // 100ms minimum buffer required by OpenAI Realtime commit
+	finishResponseTimeout  = 45 * time.Second
 )
 
 // lateTranscriptDrain is how long finishSession keeps reading after the last response
@@ -184,12 +185,19 @@ func (a Adapter) Run(ctx context.Context, config core.SessionConfig, audio <-cha
 
 	state := newSessionTracker()
 	readDone := make(chan error, 1)
+	readerExited := make(chan struct{})
 	go func() {
+		defer close(readerExited)
 		readDone <- a.readEvents(runCtx, conn, events, state)
+	}()
+	// The reader must be gone before Run returns: the caller may close `events` right after.
+	defer func() {
+		cancel()
+		_ = conn.Close()
+		<-readerExited
 	}()
 
 	resampler := newPCM16Resampler16To24()
-	var uncommittedSamples int
 
 	for {
 		select {
@@ -214,13 +222,10 @@ func (a Adapter) Run(ctx context.Context, config core.SessionConfig, audio <-cha
 				}); err != nil {
 					return fmt.Errorf("send OpenAI audio chunk: %w", err)
 				}
-				uncommittedSamples += len(resampled) / 2
-				if ok && state.consumeServerCommitted() {
-					uncommittedSamples = 0
-				}
+				state.addSentSamples(len(resampled) / 2)
 			}
 			if !ok {
-				return a.finishSession(runCtx, writeJSON, events, state, readDone, uncommittedSamples)
+				return a.finishSession(runCtx, writeJSON, events, state, readDone)
 			}
 		}
 	}
@@ -232,56 +237,56 @@ func (a Adapter) finishSession(
 	events chan<- core.Event,
 	state *sessionTracker,
 	readDone <-chan error,
-	uncommittedSamples int,
 ) error {
 	state.markFinishing()
-	if state.consumeServerCommitted() {
-		uncommittedSamples = 0
-	}
-	if uncommittedSamples >= minCommitSamples {
+	// Committing audio does not make the model respond, so the last sentence needs a request.
+	// There can only be one response at a time: it has to wait for the active one.
+	requestLast := false
+	if state.uncommittedSamples() >= minCommitSamples {
 		if err := writeJSON(map[string]any{"type": "input_audio_buffer.commit"}); err != nil {
 			return fmt.Errorf("commit OpenAI audio buffer: %w", err)
 		}
-		if !state.isResponseActive() {
-			state.expectResponse()
-			if err := writeJSON(map[string]any{"type": "response.create"}); err != nil {
-				return fmt.Errorf("request final OpenAI response: %w", err)
-			}
-		}
+		requestLast = true
 	}
 
-	// Wait for any in-flight or just-requested response to finish, then allow a brief drain
-	// window for late input_audio_transcription.completed events before closing cleanly.
-	timeout := time.NewTimer(45 * time.Second)
+	// Wait until no response is in flight, then allow a brief drain window for late
+	// input_audio_transcription.completed events before closing cleanly. A response can
+	// still start in that window, for a sentence the server committed itself.
+	timeout := time.NewTimer(finishResponseTimeout)
 	defer timeout.Stop()
-	for !state.isIdle() {
+	var drain <-chan time.Time
+	for {
+		if !state.isIdle() {
+			drain = nil
+		} else if requestLast {
+			requestLast = false
+			if !state.wasCommitRejected() {
+				state.expectResponse()
+				if err := writeJSON(map[string]any{"type": "response.create"}); err != nil {
+					return fmt.Errorf("request final OpenAI response: %w", err)
+				}
+				timeout.Reset(finishResponseTimeout)
+			}
+			continue
+		} else if drain == nil {
+			drain = time.After(lateTranscriptDrain)
+		}
+
 		select {
 		case err := <-readDone:
-			return err
+			if err != nil {
+				return err
+			}
+			return emitEvent(ctx, events, core.Event{Type: "state", State: "finished"})
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-timeout.C:
 			return errors.New("OpenAI Realtime completion timed out")
 		case <-state.notify():
+		case <-drain:
+			return emitEvent(ctx, events, core.Event{Type: "state", State: "finished"})
 		}
 	}
-
-	drain := time.NewTimer(lateTranscriptDrain)
-	defer drain.Stop()
-	select {
-	case err := <-readDone:
-		if err != nil {
-			return err
-		}
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-drain.C:
-	}
-
-	if err := emitEvent(ctx, events, core.Event{Type: "state", State: "finished"}); err != nil {
-		return err
-	}
-	return nil
 }
 
 func (a Adapter) sessionUpdatePayload(config core.SessionConfig) map[string]any {
@@ -382,6 +387,10 @@ func (a Adapter) readEvents(
 		}
 		typeName, _ := payload["type"].(string)
 		switch typeName {
+		case "input_audio_buffer.speech_stopped":
+			if endMs, ok := payload["audio_end_ms"].(float64); ok {
+				state.markSpeechEnd(int(endMs * realtimeSampleRate / 1000))
+			}
 		case "input_audio_buffer.committed":
 			state.markServerCommitted()
 		case "response.created":
@@ -393,7 +402,7 @@ func (a Adapter) readEvents(
 				if isActiveResponseError(payload) {
 					state.markResponseActive(true)
 				} else {
-					state.clearExpectedResponse()
+					state.markCommitRejected()
 				}
 				continue
 			}
@@ -425,7 +434,10 @@ type sessionTracker struct {
 	finishing         bool
 	responseActive    bool
 	responseRequested bool
-	serverCommitted   bool
+	commitRejected    bool
+	sentSamples       int // audio sent so far
+	speechEndSamples  int // where the server heard the last sentence end, 0 if unknown
+	committedSamples  int // audio the server has committed so far
 	ch                chan struct{}
 }
 
@@ -455,18 +467,35 @@ func (s *sessionTracker) isFinishing() bool {
 	return s.finishing
 }
 
-func (s *sessionTracker) markServerCommitted() {
+func (s *sessionTracker) addSentSamples(n int) {
 	s.mu.Lock()
-	s.serverCommitted = true
+	s.sentSamples += n
 	s.mu.Unlock()
 }
 
-func (s *sessionTracker) consumeServerCommitted() bool {
+func (s *sessionTracker) markSpeechEnd(samples int) {
+	s.mu.Lock()
+	s.speechEndSamples = samples
+	s.mu.Unlock()
+}
+
+// markServerCommitted records that the server committed the sentence that just ended.
+// Audio sent after its end is still in the buffer. Without a known end, everything sent
+// so far counts as committed.
+func (s *sessionTracker) markServerCommitted() {
+	s.mu.Lock()
+	s.committedSamples = s.sentSamples
+	if s.speechEndSamples > 0 {
+		s.committedSamples = min(s.speechEndSamples, s.sentSamples)
+		s.speechEndSamples = 0
+	}
+	s.mu.Unlock()
+}
+
+func (s *sessionTracker) uncommittedSamples() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	was := s.serverCommitted
-	s.serverCommitted = false
-	return was
+	return s.sentSamples - s.committedSamples
 }
 
 func (s *sessionTracker) expectResponse() {
@@ -475,11 +504,18 @@ func (s *sessionTracker) expectResponse() {
 	s.mu.Unlock()
 }
 
-func (s *sessionTracker) clearExpectedResponse() {
+func (s *sessionTracker) markCommitRejected() {
 	s.mu.Lock()
+	s.commitRejected = true
 	s.responseRequested = false
 	s.mu.Unlock()
 	s.signal()
+}
+
+func (s *sessionTracker) wasCommitRejected() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.commitRejected
 }
 
 func (s *sessionTracker) markResponseActive(active bool) {
@@ -488,12 +524,6 @@ func (s *sessionTracker) markResponseActive(active bool) {
 	s.responseRequested = false
 	s.mu.Unlock()
 	s.signal()
-}
-
-func (s *sessionTracker) isResponseActive() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.responseActive || s.responseRequested
 }
 
 func (s *sessionTracker) isIdle() bool {
@@ -580,6 +610,10 @@ func (n *streamNormalizer) normalize(typeName string, payload map[string]any) (c
 			SegmentID:       firstString(payload, "item_id", "response_id"),
 			AudioDurationMs: pcm16Base64DurationMs(audio, realtimeSampleRate),
 		}, true
+
+	case "response.output_audio.done", "response.audio.done":
+		segmentID := firstString(payload, "item_id", "response_id")
+		return core.Event{Type: "audio_done", SegmentID: segmentID}, segmentID != ""
 
 	default:
 		return core.Event{}, false

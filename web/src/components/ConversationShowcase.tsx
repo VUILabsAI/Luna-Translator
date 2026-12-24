@@ -198,6 +198,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     const current = operationLease()
     lock.current = true; setChanging(true); setNotice('')
     try {
+      if (communityAudio.blocked) throw new Error(communityAudio.blocked)
       assertDevices(next, side)
       if (startedRef.current && !await runtimeRef.current!.stopAndDrain()) throw new Error(runtimeRef.current!.error || '上一轮未能完成收尾，请重试。')
       if (!current()) return

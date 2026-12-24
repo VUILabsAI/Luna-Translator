@@ -3,6 +3,8 @@ package qwenasr
 import (
 	"context"
 	"encoding/base64"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -245,6 +247,89 @@ func TestRunReleasesCloseWatcherWhenSessionCompletes(t *testing.T) {
 	}
 	if got := runtime.NumGoroutine(); got > limit {
 		t.Fatalf("goroutines = %d, want <= %d: close watchers outlived Run", got, limit)
+	}
+}
+
+// runAgainstStalledServer starts Run against a server that completes the
+// handshake and then runs serve, and returns Run's error.
+func runAgainstStalledServer(t *testing.T, serve func(*websocket.Conn), audio <-chan []byte) error {
+	t.Helper()
+	release := make(chan struct{})
+	upgrader := websocket.Upgrader{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		connection, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer connection.Close()
+		serve(connection)
+		<-release
+	}))
+	t.Cleanup(server.Close)
+	// Registered last so (LIFO) the handler returns before the server is closed.
+	t.Cleanup(func() { close(release) })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- Adapter{APIKey: "test-key", Endpoint: websocketURL(server.URL)}.Run(
+			ctx, core.SessionConfig{SourceLanguage: "zh"}, audio, make(chan core.Event, 4),
+		)
+	}()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(5 * time.Second):
+		cancel()
+		<-done
+		t.Fatal("Run did not return")
+		return nil
+	}
+}
+
+func TestStalledUpstreamAfterFinishIsBounded(t *testing.T) {
+	old := finishDrainTimeout
+	finishDrainTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { finishDrainTimeout = old })
+
+	finishReceived := make(chan struct{})
+	audio := make(chan []byte)
+	close(audio)
+	err := runAgainstStalledServer(t, func(connection *websocket.Conn) {
+		var message map[string]any
+		for message["type"] != "session.finish" {
+			if err := connection.ReadJSON(&message); err != nil {
+				return
+			}
+		}
+		close(finishReceived) // never answer with session.finished
+	}, audio)
+	if !errors.Is(err, errFinishTimeout) {
+		t.Fatalf("err = %v, want errFinishTimeout", err)
+	}
+	select {
+	case <-finishReceived:
+	default:
+		t.Fatal("server never saw session.finish")
+	}
+}
+
+func TestUpstreamThatStopsReadingIsBounded(t *testing.T) {
+	old := writeTimeout
+	writeTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { writeTimeout = old })
+
+	// More than the socket buffers hold.
+	audio := make(chan []byte, 64)
+	for range cap(audio) {
+		audio <- make([]byte, 1<<20)
+	}
+	err := runAgainstStalledServer(t, func(*websocket.Conn) {}, audio)
+	var timeout net.Error
+	if !errors.As(err, &timeout) || !timeout.Timeout() {
+		t.Fatalf("err = %v, want a write timeout", err)
 	}
 }
 

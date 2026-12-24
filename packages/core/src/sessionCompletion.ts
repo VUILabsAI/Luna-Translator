@@ -97,7 +97,7 @@ export function normalizeSessionCompletionReason(
  * 服务端限时结束的结束页文案。Web `web/src/lib/sessionRecovery.ts` 现在从这里
  * re-export（曾经是两份逐字相同的实现），这里是唯一出处。
  */
-export const sessionTimeLimitNotice = '本次同传已满 15 分钟，已自动结束。'
+export const sessionTimeLimitNotice = '本次同传已达到时长上限，已自动结束。'
 
 /**
  * 结束原因的短标签（只描述已知事实，断连不等于崩溃）。Web
@@ -118,7 +118,7 @@ export function sessionExitLabel(reason?: string): string {
 }
 
 /**
- * 结束页顶部的一句话说明：正常收尾不出提示，限时结束出 15 分钟文案，其余
+ * 结束页顶部的一句话说明：正常收尾不出提示，限时结束出时长上限文案，其余
  * 按 `sessionExitLabel` 说明「为什么结束」。移动端结束页与 Web
  * `finishedSessionData.infoNotice` 用同一套口径。
  */

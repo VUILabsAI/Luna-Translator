@@ -19,6 +19,7 @@ class AndroidAudioBridge {
     private val capturing = AtomicBoolean(false)
     private val playing = AtomicBoolean(false)
     private val muted = AtomicBoolean(false)
+    private val draining = AtomicBoolean(false)
     private var captureThread: Thread? = null
     private var playbackThread: Thread? = null
     private var audioRecord: AudioRecord? = null
@@ -84,12 +85,15 @@ class AndroidAudioBridge {
     fun startPlayback() {
         if (playing.getAndSet(true)) return
         playbackQueue.clear()
+        draining.set(false)
         val thread = Thread({
             try {
-                while (playing.get()) {
-                    val chunk = playbackQueue.poll(150) ?: continue
-                    if (!playing.get()) break
-                    val track = ensureTrack(chunk.sampleRate) ?: continue
+                playQueued(
+                    queue = playbackQueue,
+                    active = { playing.get() },
+                    draining = { draining.get() },
+                ) play@{ chunk ->
+                    val track = ensureTrack(chunk.sampleRate) ?: return@play
                     val data = chunk.pcm16
                     var output = track // rebuild() replaces it
                     writer.write(
@@ -106,6 +110,7 @@ class AndroidAudioBridge {
                         },
                     )
                 }
+                if (playing.get()) playOutTrack()
             } finally {
                 releaseTrack()
             }
@@ -117,6 +122,15 @@ class AndroidAudioBridge {
     fun enqueuePlayback(pcm16: ByteArray, sampleRate: Int) {
         if (!playing.get() || pcm16.isEmpty() || sampleRate <= 0) return
         playbackQueue.offer(PlaybackChunk(pcm16, sampleRate))
+    }
+
+    /**
+     * Ends a session that completed normally: the microphone stops now, but speech already
+     * queued is still played before the track is released. [stopPlayback] cuts it off.
+     */
+    fun finishPlayback() {
+        stopCapture()
+        draining.set(true)
     }
 
     fun stopPlayback() {
@@ -191,6 +205,20 @@ class AndroidAudioBridge {
         audioTrack = track
         currentTrackRate = sampleRate
         return track
+    }
+
+    /** stop() lets a streaming track play what it holds; releasing right away would cut it. */
+    private fun playOutTrack() {
+        val track = audioTrack ?: return
+        if (currentTrackRate <= 0) return
+        runCatching {
+            var waitMs = track.bufferSizeInFrames * 1000L / currentTrackRate + 100
+            track.stop()
+            while (waitMs > 0 && playing.get()) {
+                Thread.sleep(20)
+                waitMs -= 20
+            }
+        }
     }
 
     private fun releaseTrack() {

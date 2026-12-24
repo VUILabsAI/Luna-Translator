@@ -1781,3 +1781,41 @@ func TestSourceAssociationKeepsRepeatedSentenceInUtterance(t *testing.T) {
 		}
 	}
 }
+
+type chattySource struct{}
+
+func (chattySource) Name() string { return "chatty" }
+func (chattySource) Ready() bool  { return true }
+func (chattySource) Run(ctx context.Context, _ core.SessionConfig, audio <-chan []byte, events chan<- core.Event) error {
+	go func() {
+		for range audio {
+		}
+	}()
+	for {
+		select {
+		case events <- core.Event{Type: "source_update", Text: "a"}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// The caller may close `events` once runResettableSource has returned.
+func TestResettableSourceSendsNothingAfterItReturns(t *testing.T) {
+	for range 10000 {
+		ctx, cancel := context.WithCancel(context.Background())
+		packets := make(chan sourceVADPacket, 1)
+		packets <- sourceVADPacket{audio: []byte{0, 0}, speechEpoch: 1, utteranceID: "u1"}
+		events := make(chan core.Event)
+		done := make(chan error, 1)
+		go func() {
+			done <- runResettableSource(ctx, chattySource{}, core.SessionConfig{}, packets, events)
+			close(events)
+		}()
+		<-events
+		cancel()
+		for range events {
+		}
+		<-done
+	}
+}

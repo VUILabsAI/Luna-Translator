@@ -54,8 +54,9 @@ func maxSegmentSecondsFromEnv() int {
 // A segmentCap is used by one goroutine and never changes events while the
 // provider finalizes before the cap is reached.
 type forcedSegment struct {
-	id    string
-	start int
+	id         string
+	start, end int   // byte offsets in the accumulated text
+	startMs    int64 // audio ms
 }
 
 type segmentCap struct {
@@ -64,8 +65,9 @@ type segmentCap struct {
 	committed   string // accumulated text already final for the client
 	forced      bool   // committed extends past the provider's last final
 	open        bool
-	openMs      int64
-	lastForced  int64 // end of the last forced segment, audio ms
+	openMs      int64 // when the cap started counting, audio ms
+	startMs     int64 // start of the uncommitted text, audio ms
+	lastForced  int64 // end of the last forced segment that is still valid, audio ms
 	forcedCount int
 	forcedSegs  []forcedSegment
 	retiredIDs  []string
@@ -78,18 +80,22 @@ func newSegmentCap(seconds int) *segmentCap {
 	return &segmentCap{maxMs: int64(seconds) * 1000}
 }
 
-func (c *segmentCap) retireAfter(prefixLen int) {
-	keep := c.forcedSegs[:0]
-	for _, seg := range c.forcedSegs {
-		if seg.start >= prefixLen {
-			if !slices.Contains(c.retiredIDs, seg.id) {
-				c.retiredIDs = append(c.retiredIDs, seg.id)
-			}
-		} else {
-			keep = append(keep, seg)
-		}
+// retireAfter retires the forced segments that reach past prefixLen, the length
+// of the text that a revision left as it was. Clients replace a segment as a
+// whole, so its text has to be sent again from its start: that is the prefix
+// length retireAfter returns.
+func (c *segmentCap) retireAfter(prefixLen int) int {
+	first := slices.IndexFunc(c.forcedSegs, func(seg forcedSegment) bool { return seg.end > prefixLen })
+	if first < 0 {
+		return prefixLen
 	}
-	c.forcedSegs = keep
+	retired := c.forcedSegs[first:]
+	for _, seg := range retired {
+		c.retiredIDs = append(c.retiredIDs, seg.id)
+	}
+	c.lastForced = retired[0].startMs
+	c.forcedSegs = c.forcedSegs[:first]
+	return min(prefixLen, retired[0].start)
 }
 
 func mergeReplaceIDs(existing, retired []string) []string {
@@ -127,9 +133,9 @@ func (c *segmentCap) update(e core.Event, nowMs int64) []core.Event {
 	if !strings.HasPrefix(text, c.committed) {
 		// The provider revised text we already treated as final; follow it.
 		// Keep only the part both versions agree on, cut back to a word or
-		// clause boundary; any forced segment wholly past that prefix is retired.
-		c.committed = strings.TrimRightFunc(safePrefix(text, c.committed), unicode.IsSpace)
-		c.retireAfter(len(c.committed))
+		// clause boundary; any forced segment that reaches past it is retired.
+		prefix := strings.TrimRightFunc(safePrefix(text, c.committed), unicode.IsSpace)
+		c.committed = strings.TrimRightFunc(prefix[:c.retireAfter(len(prefix))], unicode.IsSpace)
 		c.forced = len(c.forcedSegs) > 0
 		c.open = false
 	}
@@ -151,7 +157,10 @@ func (c *segmentCap) update(e core.Event, nowMs int64) []core.Event {
 		return ev
 	}
 	if !c.open {
-		c.open, c.openMs = true, nowMs
+		c.open, c.openMs, c.startMs = true, nowMs, nowMs
+		if len(c.retiredIDs) > 0 {
+			c.startMs = c.lastForced // this text replaces a retired segment
+		}
 		return []core.Event{trimUpdate(e, pending)}
 	}
 	elapsed := nowMs - c.openMs
@@ -170,7 +179,7 @@ func (c *segmentCap) update(e core.Event, nowMs int64) []core.Event {
 	if id == "" {
 		id = "seg"
 	}
-	start, stop := c.openMs, max(nowMs, c.openMs)
+	start, stop := c.startMs, max(nowMs, c.startMs)
 	// Derive from the provider event so metadata (TargetLanguage, InputOrigin,
 	// UtteranceID, SpeechEpoch, ...) matches; override only what must differ.
 	done := e
@@ -181,9 +190,11 @@ func (c *segmentCap) update(e core.Event, nowMs int64) []core.Event {
 	done.ReplaceSegmentIDs = slices.Clone(c.retiredIDs)
 	c.retiredIDs = nil
 	done.StartMs, done.EndMs = &start, &stop
-	c.forcedSegs = append(c.forcedSegs, forcedSegment{id: done.SegmentID, start: base})
+	c.forcedSegs = append(c.forcedSegs, forcedSegment{
+		id: done.SegmentID, start: base, end: len(committed), startMs: start,
+	})
 	c.committed, c.forced, c.lastForced = committed, true, stop
-	c.openMs = stop
+	c.openMs, c.startMs = stop, stop
 	tail := strings.TrimSpace(text[end:])
 	c.open = tail != ""
 	if tail == "" {
@@ -207,12 +218,12 @@ func (c *segmentCap) done(e core.Event, nowMs int64) []core.Event {
 	// If the provider's final no longer starts with the forced text (it
 	// re-punctuated or corrected it), the already delivered part cannot be
 	// matched exactly. Trim only the longest common prefix that ends at a word
-	// or clause boundary, so a word is never cut in half; with no such
-	// boundary the final is forwarded unchanged and superseded forced segments
-	// are retired via ReplaceSegmentIDs.
+	// or clause boundary, so a word is never cut in half. Forced segments that
+	// reach past it are retired via ReplaceSegmentIDs and their text is sent
+	// again; when none is left, the final is forwarded whole.
 	if !strings.HasPrefix(text, prefix) {
 		prefix = strings.TrimRightFunc(safePrefix(text, prefix), unicode.IsSpace)
-		c.retireAfter(len(prefix))
+		prefix = strings.TrimRightFunc(prefix[:c.retireAfter(len(prefix))], unicode.IsSpace)
 	}
 	retired := c.retiredIDs
 	surviving := len(c.forcedSegs) > 0

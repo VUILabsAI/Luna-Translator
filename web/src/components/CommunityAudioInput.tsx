@@ -1,12 +1,49 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { wavToPCM16Mono16k } from '../lib/backfillAudio'
 
-export const CommunityAudioContext = createContext<{pcm:Int16Array|null;busy:boolean;setBusy:(busy:boolean)=>void}>({pcm:null,busy:false,setBusy:()=>undefined})
+// The audio source of the next session. An unusable file stays selected until the user picks
+// another file or the microphone, so Start never falls back to the microphone by itself.
+type CommunityAudioSource =
+ | { kind: 'microphone' }
+ | { kind: 'loading'; name: string }
+ | { kind: 'file'; name: string; pcm: Int16Array }
+ | { kind: 'invalid'; name: string; error: string }
+
+// `blocked` says why Start has to wait; it is empty when the source can be used.
+export const CommunityAudioContext = createContext<{pcm:Int16Array|null;blocked:string;busy:boolean;setBusy:(busy:boolean)=>void}>({pcm:null,blocked:'',busy:false,setBusy:()=>undefined})
+
+async function readSource(file: File): Promise<CommunityAudioSource> {
+ try {
+  if (file.size > 20 * 1024 * 1024) throw new Error('文件不能超过 20 MiB')
+  const pcm = wavToPCM16Mono16k(new Uint8Array(await file.arrayBuffer()))
+  if (!pcm.length) throw new Error('音频为空')
+  return { kind: 'file', name: file.name, pcm }
+ } catch (err) {
+  return { kind: 'invalid', name: file.name, error: err instanceof Error ? err.message : '无法读取音频' }
+ }
+}
+
+function blockedReason(source: CommunityAudioSource) {
+ if (source.kind === 'loading') return `正在读取 ${source.name}，请稍候再开始。`
+ if (source.kind === 'invalid') return `无法使用 ${source.name}：${source.error}。请重新选择 WAV 文件，或改用麦克风。`
+ return ''
+}
+
 export function CommunityAudioProvider({children}:{children:ReactNode}){
- const [pcm,setPCM]=useState<Int16Array|null>(null)
+ const [source,setSource]=useState<CommunityAudioSource>({kind:'microphone'})
  const [busy,setBusy]=useState(false)
- const [name,setName]=useState('')
- const [error,setError]=useState('')
- const value=useMemo(()=>({pcm,busy,setBusy}),[pcm,busy])
- return <CommunityAudioContext.Provider value={value}>{window.location.pathname==='/'&&<div className="community-audio-input"><label>音频输入 <select aria-label="社区版音频输入" disabled={busy} value={pcm?'file':'microphone'} onChange={()=>{setPCM(null);setName('')}}><option value="microphone">麦克风</option>{pcm&&<option value="file">WAV 文件</option>}</select></label><label>或选择 WAV 文件 <input aria-label="选择 WAV 测试音频" type="file" accept=".wav,audio/wav" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('文件不能超过 20 MiB');const next=wavToPCM16Mono16k(new Uint8Array(await file.arrayBuffer()));if(!next.length)throw new Error('音频为空');setPCM(next);setName(file.name);setError('')}catch(err){setPCM(null);setError(err instanceof Error?err.message:'无法读取音频')}}}/></label>{name&&<span role="status">已选择 {name}，点击开始同传后按实时速度发送，不使用麦克风。</span>}{error&&<span role="alert">{error}</span>}</div>}{children}</CommunityAudioContext.Provider>
+ const selection=useRef(0)
+ const pcm=source.kind==='file'?source.pcm:null
+ const blocked=blockedReason(source)
+ const value=useMemo(()=>({pcm,blocked,busy,setBusy}),[pcm,blocked,busy])
+ const chooseMicrophone=()=>{selection.current+=1;setSource({kind:'microphone'})}
+ const selectFile=async (file:File|undefined)=>{
+  if(!file)return
+  const current=++selection.current
+  setSource({kind:'loading',name:file.name})
+  const next=await readSource(file)
+  // A later choice wins over a file that took longer to read.
+  if(current===selection.current)setSource(next)
+ }
+ return <CommunityAudioContext.Provider value={value}>{window.location.pathname==='/'&&<div className="community-audio-input"><label>音频输入 <select aria-label="社区版音频输入" disabled={busy} value={source.kind==='microphone'?'microphone':'file'} onChange={chooseMicrophone}><option value="microphone">麦克风</option>{source.kind!=='microphone'&&<option value="file">WAV 文件</option>}</select></label><label>或选择 WAV 文件 <input aria-label="选择 WAV 测试音频" type="file" accept=".wav,audio/wav" disabled={busy} onChange={e=>{void selectFile(e.target.files?.[0])}}/></label>{source.kind==='file'&&<span role="status">已选择 {source.name}，点击开始同传后按实时速度发送，不使用麦克风。</span>}{source.kind==='loading'&&<span role="status">{blocked}</span>}{source.kind==='invalid'&&<span role="alert">{blocked}</span>}</div>}{children}</CommunityAudioContext.Provider>
 }

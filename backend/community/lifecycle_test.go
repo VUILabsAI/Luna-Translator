@@ -1,9 +1,11 @@
 package community
 
 import (
+	"context"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"simultrans/core"
 	"strings"
 	"testing"
 	"time"
@@ -38,6 +40,66 @@ func TestSessionStartedAnnouncesTimeLimit(t *testing.T) {
 	waitForSlotsDrained(t, app)
 	if started.TimeLimitMs != sessionTimeout.Milliseconds() || started.StartedAtMs < before || started.StartedAtMs > received {
 		t.Fatalf("session_started does not announce the session limit: %+v", started)
+	}
+}
+
+// lastWordsProvider still owes a translation when its input ends.
+type lastWordsProvider struct{}
+
+func (lastWordsProvider) Name() string { return "last-words-test" }
+func (lastWordsProvider) Ready() bool  { return true }
+func (lastWordsProvider) Run(ctx context.Context, _ core.SessionConfig, input <-chan []byte, out chan<- core.Event) error {
+	for range input {
+	}
+	select {
+	case <-time.After(350 * time.Millisecond):
+		out <- core.Event{Type: "translation_done", Text: "last words"}
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func TestTimeLimitLetsProvidersFinish(t *testing.T) {
+	prev := sessionTimeout
+	sessionTimeout = 250 * time.Millisecond
+	t.Cleanup(func() { sessionTimeout = prev })
+	for _, tc := range []struct {
+		name    string
+		stopped bool
+	}{{"speaking at the limit", false}, {"stopped before the limit", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			app := testApp(t, dir)
+			app.providers["demo"] = lastWordsProvider{}
+			ws := dialCommunityStream(t, app, "demo")
+			if tc.stopped {
+				_ = ws.WriteJSON(map[string]string{"type": "stop"})
+			}
+			ending, translated := false, false
+			for {
+				var event struct{ Type, Reason, State, Text string }
+				if err := ws.ReadJSON(&event); err != nil {
+					t.Fatalf("session was cut off: ending=%t translated=%t: %v", ending, translated, err)
+				}
+				if event.Type == "session_ending" && event.Reason == "session_time_limit" {
+					ending = true
+					// The Web client answers with stop and may have audio in flight.
+					_ = ws.WriteMessage(websocket.BinaryMessage, make([]byte, 3200))
+					_ = ws.WriteJSON(map[string]string{"type": "stop"})
+				}
+				translated = translated || event.Text == "last words"
+				if event.State == "finished" {
+					break
+				}
+			}
+			if ending == tc.stopped || !translated {
+				t.Fatalf("session_ending=%t translated=%t", ending, translated)
+			}
+			if entries, _ := os.ReadDir(filepath.Join(dir, "audio")); len(entries) != 0 {
+				t.Fatalf("archived a session without input: %v", entries)
+			}
+		})
 	}
 }
 
