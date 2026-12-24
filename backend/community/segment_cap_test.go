@@ -171,7 +171,7 @@ func TestSegmentCapRevisionThenFinalDoesNotMutilateWords(t *testing.T) {
 	}
 }
 
-func TestSegmentCapFinalRepunctuatedAfterForcedCutTrimsAtBoundary(t *testing.T) {
+func TestSegmentCapFinalRepunctuatedAfterForcedCutReplacesSegment(t *testing.T) {
 	c := newSegmentCap(10)
 	c.process(upd("Alpha beta, gamma, delta"), 0)
 	out := c.process(upd("Alpha beta, gamma, delta"), 11000)
@@ -179,11 +179,8 @@ func TestSegmentCapFinalRepunctuatedAfterForcedCutTrimsAtBoundary(t *testing.T) 
 		t.Fatalf("expected forced cut: %+v", out)
 	}
 	out = c.process(fin("Alpha beta. Gamma, delta.", "Alpha beta. Gamma, delta."), 12000)
-	if len(out) != 1 {
-		t.Fatalf("unexpected final: %+v", out)
-	}
-	if strings.Contains(out[0].SegmentText, "Alpha") || strings.Contains(out[0].SegmentText, "beta") {
-		t.Fatalf("delivered text duplicated: %q", out[0].SegmentText)
+	if len(out) != 1 || out[0].SegmentText != "Alpha beta. Gamma, delta." || !slices.Equal(out[0].ReplaceSegmentIDs, []string{"seg-cap1"}) {
+		t.Fatalf("the changed segment must be replaced as a whole: %+v", out)
 	}
 	// No common boundary: the final is forwarded untouched.
 	c = newSegmentCap(10)
@@ -425,5 +422,72 @@ func TestSegmentCapRevisionRetiresSupersededForcedSegments(t *testing.T) {
 	got = c2.process(fin("Alpha beta, help me.", "Alpha beta, help me."), 25000)
 	if len(got) != 1 || got[0].SegmentText != "help me." || !slices.Equal(got[0].ReplaceSegmentIDs, []string{"seg-cap2"}) {
 		t.Fatalf("only superseded second forced cut should be retired: %+v", got)
+	}
+}
+
+func TestSegmentCapCorrectionInsideForcedSegmentsKeepsTranscript(t *testing.T) {
+	type step struct {
+		text string
+		ms   int64
+	}
+	for name, tc := range map[string]struct {
+		updates []step
+		final   step
+		want    []string // "[start-end] text" of the segments a client is left with
+	}{
+		"final corrects the only segment": {
+			updates: []step{{"Pay fifteen dollars, then", 0}, {"Pay fifteen dollars, then leave", 11000}},
+			final:   step{"Pay fifty dollars, then leave.", 13000},
+			want:    []string{"[0-13000] Pay fifty dollars, then leave."},
+		},
+		"final corrects the second segment": {
+			updates: []step{
+				{"Alpha beta,", 0},
+				{"Alpha beta, pay", 11000},
+				{"Alpha beta, pay fifteen dollars, then leave", 22000},
+			},
+			final: step{"Alpha beta, pay fifty dollars, then leave.", 25000},
+			want:  []string{"[0-11000] Alpha beta,", "[11000-25000] pay fifty dollars, then leave."},
+		},
+		"update corrects the second segment before the next cut": {
+			updates: []step{
+				{"Alpha beta,", 0},
+				{"Alpha beta, pay", 11000},
+				{"Alpha beta, pay fifteen dollars, then leave", 22000},
+				{"Alpha beta, pay fifty dollars, then leave", 23000},
+				{"Alpha beta, pay fifty dollars, then leave now", 34000},
+			},
+			final: step{"Alpha beta, pay fifty dollars, then leave now.", 36000},
+			want:  []string{"[0-11000] Alpha beta,", "[11000-34000] pay fifty dollars,", "[34000-36000] then leave now."},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newSegmentCap(10)
+			var ids, segments []string
+			receive := func(events []core.Event) {
+				for _, e := range events {
+					if e.Type != "source_done" {
+						continue
+					}
+					for _, id := range e.ReplaceSegmentIDs {
+						if i := slices.Index(ids, id); i >= 0 {
+							ids, segments = slices.Delete(ids, i, i+1), slices.Delete(segments, i, i+1)
+						}
+					}
+					ids = append(ids, e.SegmentID)
+					segments = append(segments, fmt.Sprintf("[%d-%d] %s", *e.StartMs, *e.EndMs, e.SegmentText))
+				}
+			}
+			for _, u := range tc.updates {
+				receive(c.process(upd(u.text), u.ms))
+			}
+			start, end := int64(0), tc.final.ms
+			final := fin(tc.final.text, tc.final.text)
+			final.StartMs, final.EndMs = &start, &end
+			receive(c.process(final, tc.final.ms))
+			if !slices.Equal(segments, tc.want) {
+				t.Fatalf("segments:\n got %q\nwant %q", segments, tc.want)
+			}
+		})
 	}
 }
