@@ -57,6 +57,7 @@ class LunaCommunityController(private val appContext: Context) {
     private var accessToken: String? = null
     private var activeSocket: WebSocket? = null
     private var audioBridge: AndroidAudioBridge? = null
+    private var drainingBridge: AndroidAudioBridge? = null
     private var sessionJob: Job? = null
 
     fun setAddress(value: String) = _state.update { it.copy(address = value) }
@@ -82,6 +83,7 @@ class LunaCommunityController(private val appContext: Context) {
         val next = !_state.value.muted
         _state.update { it.copy(muted = next) }
         audioBridge?.setMuted(next)
+        drainingBridge?.setMuted(next)
     }
 
     fun connect() {
@@ -125,6 +127,7 @@ class LunaCommunityController(private val appContext: Context) {
 
     fun disconnect() {
         if (_state.value.busy) return
+        closeDrainingBridge()
         api?.close()
         api = null
         accessToken = null
@@ -145,6 +148,7 @@ class LunaCommunityController(private val appContext: Context) {
         val token = accessToken ?: return
         if (!current.canStart) return
         if (sample && current.provider != "demo") return
+        closeDrainingBridge()
 
         _state.update {
             it.copy(
@@ -265,6 +269,7 @@ class LunaCommunityController(private val appContext: Context) {
 
     fun destroy() {
         cleanupActiveSession()
+        closeDrainingBridge()
         api?.close()
         scope.cancel()
     }
@@ -285,6 +290,13 @@ class LunaCommunityController(private val appContext: Context) {
     }
 
     private fun finishSessionCleanly() {
+        // The server says "finished" once it has sent all audio, not once it was heard.
+        audioBridge?.let {
+            closeDrainingBridge()
+            it.finishPlayback()
+            drainingBridge = it
+            audioBridge = null
+        }
         cleanupActiveSession()
         _state.update {
             it.copy(
@@ -304,6 +316,11 @@ class LunaCommunityController(private val appContext: Context) {
                 error = message,
             )
         }
+    }
+
+    private fun closeDrainingBridge() {
+        drainingBridge?.close()
+        drainingBridge = null
     }
 
     private fun cleanupActiveSession() {
