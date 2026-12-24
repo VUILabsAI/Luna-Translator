@@ -652,3 +652,119 @@ func TestFinishWaitsForActiveResponseAfterBenignShutdownErrors(t *testing.T) {
 		}
 	})
 }
+
+// runStopSession speaks for 160 ms and then ends the input. onMessage answers every
+// message of the client; it returns false to stop reading.
+func runStopSession(t *testing.T, onMessage func(ws *websocket.Conn, typeName string) bool) (error, []core.Event) {
+	t.Helper()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ws, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer ws.Close()
+		_ = ws.SetReadDeadline(time.Now().Add(5 * time.Second))
+		for {
+			var msg map[string]any
+			if err := ws.ReadJSON(&msg); err != nil {
+				return
+			}
+			typeName, _ := msg["type"].(string)
+			if !onMessage(ws, typeName) {
+				return
+			}
+		}
+	}))
+	defer upstream.Close()
+
+	adapter := Adapter{APIKey: "sk-test-fixture", Endpoint: "ws" + strings.TrimPrefix(upstream.URL, "http")}
+	audio := make(chan []byte, 1)
+	events := make(chan core.Event)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		err := adapter.Run(ctx, core.SessionConfig{SourceLanguage: "en", TargetLanguage: "zh"}, audio, events)
+		close(events)
+		done <- err
+	}()
+	audio <- make([]byte, 5120)
+	stopped := false
+	var got []core.Event
+	for ev := range events {
+		got = append(got, ev)
+		// The server has heard the audio, so the client may stop now.
+		if ev.Type == "source_update" && !stopped {
+			stopped = true
+			close(audio)
+		}
+	}
+	return <-done, got
+}
+
+func eventIndex(events []core.Event, match func(core.Event) bool) int {
+	for i, ev := range events {
+		if match(ev) {
+			return i
+		}
+	}
+	return -1
+}
+
+func requireTranslatedThenFinished(t *testing.T, err error, events []core.Event, text string) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	translated := eventIndex(events, func(ev core.Event) bool { return ev.Type == "translation_done" && strings.HasSuffix(ev.Text, text) })
+	finished := eventIndex(events, func(ev core.Event) bool { return ev.Type == "state" && ev.State == "finished" })
+	if translated < 0 || finished < translated {
+		t.Fatalf("want %q translated before finished, got translated=%d finished=%d events=%+v", text, translated, finished, events)
+	}
+}
+
+// Committing audio does not make the model respond. With the previous sentence still being
+// translated at Stop, the last one needs its own request once that translation is done.
+func TestStopDuringResponseTranslatesLastSentence(t *testing.T) {
+	err, events := runStopSession(t, func(ws *websocket.Conn, typeName string) bool {
+		switch typeName {
+		case "input_audio_buffer.append":
+			_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+			_ = ws.WriteJSON(map[string]any{"type": "conversation.item.input_audio_transcription.delta", "delta": "First"})
+		case "input_audio_buffer.commit":
+			_ = ws.WriteJSON(map[string]any{"type": "input_audio_buffer.committed", "item_id": "in_2"})
+			_ = ws.WriteJSON(map[string]any{"type": "response.output_audio_transcript.done", "item_id": "out_1", "transcript": "第一。"})
+			_ = ws.WriteJSON(map[string]any{"type": "response.done"})
+		case "response.create":
+			_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+			_ = ws.WriteJSON(map[string]any{"type": "response.output_audio_transcript.done", "item_id": "out_2", "transcript": "最后。"})
+			_ = ws.WriteJSON(map[string]any{"type": "response.done"})
+		}
+		return true
+	})
+	requireTranslatedThenFinished(t, err, events, "最后。")
+}
+
+// The server commits a finished sentence itself. When Stop follows right after, its response
+// can start while the adapter is already waiting for late transcripts.
+func TestStopWaitsForResponseThatStartsLate(t *testing.T) {
+	old := lateTranscriptDrain
+	lateTranscriptDrain = 300 * time.Millisecond
+	defer func() { lateTranscriptDrain = old }()
+
+	err, events := runStopSession(t, func(ws *websocket.Conn, typeName string) bool {
+		if typeName != "input_audio_buffer.append" {
+			return true
+		}
+		_ = ws.WriteJSON(map[string]any{"type": "input_audio_buffer.committed", "item_id": "in_1"})
+		_ = ws.WriteJSON(map[string]any{"type": "conversation.item.input_audio_transcription.delta", "delta": "Last"})
+		time.Sleep(100 * time.Millisecond)
+		_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+		time.Sleep(400 * time.Millisecond)
+		_ = ws.WriteJSON(map[string]any{"type": "response.output_audio_transcript.done", "item_id": "out_1", "transcript": "最后。"})
+		_ = ws.WriteJSON(map[string]any{"type": "response.done"})
+		return true
+	})
+	requireTranslatedThenFinished(t, err, events, "最后。")
+}

@@ -30,6 +30,7 @@ const (
 	inputSampleRate        = 16000
 	realtimeSampleRate     = 24000
 	minCommitSamples       = realtimeSampleRate / 10 // 100ms minimum buffer required by OpenAI Realtime commit
+	finishResponseTimeout  = 45 * time.Second
 )
 
 // lateTranscriptDrain is how long finishSession keeps reading after the last response
@@ -238,50 +239,54 @@ func (a Adapter) finishSession(
 	if state.consumeServerCommitted() {
 		uncommittedSamples = 0
 	}
+	// Committing audio does not make the model respond, so the last sentence needs a request.
+	// There can only be one response at a time: it has to wait for the active one.
+	requestLast := false
 	if uncommittedSamples >= minCommitSamples {
 		if err := writeJSON(map[string]any{"type": "input_audio_buffer.commit"}); err != nil {
 			return fmt.Errorf("commit OpenAI audio buffer: %w", err)
 		}
-		if !state.isResponseActive() {
-			state.expectResponse()
-			if err := writeJSON(map[string]any{"type": "response.create"}); err != nil {
-				return fmt.Errorf("request final OpenAI response: %w", err)
-			}
-		}
+		requestLast = true
 	}
 
-	// Wait for any in-flight or just-requested response to finish, then allow a brief drain
-	// window for late input_audio_transcription.completed events before closing cleanly.
-	timeout := time.NewTimer(45 * time.Second)
+	// Wait until no response is in flight, then allow a brief drain window for late
+	// input_audio_transcription.completed events before closing cleanly. A response can
+	// still start in that window, for a sentence the server committed itself.
+	timeout := time.NewTimer(finishResponseTimeout)
 	defer timeout.Stop()
-	for !state.isIdle() {
+	var drain <-chan time.Time
+	for {
+		if !state.isIdle() {
+			drain = nil
+		} else if requestLast {
+			requestLast = false
+			if !state.wasCommitRejected() {
+				state.expectResponse()
+				if err := writeJSON(map[string]any{"type": "response.create"}); err != nil {
+					return fmt.Errorf("request final OpenAI response: %w", err)
+				}
+				timeout.Reset(finishResponseTimeout)
+			}
+			continue
+		} else if drain == nil {
+			drain = time.After(lateTranscriptDrain)
+		}
+
 		select {
 		case err := <-readDone:
-			return err
+			if err != nil {
+				return err
+			}
+			return emitEvent(ctx, events, core.Event{Type: "state", State: "finished"})
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-timeout.C:
 			return errors.New("OpenAI Realtime completion timed out")
 		case <-state.notify():
+		case <-drain:
+			return emitEvent(ctx, events, core.Event{Type: "state", State: "finished"})
 		}
 	}
-
-	drain := time.NewTimer(lateTranscriptDrain)
-	defer drain.Stop()
-	select {
-	case err := <-readDone:
-		if err != nil {
-			return err
-		}
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-drain.C:
-	}
-
-	if err := emitEvent(ctx, events, core.Event{Type: "state", State: "finished"}); err != nil {
-		return err
-	}
-	return nil
 }
 
 func (a Adapter) sessionUpdatePayload(config core.SessionConfig) map[string]any {
@@ -393,7 +398,7 @@ func (a Adapter) readEvents(
 				if isActiveResponseError(payload) {
 					state.markResponseActive(true)
 				} else {
-					state.clearExpectedResponse()
+					state.markCommitRejected()
 				}
 				continue
 			}
@@ -426,6 +431,7 @@ type sessionTracker struct {
 	responseActive    bool
 	responseRequested bool
 	serverCommitted   bool
+	commitRejected    bool
 	ch                chan struct{}
 }
 
@@ -475,11 +481,18 @@ func (s *sessionTracker) expectResponse() {
 	s.mu.Unlock()
 }
 
-func (s *sessionTracker) clearExpectedResponse() {
+func (s *sessionTracker) markCommitRejected() {
 	s.mu.Lock()
+	s.commitRejected = true
 	s.responseRequested = false
 	s.mu.Unlock()
 	s.signal()
+}
+
+func (s *sessionTracker) wasCommitRejected() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.commitRejected
 }
 
 func (s *sessionTracker) markResponseActive(active bool) {
@@ -488,12 +501,6 @@ func (s *sessionTracker) markResponseActive(active bool) {
 	s.responseRequested = false
 	s.mu.Unlock()
 	s.signal()
-}
-
-func (s *sessionTracker) isResponseActive() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.responseActive || s.responseRequested
 }
 
 func (s *sessionTracker) isIdle() bool {
