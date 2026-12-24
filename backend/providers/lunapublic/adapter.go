@@ -85,7 +85,17 @@ func (a Adapter) Run(ctx context.Context, cfg core.SessionConfig, audio <-chan [
 	}
 	done := make(chan error, 1)
 	started := make(chan struct{})
-	go func() { done <- receive(ctx, ws, events, started, start.VoiceMode) }()
+	readerExited := make(chan struct{})
+	go func() {
+		defer close(readerExited)
+		done <- receive(ctx, ws, events, started, start.VoiceMode)
+	}()
+	// The reader must be gone before Run returns: the caller may close `events` right after.
+	defer func() {
+		cancel()
+		_ = ws.Close()
+		<-readerExited
+	}()
 	select {
 	case <-ctx.Done():
 		return ctx.Err()

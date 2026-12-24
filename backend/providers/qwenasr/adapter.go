@@ -74,8 +74,16 @@ func (a Adapter) Run(
 	}
 
 	readDone := make(chan error, 1)
+	readerExited := make(chan struct{})
 	go func() {
+		defer close(readerExited)
 		readDone <- readEvents(ctx, connection, events)
+	}()
+	// The reader must be gone before Run returns: the caller may close `events` right after.
+	defer func() {
+		cancel()
+		_ = connection.Close()
+		<-readerExited
 	}()
 
 	for {

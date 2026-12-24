@@ -184,8 +184,16 @@ func (a Adapter) Run(ctx context.Context, config core.SessionConfig, audio <-cha
 
 	state := newSessionTracker()
 	readDone := make(chan error, 1)
+	readerExited := make(chan struct{})
 	go func() {
+		defer close(readerExited)
 		readDone <- a.readEvents(runCtx, conn, events, state)
+	}()
+	// The reader must be gone before Run returns: the caller may close `events` right after.
+	defer func() {
+		cancel()
+		_ = conn.Close()
+		<-readerExited
 	}()
 
 	resampler := newPCM16Resampler16To24()

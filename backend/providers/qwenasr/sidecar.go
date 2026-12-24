@@ -908,6 +908,12 @@ func runResettableSource(
 ) error {
 	committed := ""
 	var session *resettableSourceSession
+	// Only a cancelled context leaves a session here. It still holds `events`, so wait for it.
+	defer func() {
+		if session != nil {
+			<-session.done
+		}
+	}()
 	var lastReportedErr error
 	reconnectFailures := 0
 	retryAt := time.Time{}
