@@ -145,6 +145,11 @@ func TestNormalizerPreservesAudioResponseIdentity(t *testing.T) {
 	if event.AudioDurationMs == nil || *event.AudioDurationMs != 1000.0/aliyunOutputSampleRate {
 		t.Fatalf("audio duration was not derived from documented PCM16/24kHz: %#v", event)
 	}
+
+	done, ok := normalizeEvent("response.audio.done", map[string]any{"response_id": "response-7"})
+	if !ok || done.Type != "audio_done" || done.SegmentID != event.SegmentID {
+		t.Fatalf("end of the response audio: %#v, %v", done, ok)
+	}
 }
 
 func TestNormalizerDoesNotTreatEventIDAsSegmentIdentity(t *testing.T) {

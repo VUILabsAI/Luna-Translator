@@ -285,6 +285,9 @@ func (n *streamNormalizer) normalize(typeName string, payload map[string]any) (c
 			SegmentID:       firstString(payload, "item_id", "response_id"),
 			AudioDurationMs: pcm16Base64DurationMs(audio, aliyunOutputSampleRate),
 		}, true
+	case "response.audio.done":
+		segmentID := firstString(payload, "item_id", "response_id")
+		return core.Event{Type: "audio_done", SegmentID: segmentID}, segmentID != ""
 	case "session.updated":
 		return core.Event{Type: "state", State: "ready", VoiceMode: n.readyVoiceMode}, true
 	case "session.finished":

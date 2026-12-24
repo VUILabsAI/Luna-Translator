@@ -94,8 +94,11 @@ func TestStreamNormalizer(t *testing.T) {
 		t.Fatalf("audio: %+v", evs)
 	}
 	evs = n.normalize(map[string]any{"serverContent": map[string]any{"turnComplete": true}})
-	if len(evs) != 2 || evs[0].Type != "source_done" || evs[0].Text != "Hello" || evs[1].Type != "translation_done" || evs[1].Text != "你好" || n.pending {
+	if len(evs) != 3 || evs[0].Type != "source_done" || evs[0].Text != "Hello" || evs[1].Type != "translation_done" || evs[1].Text != "你好" || n.pending {
 		t.Fatalf("turnComplete: %+v", evs)
+	}
+	if evs[2].Type != "audio_done" || evs[2].SegmentID != evs[1].SegmentID {
+		t.Fatalf("turnComplete must end the audio of its segment: %+v", evs)
 	}
 	if evs = n.normalize(map[string]any{"goAway": map[string]any{"timeLeft": "10s"}}); len(evs) != 0 {
 		t.Fatalf("goAway should be ignored: %+v", evs)
@@ -751,6 +754,23 @@ func TestInterruptedKeepsSegmentUntilTurnComplete(t *testing.T) {
 	evs = n.normalize(contentMsg(map[string]any{"turnComplete": true}))
 	if len(evs) != 1 || evs[0].SegmentID != "gemini-1" {
 		t.Fatalf("next turn: %+v", evs)
+	}
+}
+
+func TestInterruptedEndsAudioOnce(t *testing.T) {
+	n := &streamNormalizer{}
+	audio := contentMsg(map[string]any{"modelTurn": map[string]any{"parts": []any{
+		map[string]any{"inlineData": map[string]any{"mimeType": "audio/pcm;rate=24000", "data": "AAA="}},
+	}}})
+	for _, segmentID := range []string{"gemini-0", "gemini-1"} {
+		n.normalize(audio)
+		evs := n.normalize(contentMsg(map[string]any{"interrupted": true}))
+		if len(evs) != 1 || evs[0].Type != "audio_done" || evs[0].SegmentID != segmentID {
+			t.Fatalf("interrupted: %+v", evs)
+		}
+		if evs = n.normalize(contentMsg(map[string]any{"turnComplete": true})); len(evs) != 0 {
+			t.Fatalf("turnComplete after interrupted: %+v", evs)
+		}
 	}
 }
 

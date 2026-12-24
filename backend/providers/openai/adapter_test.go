@@ -213,6 +213,14 @@ func TestStreamNormalizerGAAndLegacyEvents(t *testing.T) {
 	if !ok || ev.Type != "audio" || ev.Audio != b64 || ev.AudioDurationMs == nil || math.Abs(*ev.AudioDurationMs-10.0) > 0.01 {
 		t.Fatalf("audio delta: %+v %v", ev, ok)
 	}
+
+	// End of a sentence's audio, under the same ID as its deltas
+	for _, typeName := range []string{"response.output_audio.done", "response.audio.done"} {
+		ev, ok = n.normalize(typeName, map[string]any{"response_id": "resp_1", "item_id": "item_9"})
+		if !ok || ev.Type != "audio_done" || ev.SegmentID != "item_9" {
+			t.Fatalf("%s: %+v %v", typeName, ev, ok)
+		}
+	}
 }
 
 func TestAdapterRunEndToEndMock(t *testing.T) {

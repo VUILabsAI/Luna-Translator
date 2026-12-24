@@ -581,6 +581,10 @@ func (n *streamNormalizer) normalize(typeName string, payload map[string]any) (c
 			AudioDurationMs: pcm16Base64DurationMs(audio, realtimeSampleRate),
 		}, true
 
+	case "response.output_audio.done", "response.audio.done":
+		segmentID := firstString(payload, "item_id", "response_id")
+		return core.Event{Type: "audio_done", SegmentID: segmentID}, segmentID != ""
+
 	default:
 		return core.Event{}, false
 	}

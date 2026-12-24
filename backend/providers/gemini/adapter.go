@@ -621,6 +621,7 @@ type streamNormalizer struct {
 	pending              bool // output generation in flight (cleared by turnComplete/interrupted)
 	segmentUsed          bool // current segment has audio or text, so it must not be skipped
 	interrupted          bool // segment was interrupted; its ID is kept until turnComplete or the next generation
+	audioOpen            bool // current segment has audio without an audio_done yet
 	segment              int
 	sourceCommitted      string
 	sourceDraft          string
@@ -674,6 +675,7 @@ func (n *streamNormalizer) normalize(payload map[string]any) []core.Event {
 			n.startGeneration()
 			n.segmentUsed = true
 			n.pending = true
+			n.audioOpen = true
 			out = append(out, core.Event{
 				Type:            "audio",
 				Audio:           data,
@@ -685,15 +687,22 @@ func (n *streamNormalizer) normalize(payload map[string]any) []core.Event {
 	// generationComplete is not a turn boundary: it precedes turnComplete, and late input
 	// transcription may still arrive between the two. turnComplete closes the segment;
 	// interrupted only commits the drafts and keeps the segment ID until the turn ends.
-	if done, _ := content["turnComplete"].(bool); done {
+	segmentID := n.segmentID()
+	done, _ := content["turnComplete"].(bool)
+	cut, _ := content["interrupted"].(bool)
+	if done {
 		out = append(out, n.flush()...)
 		n.pending = false
-	} else if cut, _ := content["interrupted"].(bool); cut {
+	} else if cut {
 		// interrupted is normally followed by turnComplete, and late input transcription may
 		// arrive in between: commit what exists but keep the segment ID until the turn ends.
 		out = append(out, n.commitDrafts()...)
 		n.pending = false
 		n.interrupted = n.interrupted || n.segmentUsed
+	}
+	if (done || cut) && n.audioOpen {
+		n.audioOpen = false
+		out = append(out, core.Event{Type: "audio_done", SegmentID: segmentID})
 	}
 	return out
 }
