@@ -210,7 +210,9 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 	}()
 	ws.SetReadLimit(1 << 20)
-	_ = ws.SetReadDeadline(time.Now().Add(sessionTimeout))
+	// The context below ends the session and closes the socket. A read deadline
+	// of the same length would race with it and look like a lost connection.
+	_ = ws.SetReadDeadline(time.Time{})
 	ctx, cancel := context.WithTimeout(r.Context(), sessionTimeout)
 	defer cancel()
 	startedAt := time.Now()
@@ -233,14 +235,30 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	done := make(chan struct{})
 	var workers sync.WaitGroup
 	var inputs []providerInput
+	// The optional ASR only adds the source transcript, so it has its own
+	// context: when it stalls it is given up and the translation goes on.
+	var asrInput *providerInput
+	asrCtx, cancelASR := context.WithCancel(ctx)
+	defer cancelASR()
+	giveUpASR := func() {
+		log.Printf("community session %s: %s stalled and was stopped", frame.SessionID, a.asr.Name())
+		cancelASR()
+	}
 	var inputBytes atomic.Int64
 	provider := a.providers[frame.Provider]
 	run := func(p core.Provider, language string, asr bool) {
-		input := providerInput{audio: make(chan []byte, 64), done: make(chan struct{})}
-		inputs = append(inputs, input)
-		workers.Add(1)
+		ctx, input := ctx, providerInput{audio: make(chan []byte, 64), done: make(chan struct{})}
+		if asr {
+			ctx, input.audio = asrCtx, make(chan []byte, asrInputChunks)
+			asrInput = &input
+		} else {
+			inputs = append(inputs, input)
+			workers.Add(1)
+		}
 		go func() {
-			defer workers.Done()
+			if !asr {
+				defer workers.Done()
+			}
 			defer close(input.done)
 			local := make(chan core.Event, 64)
 			segCap := newSegmentCap(a.cfg.MaxSegmentSeconds)
@@ -305,7 +323,35 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	if frame.Provider == "luna" && a.asr.Ready() {
 		run(a.asr, frame.TargetLanguages[0], true)
 	}
-	go func() { workers.Wait(); close(done) }()
+	asrStopped := core.Event{Type: "asr_error", TargetLanguage: frame.TargetLanguages[0]}
+	stopping := make(chan struct{})
+	go func() {
+		defer close(done)
+		workers.Wait()
+		if asrInput == nil {
+			return
+		}
+		select {
+		case <-asrInput.done:
+			return
+		case <-ctx.Done():
+			return
+		case <-stopping:
+		}
+		timer := time.NewTimer(asrFinishTimeout)
+		defer timer.Stop()
+		select {
+		case <-asrInput.done:
+		case <-ctx.Done():
+		case <-timer.C:
+			giveUpASR()
+			<-asrInput.done
+			select {
+			case events <- asrStopped:
+			case <-ctx.Done():
+			}
+		}
+	}()
 	_ = ws.WriteJSON(map[string]any{
 		"type": "session_started", "sessionId": frame.SessionID, "eventSchemaVersion": 1,
 		"timeLimitMs": sessionTimeout.Milliseconds(), "startedAtMs": startedAt.UnixMilli(),
@@ -455,7 +501,12 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		case p := <-incoming:
 			if p.err != nil {
 				if len(failed) == 0 {
-					publishOverlayTerminal("disconnected")
+					// The timeout closes the socket, so this can arrive before ctx.Done.
+					if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+						publishOverlayTerminal("timeout")
+					} else {
+						publishOverlayTerminal("disconnected")
+					}
 				}
 				return
 			}
@@ -475,6 +526,10 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					for _, input := range inputs {
 						close(input.audio)
 					}
+					if asrInput != nil {
+						close(asrInput.audio)
+					}
+					close(stopping)
 					finishDeadline = time.After(finishTimeout)
 				}
 				continue
@@ -489,6 +544,17 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 			buffers["input"].Write(p.data)
 			inputBytes.Add(int64(len(p.data)))
+			if asrInput != nil && asrCtx.Err() == nil {
+				select {
+				case <-asrInput.done:
+				case asrInput.audio <- p.data:
+				default:
+					giveUpASR()
+					if !handle(asrStopped) {
+						return
+					}
+				}
+			}
 			for _, input := range inputs {
 				select {
 				case <-input.done:
@@ -560,7 +626,14 @@ var maxArchiveBytes = 64 << 20
 var (
 	sessionTimeout = 30 * time.Minute
 	finishTimeout  = 195 * time.Second
+	// asrFinishTimeout is how long the optional ASR may take to finish after
+	// Stop once every translation is done.
+	asrFinishTimeout = 10 * time.Second
 )
+
+// asrInputChunks is how many audio chunks may wait for the optional ASR, for
+// example while it connects: about 10 s of the browser's 20 ms chunks.
+const asrInputChunks = 512
 
 func wav(pcm []byte, rate int) []byte {
 	if rate == 0 {

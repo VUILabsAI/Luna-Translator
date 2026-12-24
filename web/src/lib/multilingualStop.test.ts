@@ -300,4 +300,90 @@ describe('WebSocket turn completion', () => {
     expect(sentMarkers(nextSocket)).toEqual([101, 202])
     await session.stop()
   })
+
+  it('replaces provisional text with shorter authoritative translation_done on cumulative providers', async () => {
+    const { session, socket, onSessionRecorded } = await start({ provider: 'aliyun', targetLanguages: ['en'] })
+    socket.receive({ type: 'translation_update', text: 'Pay fifteen tomorrow', targetLanguage: 'en' })
+    socket.receive({
+      type: 'translation_done',
+      text: 'Pay fifty',
+      segmentId: 'item_1',
+      segmentText: 'Pay fifty',
+      targetLanguage: 'en',
+    })
+    await session.stop()
+    socket.receive({ type: 'state', state: 'finished', targetLanguage: 'en' })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(onSessionRecorded).toHaveBeenCalledOnce()
+    const output = onSessionRecorded.mock.calls[0]?.[0].multilingualOutputs?.find(item => item.targetLanguage === 'en')
+    expect(output?.translationText).toBe('Pay fifty')
+    expect(output?.translationSegments?.map(seg => seg.text)).toEqual(['Pay fifty'])
+  })
+
+  it('replaces provisional text with a shorter prefix translation_done on cumulative providers', async () => {
+    const { session, socket, onSessionRecorded } = await start({ provider: 'aliyun', targetLanguages: ['en'] })
+    socket.receive({ type: 'translation_update', text: 'Pay fifteen tomorrow', targetLanguage: 'en' })
+    socket.receive({
+      type: 'translation_done',
+      text: 'Pay fifteen',
+      segmentId: 'item_1',
+      segmentText: 'Pay fifteen',
+      targetLanguage: 'en',
+    })
+    await session.stop()
+    socket.receive({ type: 'state', state: 'finished', targetLanguage: 'en' })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(onSessionRecorded).toHaveBeenCalledOnce()
+    const output = onSessionRecorded.mock.calls[0]?.[0].multilingualOutputs?.find(item => item.targetLanguage === 'en')
+    expect(output?.translationText).toBe('Pay fifteen')
+    expect(output?.translationSegments?.map(seg => seg.text)).toEqual(['Pay fifteen'])
+  })
+
+  it('preserves cumulative model_output on segment-only omni translation_done while still applying contradictory corrections', async () => {
+    const { session, socket, onSessionRecorded } = await start({
+      provider: 'vuilabs-qwen3simul-qwen',
+      targetLanguages: ['en'],
+    })
+    socket.receive({
+      type: 'model_output',
+      text: 'Good morning. Nice to meet you.',
+      modelOutputAuthoritative: true,
+      targetLanguage: 'en',
+    })
+    socket.receive({
+      type: 'translation_done',
+      text: 'Nice to meet you.',
+      segmentId: 'tts-2',
+      segmentText: 'Nice to meet you.',
+      targetLanguage: 'en',
+    })
+    await session.stop()
+    socket.receive({ type: 'state', state: 'finished', targetLanguage: 'en' })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(onSessionRecorded).toHaveBeenCalledOnce()
+    const output = onSessionRecorded.mock.calls[0]?.[0].multilingualOutputs?.find(item => item.targetLanguage === 'en')
+    expect(output?.translationText).toBe('Good morning. Nice to meet you.')
+
+    const second = await start({
+      provider: 'vuilabs-qwen3simul-qwen',
+      targetLanguages: ['en'],
+    })
+    second.socket.receive({ type: 'translation_update', text: 'Pay fifteen tomorrow', targetLanguage: 'en' })
+    second.socket.receive({
+      type: 'translation_done',
+      text: 'Pay fifty',
+      segmentId: 'tts-1',
+      segmentText: 'Pay fifty',
+      targetLanguage: 'en',
+    })
+    await second.session.stop()
+    second.socket.receive({ type: 'state', state: 'finished', targetLanguage: 'en' })
+    await vi.advanceTimersByTimeAsync(0)
+
+    const secondOutput = second.onSessionRecorded.mock.calls[0]?.[0].multilingualOutputs?.find(item => item.targetLanguage === 'en')
+    expect(secondOutput?.translationText).toBe('Pay fifty')
+  })
 })

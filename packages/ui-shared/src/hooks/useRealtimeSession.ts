@@ -740,7 +740,7 @@ function useWebSocketRealtimeSession(options: RealtimeSessionOptions): RealtimeS
       translationRef.current = nextTranslationSnapshot(
         translationRef.current,
         event,
-        isVUILabsOmniProvider(sessionMetaRef.current.provider),
+        isVUILabsOmniProvider(sessionMetaRef.current.provider) || Boolean(modelOutputTranslationRef.current),
       )
       setTranslation(translationRef.current)
       const displayUnits = upsertTranslationDisplayUnit(translationDisplayUnitsRef.current, event)

@@ -34,6 +34,7 @@ import {
   type VadTranscriptPair,
   type VadTranscriptPairState,
 } from '../lib/vadTranscriptPairs'
+import { isVUILabsOmniProvider } from '../languageCapabilities'
 import {
   applyOutputAudioStarts,
   nextTranslationSnapshot,
@@ -1171,7 +1172,10 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       if (event.type === 'translation_done' && output.firstStableTextLatency === null && receivedAtMs !== undefined) {
         output.firstStableTextLatency = receivedAtMs
       }
-      output.translation = nextTranslationSnapshot(output.translation, event, true)
+      const preserveLongerCumulativeSnapshot = isVUILabsOmniProvider(provider)
+        || isVUILabsOmniProvider(backendProvider)
+        || Boolean(output.modelOutputTranslation)
+      output.translation = nextTranslationSnapshot(output.translation, event, preserveLongerCumulativeSnapshot)
       output.segments = applyOutputAudioStarts(reconcileStreamingTranslationSegments(
         output.segments,
         output.translation,

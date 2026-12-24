@@ -17,10 +17,22 @@ import type {
   TranslationDisplayUnit,
 } from '../types/history'
 
+// Sentence end marks: the same set as splitCompletedSentences, including the
+// Arabic / Urdu ؟ (U+061F), ۔ (U+06D4) and ؛ (U+061B).
+const sentenceEndMarks = '。！？!?；;.\\u061F\\u06D4\\u061B'
+// Quotes and brackets that close the sentence before them. A » (U+00BB) only
+// closes when no letter follows it; in German »…« it opens the next sentence.
+const sentenceClosers = '(?:[”"\'’）)\\]】》」』]|\\s*\\u00BB(?=[\\s.,;:!?…)\\]"”\'’\\u00BB\\u060C\\u061B\\u061F\\u06D4\\u2013\\u2014-]|$))*'
+// A period between two digits is a decimal point, not a sentence boundary.
+// A run of end marks ("?!", "...") belongs to one sentence.
+const transcriptLinePattern = new RegExp(
+  `(?:[^${sentenceEndMarks}]|(?<=\\d)\\.(?=\\d))*(?:[${sentenceEndMarks}]+|$)${sentenceClosers}`,
+  'gu',
+)
+
 export function splitTranscriptLines(value: string) {
-  // A period between two digits is a decimal point, not a sentence boundary.
   return value.split(/\r\n?|\n/u)
-    .flatMap((line) => line.match(/(?:[^。！？!?；;.]|(?<=\d)\.(?=\d))+(?:[。！？!?；;.]|$)[”"’'）)\]】》」』]*/gu) || [])
+    .flatMap((line) => line.match(transcriptLinePattern) || [])
     .map((line) => line.trim())
     .filter(Boolean)
 }
@@ -243,6 +255,36 @@ export function reconcileTimedTranscriptPreview(
   }
 }
 
+function normalizeSnapshotWhitespace(value: string) {
+  return value.trim().replace(/\s+/gu, ' ')
+}
+
+function isSpaceDelimitedWordChar(ch: string | undefined) {
+  return Boolean(
+    ch
+    && /[\p{L}\p{N}]/u.test(ch)
+    && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(ch),
+  )
+}
+
+function containsSegmentUnit(snapshot: string, unit: string) {
+  const normalizedSnapshot = normalizeSnapshotWhitespace(snapshot)
+  const normalizedUnit = normalizeSnapshotWhitespace(unit)
+  if (!normalizedUnit || normalizedSnapshot.length <= normalizedUnit.length) return false
+  let fromIndex = 0
+  while (fromIndex <= normalizedSnapshot.length - normalizedUnit.length) {
+    const matchIndex = normalizedSnapshot.indexOf(normalizedUnit, fromIndex)
+    if (matchIndex < 0) return false
+    const before = matchIndex > 0 ? normalizedSnapshot[matchIndex - 1] : undefined
+    const after = normalizedSnapshot[matchIndex + normalizedUnit.length]
+    const startsOnBoundary = !isSpaceDelimitedWordChar(before) || !isSpaceDelimitedWordChar(normalizedUnit[0])
+    const endsOnBoundary = !isSpaceDelimitedWordChar(normalizedUnit[normalizedUnit.length - 1]) || !isSpaceDelimitedWordChar(after)
+    if (startsOnBoundary && endsOnBoundary) return true
+    fromIndex = matchIndex + 1
+  }
+  return false
+}
+
 export function nextTranslationSnapshot(
   current: string,
   event: Pick<ServerEvent, 'type' | 'text' | 'segmentText'>,
@@ -256,7 +298,7 @@ export function nextTranslationSnapshot(
     preserveLongerCumulativeSnapshot
     && event.type === 'translation_done'
     && doneContainsOnlyCurrentUnit
-    && current.trim().length > eventText.trim().length
+    && containsSegmentUnit(current, eventText)
   ) {
     return current
   }
