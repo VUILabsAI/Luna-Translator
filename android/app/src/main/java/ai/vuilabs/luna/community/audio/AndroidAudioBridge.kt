@@ -60,7 +60,9 @@ class AndroidAudioBridge {
                             }
                         }
                     } else if (read < 0) {
-                        break
+                        // For example ERROR_DEAD_OBJECT. Ending quietly would leave the session
+                        // streaming with no microphone; the catch below reports it.
+                        throw IllegalStateException("Microphone read failed (error $read)")
                     }
                 }
             } catch (t: Throwable) {
@@ -77,7 +79,8 @@ class AndroidAudioBridge {
     fun stopCapture() {
         capturing.set(false)
         runCatching { audioRecord?.stop() }
-        captureThread?.join(500)
+        // onError stops capture from the capture thread itself, which cannot join itself.
+        captureThread?.takeIf { it != Thread.currentThread() }?.join(500)
         captureThread = null
         audioRecord = null
     }
