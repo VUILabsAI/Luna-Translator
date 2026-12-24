@@ -10,8 +10,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/gorilla/websocket"
 
@@ -239,6 +237,8 @@ func normalizeEvent(typeName string, payload map[string]any) (core.Event, bool) 
 }
 
 type streamNormalizer struct {
+	sourceItems          core.FinishedItems
+	translationItems     core.FinishedItems
 	sourceCommitted      string
 	translationCommitted string
 	readyVoiceMode       string
@@ -247,30 +247,32 @@ type streamNormalizer struct {
 func (n *streamNormalizer) normalize(typeName string, payload map[string]any) (core.Event, bool) {
 	switch typeName {
 	case "conversation.item.input_audio_transcription.text":
-		preview := joinTranscript(firstString(payload, "text"), firstString(payload, "stash"))
-		return core.Event{Type: "source_update", Text: joinTranscript(n.sourceCommitted, preview)}, preview != ""
+		preview := core.JoinTranscript(firstString(payload, "text"), firstString(payload, "stash"))
+		return core.Event{Type: "source_update", Text: core.JoinTranscript(n.sourceCommitted, preview)}, preview != ""
 	case "conversation.item.input_audio_transcription.completed":
 		raw := firstString(payload, "transcript", "text")
-		previous := n.sourceCommitted
-		n.sourceCommitted = appendTranscript(previous, raw)
+		segmentID := firstString(payload, "item_id")
+		var part string
+		n.sourceCommitted, part = n.sourceItems.Commit(n.sourceCommitted, segmentID, raw, true)
 		return core.Event{
 			Type:        "source_done",
 			Text:        n.sourceCommitted,
-			SegmentID:   firstString(payload, "item_id"),
-			SegmentText: committedTranscriptPart(previous, n.sourceCommitted, raw),
+			SegmentID:   segmentID,
+			SegmentText: part,
 		}, n.sourceCommitted != ""
 	case "response.audio_transcript.text", "response.text.text":
-		preview := joinTranscript(firstString(payload, "text"), firstString(payload, "stash"))
-		return core.Event{Type: "translation_update", Text: joinTranscript(n.translationCommitted, preview)}, preview != ""
+		preview := core.JoinTranscript(firstString(payload, "text"), firstString(payload, "stash"))
+		return core.Event{Type: "translation_update", Text: core.JoinTranscript(n.translationCommitted, preview)}, preview != ""
 	case "response.audio_transcript.done", "response.text.done":
 		raw := firstString(payload, "transcript", "text")
-		previous := n.translationCommitted
-		n.translationCommitted = appendTranscript(previous, raw)
+		segmentID := firstString(payload, "item_id", "response_id")
+		var part string
+		n.translationCommitted, part = n.translationItems.Commit(n.translationCommitted, segmentID, raw, true)
 		return core.Event{
 			Type:        "translation_done",
 			Text:        n.translationCommitted,
-			SegmentID:   firstString(payload, "item_id", "response_id"),
-			SegmentText: committedTranscriptPart(previous, n.translationCommitted, raw),
+			SegmentID:   segmentID,
+			SegmentText: part,
 		}, n.translationCommitted != ""
 	case "response.audio.delta":
 		audio := firstString(payload, "delta", "audio")
@@ -299,51 +301,6 @@ func pcm16Base64DurationMs(encoded string, sampleRate int) *float64 {
 	}
 	duration := float64(len(decoded)) * 1000 / float64(sampleRate*2)
 	return &duration
-}
-
-func appendTranscript(committed, next string) string {
-	committed = strings.TrimSpace(committed)
-	next = strings.TrimSpace(next)
-	if next == "" || committed == next || strings.HasSuffix(committed, next) {
-		return committed
-	}
-	if strings.HasPrefix(next, committed) {
-		return next
-	}
-	return joinTranscript(committed, next)
-}
-
-func committedTranscriptPart(previous, accumulated, raw string) string {
-	previous = strings.TrimSpace(previous)
-	accumulated = strings.TrimSpace(accumulated)
-	raw = strings.TrimSpace(raw)
-	if previous == "" {
-		return accumulated
-	}
-	if accumulated == previous {
-		return ""
-	}
-	if strings.HasPrefix(accumulated, previous) {
-		return strings.TrimSpace(strings.TrimPrefix(accumulated, previous))
-	}
-	return raw
-}
-
-func joinTranscript(left, right string) string {
-	left = strings.TrimSpace(left)
-	right = strings.TrimSpace(right)
-	if left == "" {
-		return right
-	}
-	if right == "" {
-		return left
-	}
-	last, _ := utf8.DecodeLastRuneInString(left)
-	first, _ := utf8.DecodeRuneInString(right)
-	if unicode.Is(unicode.Han, last) || unicode.Is(unicode.Han, first) || strings.ContainsRune("。！？；", last) {
-		return left + right
-	}
-	return left + " " + right
 }
 
 func firstString(payload map[string]any, keys ...string) string {

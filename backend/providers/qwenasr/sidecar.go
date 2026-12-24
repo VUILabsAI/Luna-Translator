@@ -145,6 +145,7 @@ type sourceTranscriptAssociation struct {
 	targetIndexByID     map[string]int
 	consumedTargets     map[string]bool
 	committed           string
+	finishedItems       core.FinishedItems
 	textByUtterance     map[string]string
 }
 
@@ -553,7 +554,7 @@ func translationDoneKey(event core.Event) string {
 func (association *translationTranscriptAssociation) epochText(utteranceID string) string {
 	text := association.baseByUtterance[utteranceID]
 	for _, unit := range association.unitsByUtterance[utteranceID] {
-		text = joinTranscript(text, unit.text)
+		text = core.JoinTranscript(text, unit.text)
 	}
 	return text
 }
@@ -798,7 +799,7 @@ func (association *sourceTranscriptAssociation) prepare(
 		localText = strings.TrimSpace(event.SegmentText)
 	}
 	if localText == "" {
-		localText = committedTranscriptPart(association.committed, event.Text, event.Text)
+		localText = core.CommittedTranscriptPart(association.committed, event.Text, event.Text)
 	}
 	if localText == "" {
 		localText = strings.TrimSpace(event.Text)
@@ -807,7 +808,12 @@ func (association *sourceTranscriptAssociation) prepare(
 		if association.textByUtterance == nil {
 			association.textByUtterance = make(map[string]string)
 		}
-		localText = appendTranscript(association.textByUtterance[target.utteranceID], localText)
+		spoken := association.textByUtterance[target.utteranceID]
+		if event.Type == "source_done" {
+			localText, _ = association.finishedItems.Commit(spoken, itemID, localText, true)
+		} else {
+			localText = association.finishedItems.Preview(spoken, itemID, localText, true)
+		}
 	}
 	event.EpochText = localText
 
@@ -1134,7 +1140,7 @@ func rewriteSegmentedSourceEvent(
 	}
 	localText := strings.TrimSpace(event.Text)
 	event.EpochText = localText
-	event.Text = appendTranscript(committed, localText)
+	event.Text = core.JoinTranscript(committed, localText)
 	event.SpeechEpoch = epoch
 	event.UtteranceID = utteranceID
 	if segmentID := strings.TrimSpace(event.SegmentID); segmentID != "" {

@@ -10,8 +10,6 @@ import (
 	"net/url"
 	"strings"
 	"sync/atomic"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/gorilla/websocket"
 
@@ -207,13 +205,14 @@ func readEvents(
 }
 
 type sourceNormalizer struct {
+	items     core.FinishedItems
 	committed string
 }
 
 func (n *sourceNormalizer) normalize(typeName string, payload map[string]any) (core.Event, bool) {
 	switch typeName {
 	case "conversation.item.input_audio_transcription.text":
-		preview := joinTranscript(
+		preview := core.JoinTranscript(
 			core.StripASRReplacementRunes(stringField(payload, "text")),
 			core.StripASRReplacementRunes(stringField(payload, "stash")),
 		)
@@ -222,14 +221,14 @@ func (n *sourceNormalizer) normalize(typeName string, payload map[string]any) (c
 		}
 		return core.Event{
 			Type:        "source_update",
-			Text:        joinTranscript(n.committed, preview),
+			Text:        core.JoinTranscript(n.committed, preview),
 			SegmentID:   firstString(payload, "item_id"),
 			SegmentText: preview,
 		}, true
 	case "conversation.item.input_audio_transcription.completed":
 		raw := strings.TrimSpace(core.StripASRReplacementRunes(stringField(payload, "transcript")))
-		previous := n.committed
-		n.committed = appendTranscript(previous, raw)
+		var part string
+		n.committed, part = n.items.Commit(n.committed, firstString(payload, "item_id"), raw, true)
 		if n.committed == "" {
 			return core.Event{}, false
 		}
@@ -237,7 +236,7 @@ func (n *sourceNormalizer) normalize(typeName string, payload map[string]any) (c
 			Type:        "source_done",
 			Text:        n.committed,
 			SegmentID:   firstString(payload, "item_id", "event_id"),
-			SegmentText: committedTranscriptPart(previous, n.committed, raw),
+			SegmentText: part,
 		}, true
 	default:
 		return core.Event{}, false
@@ -277,51 +276,4 @@ func asrErrorMessage(payload map[string]any) string {
 	}
 	encoded, _ := json.Marshal(payload)
 	return string(encoded)
-}
-
-func appendTranscript(committed, next string) string {
-	committed = strings.TrimSpace(committed)
-	next = strings.TrimSpace(next)
-	if next == "" || committed == next || strings.HasSuffix(committed, next) {
-		return committed
-	}
-	if strings.HasPrefix(next, committed) {
-		return next
-	}
-	return joinTranscript(committed, next)
-}
-
-func committedTranscriptPart(previous, accumulated, raw string) string {
-	previous = strings.TrimSpace(previous)
-	accumulated = strings.TrimSpace(accumulated)
-	raw = strings.TrimSpace(raw)
-	if previous == "" {
-		return accumulated
-	}
-	if accumulated == previous {
-		return ""
-	}
-	if strings.HasPrefix(accumulated, previous) {
-		return strings.TrimSpace(strings.TrimPrefix(accumulated, previous))
-	}
-	return raw
-}
-
-func joinTranscript(left, right string) string {
-	left = strings.TrimSpace(left)
-	right = strings.TrimSpace(right)
-	if left == "" {
-		return right
-	}
-	if right == "" {
-		return left
-	}
-	last, _ := utf8.DecodeLastRuneInString(left)
-	first, _ := utf8.DecodeRuneInString(right)
-	if unicode.Is(unicode.Han, last) ||
-		unicode.Is(unicode.Han, first) ||
-		strings.ContainsRune("。！？；", last) {
-		return left + right
-	}
-	return left + " " + right
 }

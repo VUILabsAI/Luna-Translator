@@ -315,3 +315,49 @@ func TestLiveHandshakeAndTranscription(t *testing.T) {
 func websocketURL(serverURL string) string {
 	return "ws" + serverURL[len("http"):]
 }
+
+// A speaker may say the same thing twice, or end a sentence with the word they
+// say next. Each finished item is its own utterance; only a redelivered item is
+// a duplicate.
+func TestNormalizerKeepsRepeatedUtterances(t *testing.T) {
+	type done struct{ item, raw, text, segment string }
+	for name, turns := range map[string][]done{
+		"same sentence twice": {
+			{"i1", "Yes.", "Yes.", "Yes."},
+			{"i2", "Yes.", "Yes. Yes.", "Yes."},
+			{"i3", "Yes.", "Yes. Yes. Yes.", "Yes."},
+		},
+		"no spaces between sentences": {
+			{"i1", "好", "好", "好"},
+			{"i2", "好", "好好", "好"},
+		},
+		"previous sentence ends with it": {
+			{"i1", "I know", "I know", "I know"},
+			{"i2", "know", "I know know", "know"},
+		},
+		"redelivered item": {
+			{"i1", "Yes.", "Yes.", "Yes."},
+			{"i1", "Yes.", "Yes.", "Yes."},
+			{"i2", "No.", "Yes. No.", "No."},
+			{"i1", "Yes.", "Yes. No.", "Yes."},
+		},
+		"without an item id, compare the text": {
+			{"", "Yes.", "Yes.", "Yes."},
+			{"", "Yes.", "Yes.", ""},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			n := &sourceNormalizer{}
+			for i, turn := range turns {
+				event, ok := n.normalize(
+					"conversation.item.input_audio_transcription.completed",
+					map[string]any{"item_id": turn.item, "transcript": turn.raw},
+				)
+				if !ok || event.Type != "source_done" || event.Text != turn.text ||
+					event.SegmentText != turn.segment || event.SegmentID != turn.item {
+					t.Fatalf("turn %d: got %+v, %v, want %+v", i+1, event, ok, turn)
+				}
+			}
+		})
+	}
+}

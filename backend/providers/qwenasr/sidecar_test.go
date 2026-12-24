@@ -1740,3 +1740,44 @@ func TestResettableSourceReconnectsAfterProviderFailure(t *testing.T) {
 		t.Fatalf("events = %#v", got)
 	}
 }
+
+// Each voice-gated utterance runs in its own provider session, so its text
+// never contains an earlier utterance, even when the words are the same.
+func TestSegmentedSourceKeepsRepeatedUtterance(t *testing.T) {
+	committed := ""
+	for i, want := range []string{"Yes.", "Yes. Yes."} {
+		utterance := fmt.Sprintf("utt-%d", i+1)
+		for _, eventType := range []string{"source_update", "source_done"} {
+			event, next := rewriteSegmentedSourceEvent(
+				core.Event{Type: eventType, Text: "Yes.", SegmentID: "item-1", SegmentText: "Yes."},
+				committed, 0, i+1, utterance,
+			)
+			if event.Text != want || event.EpochText != "Yes." {
+				t.Fatalf("%s %s: got %+v, want text %q", utterance, eventType, event, want)
+			}
+			if next != "" {
+				committed = next
+			}
+		}
+	}
+}
+
+func TestSourceAssociationKeepsRepeatedSentenceInUtterance(t *testing.T) {
+	association := sourceTranscriptAssociation{}
+	target := speechCursorTarget{utteranceID: "utt-1", speechEpoch: 1}
+	association.observeTarget(target)
+	for i, step := range []struct{ eventType, item, text, epochText string }{
+		{"source_update", "item-1", "Yes.", "Yes."},
+		{"source_done", "item-1", "Yes.", "Yes."},
+		{"source_update", "item-2", "Yes. Yes.", "Yes. Yes."},
+		{"source_done", "item-2", "Yes. Yes.", "Yes. Yes."},
+		{"source_done", "item-2", "Yes. Yes.", "Yes. Yes."},
+	} {
+		event, ok := association.prepare(core.Event{
+			Type: step.eventType, SegmentID: step.item, SegmentText: "Yes.", Text: step.text,
+		}, target)
+		if !ok || event.UtteranceID != "utt-1" || event.EpochText != step.epochText {
+			t.Fatalf("step %d: got %+v, %v, want epoch text %q", i+1, event, ok, step.epochText)
+		}
+	}
+}
