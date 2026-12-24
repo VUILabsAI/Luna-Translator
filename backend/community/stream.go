@@ -213,9 +213,12 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	// The context below ends the session and closes the socket. A read deadline
 	// of the same length would race with it and look like a lost connection.
 	_ = ws.SetReadDeadline(time.Time{})
-	ctx, cancel := context.WithTimeout(r.Context(), sessionTimeout)
+	// This deadline is only a last resort. At timeLimit the input ends, and
+	// providers then have finishTimeout to complete, as after Stop.
+	ctx, cancel := context.WithTimeout(r.Context(), sessionTimeout+finishTimeout+time.Second)
 	defer cancel()
 	startedAt := time.Now()
+	timeLimit := time.After(sessionTimeout)
 	go func() { <-ctx.Done(); _ = ws.Close() }()
 	incoming := make(chan packet, 16)
 	go func() {
@@ -368,7 +371,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	truncated := map[string]bool{}
 	stopped := false
 	var finishDeadline <-chan time.Time
-	send := func(e core.Event) bool {
+	send := func(e any) bool {
 		_ = ws.SetWriteDeadline(time.Now().Add(15 * time.Second))
 		return ws.WriteJSON(e) == nil
 	}
@@ -462,13 +465,13 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	persistAudio := func() error {
 		archiveOnce.Do(func() {
 			dir := filepath.Join(a.cfg.DataDir, "audio", frame.SessionID)
-			if err := os.MkdirAll(dir, 0700); err != nil {
-				archiveError = err
-				return
-			}
 			for kind, buf := range buffers {
 				if buf.Len() == 0 {
 					continue
+				}
+				if err := os.MkdirAll(dir, 0700); err != nil {
+					archiveError = err
+					return
 				}
 				if err := os.WriteFile(filepath.Join(dir, kind+".wav"), wav(buf.Bytes(), rates[kind]), 0600); err != nil {
 					archiveError = err
@@ -485,6 +488,18 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
+	finishInput := func() {
+		stopped = true
+		for _, input := range inputs {
+			close(input.audio)
+		}
+		if asrInput != nil {
+			close(asrInput.audio)
+		}
+		close(stopping)
+		finishDeadline = time.After(finishTimeout)
+	}
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -494,6 +509,12 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 				publishOverlayTerminal("disconnected")
 			}
 			return
+		case <-timeLimit:
+			if !stopped {
+				send(map[string]string{"type": "session_ending", "reason": "session_time_limit"})
+				finishInput()
+				publishOverlayTerminal("timeout")
+			}
 		case <-finishDeadline:
 			send(core.Event{Type: "error", Error: "Provider completion timed out"})
 			publishOverlayTerminal("timeout")
@@ -522,15 +543,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				if action.Type == "stop" && !stopped {
-					stopped = true
-					for _, input := range inputs {
-						close(input.audio)
-					}
-					if asrInput != nil {
-						close(asrInput.audio)
-					}
-					close(stopping)
-					finishDeadline = time.After(finishTimeout)
+					finishInput()
 				}
 				continue
 			}
