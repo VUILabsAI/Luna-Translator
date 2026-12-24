@@ -390,7 +390,11 @@ func (a Adapter) readEvents(
 			state.markResponseActive(false)
 		case "error":
 			if state.isFinishing() && isBenignShutdownError(payload) {
-				state.markResponseActive(false)
+				if isActiveResponseError(payload) {
+					state.markResponseActive(true)
+				} else {
+					state.clearExpectedResponse()
+				}
 				continue
 			}
 			// Returned (not emitted) so the consumer reports exactly one error.
@@ -417,11 +421,12 @@ func emitEvent(ctx context.Context, events chan<- core.Event, event core.Event) 
 }
 
 type sessionTracker struct {
-	mu              sync.Mutex
-	finishing       bool
-	responseActive  bool
-	serverCommitted bool
-	ch              chan struct{}
+	mu                sync.Mutex
+	finishing         bool
+	responseActive    bool
+	responseRequested bool
+	serverCommitted   bool
+	ch                chan struct{}
 }
 
 func newSessionTracker() *sessionTracker {
@@ -466,13 +471,21 @@ func (s *sessionTracker) consumeServerCommitted() bool {
 
 func (s *sessionTracker) expectResponse() {
 	s.mu.Lock()
-	s.responseActive = true
+	s.responseRequested = true
 	s.mu.Unlock()
+}
+
+func (s *sessionTracker) clearExpectedResponse() {
+	s.mu.Lock()
+	s.responseRequested = false
+	s.mu.Unlock()
+	s.signal()
 }
 
 func (s *sessionTracker) markResponseActive(active bool) {
 	s.mu.Lock()
 	s.responseActive = active
+	s.responseRequested = false
 	s.mu.Unlock()
 	s.signal()
 }
@@ -480,13 +493,13 @@ func (s *sessionTracker) markResponseActive(active bool) {
 func (s *sessionTracker) isResponseActive() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.responseActive
+	return s.responseActive || s.responseRequested
 }
 
 func (s *sessionTracker) isIdle() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return !s.responseActive
+	return !s.responseActive && !s.responseRequested
 }
 
 type streamNormalizer struct {
@@ -624,6 +637,13 @@ func (r *pcm16Resampler16To24) Flush() []byte {
 	}
 	r.hasPrev = false
 	return binary.LittleEndian.AppendUint16(nil, uint16(r.prev))
+}
+
+func isActiveResponseError(payload map[string]any) bool {
+	if nested, ok := payload["error"].(map[string]any); ok {
+		return strings.ToLower(firstString(nested, "code")) == "conversation_already_has_active_response"
+	}
+	return false
 }
 
 func isBenignShutdownError(payload map[string]any) bool {

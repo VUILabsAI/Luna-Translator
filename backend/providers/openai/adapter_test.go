@@ -506,3 +506,149 @@ func TestNormalizerKeepsRepeatedUtterances(t *testing.T) {
 		}
 	}
 }
+
+func TestFinishWaitsForActiveResponseAfterBenignShutdownErrors(t *testing.T) {
+	old := lateTranscriptDrain
+	lateTranscriptDrain = 80 * time.Millisecond
+	defer func() { lateTranscriptDrain = old }()
+
+	t.Run("conversation_already_has_active_response", func(t *testing.T) {
+		err, events := runFakeUpstream(t, func(ws *websocket.Conn) {
+			_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+			_ = ws.WriteJSON(map[string]any{
+				"type": "error",
+				"error": map[string]any{
+					"code":    "conversation_already_has_active_response",
+					"message": "Conversation already has an active response in progress",
+				},
+			})
+			_ = ws.WriteJSON(map[string]any{"type": "response.output_audio_transcript.delta", "delta": "你好"})
+			time.Sleep(250 * time.Millisecond)
+			_ = ws.WriteJSON(map[string]any{
+				"type":       "response.output_audio_transcript.done",
+				"item_id":    "out_1",
+				"transcript": "你好，世界。",
+			})
+			_ = ws.WriteJSON(map[string]any{
+				"type":    "response.output_audio.delta",
+				"item_id": "out_1",
+				"delta":   "AQACAA==",
+			})
+			_ = ws.WriteJSON(map[string]any{"type": "response.done"})
+		})
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		trans, audioIdx, finished := -1, -1, -1
+		for i, ev := range events {
+			if ev.Type == "translation_done" && ev.Text == "你好，世界。" {
+				trans = i
+			}
+			if ev.Type == "audio" && ev.Audio == "AQACAA==" {
+				audioIdx = i
+			}
+			if ev.Type == "state" && ev.State == "finished" {
+				finished = i
+			}
+		}
+		if trans < 0 || audioIdx < 0 || finished < 0 || trans > finished || audioIdx > finished {
+			t.Fatalf("final response truncated before finished: trans=%d audio=%d finished=%d events=%+v",
+				trans, audioIdx, finished, events)
+		}
+	})
+
+	t.Run("input_audio_buffer_commit_empty_during_active_response", func(t *testing.T) {
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ws, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer ws.Close()
+			_ = ws.SetReadDeadline(time.Now().Add(5 * time.Second))
+			sentCreated := false
+			for {
+				var msg map[string]any
+				if err := ws.ReadJSON(&msg); err != nil {
+					return
+				}
+				if msg["type"] == "input_audio_buffer.append" && !sentCreated {
+					sentCreated = true
+					_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+				}
+				if msg["type"] == "input_audio_buffer.commit" {
+					_ = ws.WriteJSON(map[string]any{
+						"type": "error",
+						"error": map[string]any{
+							"code":    "input_audio_buffer_commit_empty",
+							"message": "Error committing input audio buffer: buffer too small.",
+						},
+					})
+					time.Sleep(250 * time.Millisecond)
+					_ = ws.WriteJSON(map[string]any{
+						"type":       "response.output_audio_transcript.done",
+						"item_id":    "out_2",
+						"transcript": "再见。",
+					})
+					_ = ws.WriteJSON(map[string]any{"type": "response.done"})
+					return
+				}
+			}
+		}))
+		defer upstream.Close()
+
+		adapter := Adapter{APIKey: "sk-test-fixture", Endpoint: "ws" + strings.TrimPrefix(upstream.URL, "http")}
+		audio := make(chan []byte, 2)
+		events := make(chan core.Event, 64)
+		audio <- make([]byte, 5120)
+		time.Sleep(30 * time.Millisecond)
+		close(audio)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := adapter.Run(ctx, core.SessionConfig{SourceLanguage: "en", TargetLanguage: "zh"}, audio, events); err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		close(events)
+		var got []core.Event
+		for ev := range events {
+			got = append(got, ev)
+		}
+		trans, finished := -1, -1
+		for i, ev := range got {
+			if ev.Type == "translation_done" && ev.Text == "再见。" {
+				trans = i
+			}
+			if ev.Type == "state" && ev.State == "finished" {
+				finished = i
+			}
+		}
+		if trans < 0 || finished < 0 || trans > finished {
+			t.Fatalf("active response truncated on commit_empty: trans=%d finished=%d events=%+v",
+				trans, finished, got)
+		}
+	})
+
+	t.Run("input_audio_buffer_commit_empty_without_active_response_finishes", func(t *testing.T) {
+		err, events := runFakeUpstream(t, func(ws *websocket.Conn) {
+			_ = ws.WriteJSON(map[string]any{
+				"type": "error",
+				"error": map[string]any{
+					"code":    "input_audio_buffer_commit_empty",
+					"message": "Error committing input audio buffer: buffer too small.",
+				},
+			})
+		})
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		var sawFinished bool
+		for _, ev := range events {
+			if ev.Type == "state" && ev.State == "finished" {
+				sawFinished = true
+			}
+		}
+		if !sawFinished {
+			t.Fatalf("expected finished event after benign commit_empty with no active response: %+v", events)
+		}
+	})
+}
