@@ -661,9 +661,10 @@ func TestFinishWaitsForActiveResponseAfterBenignShutdownErrors(t *testing.T) {
 	})
 }
 
-// runStopSession speaks for 160 ms and then ends the input. onMessage answers every
-// message of the client; it returns false to stop reading.
-func runStopSession(t *testing.T, onMessage func(ws *websocket.Conn, typeName string) bool) (error, []core.Event) {
+// runStopSession speaks for 160 ms and then ends the input. Once the server has heard that,
+// it sends the chunks of rest first. onMessage answers every message of the client; it
+// returns false to stop reading.
+func runStopSession(t *testing.T, onMessage func(ws *websocket.Conn, typeName string) bool, rest ...[]byte) (error, []core.Event) {
 	t.Helper()
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ws, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
@@ -705,6 +706,9 @@ func runStopSession(t *testing.T, onMessage func(ws *websocket.Conn, typeName st
 		// The server has heard the audio, so the client may stop now.
 		if ev.Type == "source_update" && !stopped {
 			stopped = true
+			for _, chunk := range rest {
+				audio <- chunk
+			}
 			close(audio)
 		}
 	}
@@ -775,4 +779,50 @@ func TestStopWaitsForResponseThatStartsLate(t *testing.T) {
 		return true
 	})
 	requireTranslatedThenFinished(t, err, events, "最后。")
+}
+
+// The server commits a sentence when it hears a pause. Audio sent after that pause is not
+// part of it, even when the commit is only noticed after that audio was sent.
+func TestStopCommitsAudioSentAfterServerCommit(t *testing.T) {
+	old := lateTranscriptDrain
+	lateTranscriptDrain = 100 * time.Millisecond
+	defer func() { lateTranscriptDrain = old }()
+
+	for name, tc := range map[string]struct {
+		rest        [][]byte
+		wantCommits int
+	}{
+		"new sentence before stop": {rest: [][]byte{make([]byte, 5120)}, wantCommits: 1},
+		"nothing new before stop":  {wantCommits: 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			appends, commits := 0, 0
+			err, events := runStopSession(t, func(ws *websocket.Conn, typeName string) bool {
+				switch typeName {
+				case "input_audio_buffer.append":
+					if appends++; appends > 1 {
+						return true
+					}
+					_ = ws.WriteJSON(map[string]any{"type": "input_audio_buffer.speech_stopped", "audio_end_ms": 160, "item_id": "in_1"})
+					_ = ws.WriteJSON(map[string]any{"type": "input_audio_buffer.committed", "item_id": "in_1"})
+					_ = ws.WriteJSON(map[string]any{"type": "conversation.item.input_audio_transcription.delta", "delta": "First"})
+				case "input_audio_buffer.commit":
+					commits++
+				case "response.create":
+					_ = ws.WriteJSON(map[string]any{"type": "response.created"})
+					_ = ws.WriteJSON(map[string]any{"type": "response.output_audio_transcript.done", "item_id": "out_2", "transcript": "最后。"})
+					_ = ws.WriteJSON(map[string]any{"type": "response.done"})
+				}
+				return true
+			}, tc.rest...)
+			if tc.wantCommits > 0 {
+				requireTranslatedThenFinished(t, err, events, "最后。")
+			} else if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if commits != tc.wantCommits {
+				t.Fatalf("commits = %d, want %d", commits, tc.wantCommits)
+			}
+		})
+	}
 }
