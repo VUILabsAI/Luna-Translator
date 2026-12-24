@@ -1,18 +1,20 @@
 package ai.vuilabs.luna.community
 
-import ai.vuilabs.luna.community.ui.LunaCommunityController
 import ai.vuilabs.luna.community.ui.LunaCommunityScreen
+import ai.vuilabs.luna.community.ui.LunaCommunityViewModel
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
-    private lateinit var controller: LunaCommunityController
+    private val viewModel: LunaCommunityViewModel by viewModels()
+    private val controller get() = viewModel.controller
 
     private val recordAudioLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -24,7 +26,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        controller = LunaCommunityController(applicationContext)
         setContent {
             MaterialTheme {
                 LunaCommunityScreen(
@@ -33,11 +34,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        controller.destroy()
     }
 
     private fun ensureMicAndStart() {
