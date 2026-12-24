@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/gorilla/websocket"
 
@@ -17,6 +18,17 @@ import (
 )
 
 const defaultModel = "qwen3-asr-flash-realtime"
+
+// finishDrainTimeout bounds how long Run waits for session.finished after
+// sending session.finish, so a stalled upstream cannot hang the session.
+var finishDrainTimeout = 45 * time.Second
+
+// writeTimeout bounds one write, so an upstream that stops reading cannot
+// block Run once the connection's buffers are full.
+var writeTimeout = 20 * time.Second
+
+// errFinishTimeout is returned when session.finished does not arrive within finishDrainTimeout.
+var errFinishTimeout = errors.New("Qwen ASR 会话结束超时")
 
 type Adapter struct {
 	APIKey      string
@@ -61,6 +73,7 @@ func (a Adapter) Run(
 		return fmt.Errorf("连接 Qwen ASR Realtime 失败: %w", err)
 	}
 	defer connection.Close()
+	connection.SetReadLimit(16 << 20)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go func() {
@@ -68,8 +81,13 @@ func (a Adapter) Run(
 		_ = connection.Close()
 	}()
 
+	writeJSON := func(payload any) error {
+		_ = connection.SetWriteDeadline(time.Now().Add(writeTimeout))
+		return connection.WriteJSON(payload)
+	}
+
 	ids := eventIDs{}
-	if err := connection.WriteJSON(sessionUpdate(config, ids.next())); err != nil {
+	if err := writeJSON(sessionUpdate(config, ids.next())); err != nil {
 		return fmt.Errorf("发送 Qwen ASR 会话配置失败: %w", err)
 	}
 
@@ -94,13 +112,22 @@ func (a Adapter) Run(
 			return err
 		case chunk, ok := <-audio:
 			if !ok {
-				if err := connection.WriteJSON(map[string]any{
+				if err := writeJSON(map[string]any{
 					"event_id": ids.next(),
 					"type":     "session.finish",
 				}); err != nil {
 					return fmt.Errorf("结束 Qwen ASR 会话失败: %w", err)
 				}
-				return <-readDone
+				timer := time.NewTimer(finishDrainTimeout)
+				defer timer.Stop()
+				select {
+				case err := <-readDone:
+					return err
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-timer.C:
+					return errFinishTimeout
+				}
 			}
 			if len(chunk) == 0 {
 				continue
@@ -108,7 +135,7 @@ func (a Adapter) Run(
 			if len(chunk)%2 != 0 {
 				return fmt.Errorf("Qwen ASR PCM16 音频长度无效: %d", len(chunk))
 			}
-			if err := connection.WriteJSON(map[string]any{
+			if err := writeJSON(map[string]any{
 				"event_id": ids.next(),
 				"type":     "input_audio_buffer.append",
 				"audio":    base64.StdEncoding.EncodeToString(chunk),
