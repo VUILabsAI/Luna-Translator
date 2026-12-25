@@ -451,6 +451,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		if e.Type == "audio_config" {
 			outputRates[e.TargetLanguage] = e.SampleRate
 		}
+		parts := []core.Event{e}
 		if e.Type == "audio" {
 			pcm, err := base64.StdEncoding.DecodeString(e.Audio)
 			if err != nil {
@@ -473,6 +474,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 					rates[key] = outputRates[e.TargetLanguage]
 				}
 			}
+			parts = splitAudio(e, pcm)
 		}
 		if ev, ok := overlayEventFromCore(frame.SessionID, e); ok {
 			a.overlay.publish(ev)
@@ -480,8 +482,10 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		if e.Type == "error" {
 			failed[e.TargetLanguage] = true
 		}
-		if !send(e) {
-			return false
+		for _, part := range parts {
+			if !send(part) {
+				return false
+			}
 		}
 		return e.Type != "error" || len(failed) < len(frame.TargetLanguages)
 	}
@@ -661,6 +665,25 @@ const maxInputArchiveBytes = 64 << 20
 // it replay audio is dropped while the live stream continues. A variable so
 // tests can lower it.
 var maxArchiveBytes = 64 << 20
+
+// maxAudioEventBytes is the most PCM16 sent in one audio event: 10 s at 24 kHz.
+// In base64 it stays below the 1 MiB per message that the macOS and iOS clients
+// accept; a longer message ends their session.
+const maxAudioEventBytes = 480_000
+
+// splitAudio returns e, whose decoded audio is pcm, as events of at most
+// maxAudioEventBytes. Providers can send a whole sentence in one chunk.
+func splitAudio(e core.Event, pcm []byte) []core.Event {
+	if len(pcm) <= maxAudioEventBytes {
+		return []core.Event{e}
+	}
+	var parts []core.Event
+	for chunk := range slices.Chunk(pcm, maxAudioEventBytes) {
+		e.Audio = base64.StdEncoding.EncodeToString(chunk)
+		parts = append(parts, e)
+	}
+	return parts
+}
 
 // sessionTimeout and finishTimeout govern /ws/translate lifetimes. Package
 // variables so tests can exercise timeout paths deterministically.

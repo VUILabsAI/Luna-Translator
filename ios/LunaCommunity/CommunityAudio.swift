@@ -127,11 +127,15 @@ final class CommunityAudio {
         if !player.isPlaying { player.play() }
     }
 
+    /// Waits until all queued speech was played, unless playback stands still for 30 seconds.
     func drain() async throws {
-        let deadline = ContinuousClock.now + .seconds(30)
-        while pendingPlayback > 0 {
+        var pending = pendingPlayback
+        var deadline = ContinuousClock.now + .seconds(30)
+        while pending > 0 {
             guard ContinuousClock.now < deadline else { throw CommunityError.audioUnavailable }
             try await Task.sleep(for: .milliseconds(20))
+            if pendingPlayback < pending { deadline = ContinuousClock.now + .seconds(30) }
+            pending = pendingPlayback
         }
     }
 

@@ -9,13 +9,21 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** Mono PCM16LE. */
+internal class PlaybackChunk(val pcm16: ByteArray, val sampleRate: Int)
+
+/**
+ * Speech arrives faster than it is played, so the queue is bounded by how long it plays. A bound
+ * on the number of chunks would cut a sentence after two seconds when a provider sends 20 ms each.
+ */
+internal fun newPlaybackQueue(): BoundedChunkQueue<PlaybackChunk> =
+    BoundedChunkQueue.forQuickPlayback { it.pcm16.size / 2.0 / it.sampleRate }
+
 /**
  * Native Android microphone capture (AudioRecord + LinearResampler + FrameAssembler)
  * and gapless translated speech playback (AudioTrack + BoundedChunkQueue + RecoveringPcmWriter).
  */
 class AndroidAudioBridge {
-    private data class PlaybackChunk(val pcm16: ByteArray, val sampleRate: Int)
-
     private val capturing = AtomicBoolean(false)
     private val playing = AtomicBoolean(false)
     private val muted = AtomicBoolean(false)
@@ -25,7 +33,7 @@ class AndroidAudioBridge {
     private var audioRecord: AudioRecord? = null
     private var audioTrack: AudioTrack? = null
     private var currentTrackRate: Int = 0
-    private val playbackQueue = BoundedChunkQueue<PlaybackChunk>(capacity = 96)
+    private val playbackQueue = newPlaybackQueue()
     private val writer = RecoveringPcmWriter()
 
     fun setMuted(isMuted: Boolean) {

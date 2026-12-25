@@ -233,6 +233,15 @@ fun LunaCommunityScreen(
                     ) {
                         Text(if (state.phase == WorkspacePhase.FINISHING) "Finishing…" else "Stop Interpreting")
                     }
+                    // A button of its own, so that a second tap on Stop does not cut the last sentence.
+                    if (state.phase == WorkspacePhase.FINISHING) {
+                        OutlinedButton(
+                            onClick = controller::cancel,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Cancel Session")
+                        }
+                    }
                 } else {
                     Button(
                         onClick = onStartLiveMic,
