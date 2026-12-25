@@ -5,7 +5,7 @@ import LunaAudioCore
 /// Client side of the Electron-owned Unix domain socket. One blocking reader
 /// thread; writes are serialised on a private queue so frames never interleave.
 final class IPCConnection: @unchecked Sendable {
-    private let fd: Int32
+    let fd: Int32
     private let writeQueue = DispatchQueue(label: "luna.ipc.write")
     private var closed = false
     private let closeLock = NSLock()
@@ -14,6 +14,9 @@ final class IPCConnection: @unchecked Sendable {
     var onClose: ((String) -> Void)?
 
     private init(fd: Int32) { self.fd = fd }
+
+    /// The reader thread and queued writes keep `self` alive, so nothing can use `fd` any more here.
+    deinit { Darwin.close(fd) }
 
     static func connect(path: String) throws -> IPCConnection {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -91,8 +94,9 @@ final class IPCConnection: @unchecked Sendable {
         closed = true
         closeLock.unlock()
         guard !wasClosed else { return }
+        // Ends the reads and writes in progress. `fd` itself stays open until `deinit`: once closed,
+        // the number can belong to a new file, which the reader or a queued write would then use.
         shutdown(fd, SHUT_RDWR)
-        Darwin.close(fd)
         onClose?(reason)
     }
 
