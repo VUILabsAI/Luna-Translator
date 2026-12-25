@@ -23,10 +23,16 @@ import org.junit.Test
 /** The controller against a local server that decides when to answer. */
 class LunaCommunityControllerTest {
     private val serviceStarts = AtomicInteger()
+    private val serviceStops = AtomicInteger()
     private val context = object : ContextWrapper(null) {
         override fun startForegroundService(service: Intent?): ComponentName? {
             serviceStarts.incrementAndGet()
             return null
+        }
+
+        override fun stopService(service: Intent?): Boolean {
+            serviceStops.incrementAndGet()
+            return true
         }
     }
     private val ticketAsked = CountDownLatch(1)
@@ -108,6 +114,25 @@ class LunaCommunityControllerTest {
         assertEquals(0, streams.size)
         assertEquals(WorkspacePhase.READY, controller.state.value.phase)
         assertNull(controller.state.value.error)
+    }
+
+    /** Android ends the app when a service is stopped before it is in the foreground. */
+    @Test
+    fun serviceThatIsStillStartingIsNotStopped() {
+        connect()
+        // There is no microphone here, so the session fails right after its start.
+        controller.start(sample = false)
+        val deadline = System.currentTimeMillis() + 10_000
+        while (controller.state.value.error == null && System.currentTimeMillis() < deadline) Thread.sleep(5)
+
+        assertEquals("AudioRecord initialization failed on this device", controller.state.value.error)
+        assertEquals(1, serviceStarts.get())
+        assertEquals(0, serviceStops.get())
+
+        // The server does not shut down while a stream waits for the answer to its close.
+        val stream = streams.single()
+        assertTrue(stream.closing.await(10, TimeUnit.SECONDS))
+        stream.socket.close(1000, null)
     }
 
     @Test

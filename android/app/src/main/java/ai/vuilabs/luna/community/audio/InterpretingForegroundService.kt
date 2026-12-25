@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 
 /**
  * Foreground microphone service keeping live interpreting capture active when
@@ -36,11 +38,13 @@ class InterpretingForegroundService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        lifecycle.promoted { stopSelf() }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         stopForeground(STOP_FOREGROUND_REMOVE)
+        lifecycle.destroyed()
         super.onDestroy()
     }
 
@@ -58,13 +62,23 @@ class InterpretingForegroundService : Service() {
         private const val CHANNEL_ID = "luna_live_interpreting"
         private const val NOTIFICATION_ID = 2041
 
+        private val lifecycle = MicrophoneServiceLifecycle()
+
         fun start(context: Context) {
             val intent = Intent(context, InterpretingForegroundService::class.java)
-            context.startForegroundService(intent)
+            lifecycle.start { context.startForegroundService(intent) }
         }
 
+        /** Stops the service now, or as soon as it is in the foreground when it is still starting. */
         fun stop(context: Context) {
-            context.stopService(Intent(context, InterpretingForegroundService::class.java))
+            val intent = Intent(context, InterpretingForegroundService::class.java)
+            lifecycle.stop {
+                // The service starts and ends on the main thread, so there it is known whether a
+                // new session has asked for it in the meantime.
+                Handler(Looper.getMainLooper()).post {
+                    lifecycle.stopIfUnrequested { context.stopService(intent) }
+                }
+            }
         }
     }
 }
