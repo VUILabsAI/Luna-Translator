@@ -27,6 +27,12 @@ final class MacAudioEngineDrainTests: XCTestCase {
         try await engine.drain(timeout: .seconds(5))
     }
 
+    func testDrainWaitsForAQueueLongerThanTheTimeout() async throws {
+        let engine = try makePlayingEngine(ms: 100)
+        for _ in 0..<14 { try engine.play(silence(ms: 100), sampleRate: 24_000) }
+        try await engine.drain(timeout: .milliseconds(700))
+    }
+
     func testDrainThrowsAudioUnavailableOnTimeout() async throws {
         let engine = try makePlayingEngine(ms: 1_000)
         do {

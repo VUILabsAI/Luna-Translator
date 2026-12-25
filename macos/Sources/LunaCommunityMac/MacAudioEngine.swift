@@ -213,13 +213,19 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
         }
     }
 
+    /// Waits until all queued speech was played. `timeout` is how long playback may stand still,
+    /// not how long the queue may take.
     func drain(timeout: Duration = .seconds(30)) async throws {
-        let deadline = ContinuousClock.now + timeout
-        while currentPendingBuffers() > 0 {
+        var pending = currentPendingBuffers()
+        var deadline = ContinuousClock.now + timeout
+        while pending > 0 {
             guard ContinuousClock.now < deadline else {
                 throw MacCommunityError.audioUnavailable
             }
             try await Task.sleep(for: .milliseconds(20))
+            let left = currentPendingBuffers()
+            if left < pending { deadline = ContinuousClock.now + timeout }
+            pending = left
         }
     }
 
