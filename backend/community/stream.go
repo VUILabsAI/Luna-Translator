@@ -234,7 +234,11 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
-	events := make(chan core.Event, 128)
+	type relayEvent struct {
+		event  core.Event
+		origin string
+	}
+	events := make(chan relayEvent, 128)
 	done := make(chan struct{})
 	var workers sync.WaitGroup
 	var inputs []providerInput
@@ -290,9 +294,13 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 				if strings.HasPrefix(e.Type, "source_") {
 					out = segCap.process(e, inputBytes.Load()/inputBytesPerMs)
 				}
+				origin := "primary"
+				if asr {
+					origin = "asr"
+				}
 				for _, o := range out {
 					select {
-					case events <- o:
+					case events <- relayEvent{event: o, origin: origin}:
 					case <-ctx.Done():
 						return
 					}
@@ -350,7 +358,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			giveUpASR()
 			<-asrInput.done
 			select {
-			case events <- asrStopped:
+			case events <- relayEvent{event: asrStopped, origin: "asr"}:
 			case <-ctx.Done():
 			}
 		}
@@ -393,24 +401,34 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		overlayTerminal = state
 		a.overlay.publish(overlayEvent{Type: "state", SessionID: frame.SessionID, State: state})
 	}
+	var stabilizer *core.CaptionStabilizer
+	if a.cfg.CaptionStabilizerEnabled {
+		stabilizer = core.NewCaptionStabilizer(core.CaptionStabilizerConfig{})
+	}
+	telemetry := core.NewSessionTelemetry(frame.SessionID, frame.Provider, frame.SourceLanguage, frame.TargetLanguages)
 	defer func() {
 		// Every started session must publish one terminal overlay state so
 		// OBS does not stay "live" after a failure, cancel, disconnect, or timeout.
-		if overlayTerminal != "" {
-			return
+		if overlayTerminal == "" {
+			switch {
+			case len(failed) > 0:
+				publishOverlayTerminal("error")
+			case discard:
+				publishOverlayTerminal("cancelled")
+			case errors.Is(ctx.Err(), context.DeadlineExceeded):
+				publishOverlayTerminal("timeout")
+			default:
+				publishOverlayTerminal("disconnected")
+			}
 		}
-		switch {
-		case len(failed) > 0:
-			publishOverlayTerminal("error")
-		case discard:
-			publishOverlayTerminal("cancelled")
-		case errors.Is(ctx.Err(), context.DeadlineExceeded):
-			publishOverlayTerminal("timeout")
-		default:
-			publishOverlayTerminal("disconnected")
+		var capStats core.CaptionStabilizerStats
+		if stabilizer != nil {
+			capStats = stabilizer.Stats()
 		}
+		log.Print(telemetry.Finish(overlayTerminal, capStats).LogLine())
 	}()
-	handle := func(e core.Event) bool {
+	handle := func(re relayEvent) bool {
+		e := re.event
 		// A translation provider can finish before ASR and audio drain. The Web
 		// client closes on translation_complete; only the aggregate final state
 		// below is authoritative for this composed community stream.
@@ -422,6 +440,14 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			e.SegmentText = core.StripASRReplacementRunes(e.SegmentText)
 			e.EpochText = core.StripASRReplacementRunes(e.EpochText)
 		}
+		if stabilizer != nil {
+			var emit bool
+			e, emit = stabilizer.ProcessForStream(re.origin, e)
+			if !emit {
+				return true
+			}
+		}
+		telemetry.RecordEvent(e)
 		if e.Type == "audio_config" {
 			outputRates[e.TargetLanguage] = e.SampleRate
 		}
@@ -490,6 +516,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 
 	finishInput := func() {
 		stopped = true
+		telemetry.RecordStop()
 		for _, input := range inputs {
 			close(input.audio)
 		}
@@ -557,13 +584,14 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 			buffers["input"].Write(p.data)
 			inputBytes.Add(int64(len(p.data)))
+			telemetry.RecordAudioIn(len(p.data))
 			if asrInput != nil && asrCtx.Err() == nil {
 				select {
 				case <-asrInput.done:
 				case asrInput.audio <- p.data:
 				default:
 					giveUpASR()
-					if !handle(asrStopped) {
+					if !handle(relayEvent{event: asrStopped, origin: "asr"}) {
 						return
 					}
 				}
