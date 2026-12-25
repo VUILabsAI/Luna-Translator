@@ -17,7 +17,7 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
 
     private let stateLock = NSLock()
     private let sampleQueue = DispatchQueue(label: "ai.vuilabs.luna.mac.audio", qos: .userInitiated)
-    private let playbackEngine = AVAudioEngine()
+    let playbackEngine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let playbackFormat = AVAudioFormat(
         commonFormat: .pcmFormatFloat32,
@@ -240,6 +240,9 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
         if !playbackEngine.isRunning {
             playbackEngine.prepare()
             try playbackEngine.start()
+            // The engine stops by itself when the output device changes. The player then still says
+            // that it is playing, but plays nothing until it was stopped.
+            playerNode.stop()
         }
         stateLock.lock()
         let isMuted = muted
