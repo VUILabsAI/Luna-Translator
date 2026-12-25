@@ -132,6 +132,14 @@ fun LunaCommunityScreen(
                 ) {
                     Text(if (state.phase == WorkspacePhase.CONNECTING) "Connecting…" else "Connect")
                 }
+                if (state.phase == WorkspacePhase.CONNECTING) {
+                    OutlinedButton(
+                        onClick = controller::cancelConnect,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Cancel")
+                    }
+                }
             } else {
                 val config = state.config
                 if (config != null) {

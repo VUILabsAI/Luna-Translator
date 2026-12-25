@@ -29,6 +29,8 @@ class LunaCommunityControllerTest {
             return null
         }
     }
+    private val configAsked = CountDownLatch(1)
+    private val configMayGo = CountDownLatch(1)
     private val ticketAsked = CountDownLatch(1)
     private val ticketMayGo = CountDownLatch(1)
     private val streams = CopyOnWriteArrayList<ServerStream>()
@@ -54,13 +56,23 @@ class LunaCommunityControllerTest {
     }
 
     private fun connect(holdTicket: Boolean = false) {
+        serve(holdTicket = holdTicket)
+        controller.connect()
+        waitFor(WorkspacePhase.READY)
+    }
+
+    private fun serve(holdConfig: Boolean = false, holdTicket: Boolean = false) {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
-                "/api/config" -> json(
-                    """{"community":true,"eventSchemaVersion":1,"defaultProvider":"demo",
-                    "providers":[{"id":"demo","ready":true}],
-                    "consumerSourceLanguages":["zh","en"],"consumerTargetLanguages":["zh","en"]}"""
-                )
+                "/api/config" -> {
+                    configAsked.countDown()
+                    if (holdConfig) configMayGo.await(10, TimeUnit.SECONDS)
+                    json(
+                        """{"community":true,"eventSchemaVersion":1,"defaultProvider":"demo",
+                        "providers":[{"id":"demo","ready":true}],
+                        "consumerSourceLanguages":["zh","en"],"consumerTargetLanguages":["zh","en"]}"""
+                    )
+                }
                 "/api/community/login" -> json("""{"accessToken":"t"}""")
                 "/api/consumer/ws/session" -> {
                     ticketAsked.countDown()
@@ -75,8 +87,6 @@ class LunaCommunityControllerTest {
             }
         }
         controller.setAddress("http://127.0.0.1:${server.port}")
-        controller.connect()
-        waitFor(WorkspacePhase.READY)
     }
 
     private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
@@ -89,9 +99,28 @@ class LunaCommunityControllerTest {
 
     @After
     fun tearDown() {
+        configMayGo.countDown()
         ticketMayGo.countDown()
         controller.destroy()
         server.close()
+    }
+
+    @Test
+    fun cancelWhileConnectingStaysDisconnected() {
+        serve(holdConfig = true)
+        controller.connect()
+        assertTrue(configAsked.await(10, TimeUnit.SECONDS))
+
+        controller.cancelConnect()
+        configMayGo.countDown()
+        Thread.sleep(500)
+
+        assertEquals(WorkspacePhase.DISCONNECTED, controller.state.value.phase)
+        assertNull(controller.state.value.error)
+        assertEquals(1, server.requestCount)
+
+        controller.connect()
+        waitFor(WorkspacePhase.READY)
     }
 
     @Test

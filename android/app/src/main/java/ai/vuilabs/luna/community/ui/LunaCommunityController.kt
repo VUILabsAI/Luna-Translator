@@ -67,6 +67,7 @@ class LunaCommunityController(private val appContext: Context) {
     private var audioBridge: AndroidAudioBridge? = null
     private var drainingBridge: AndroidAudioBridge? = null
     private var sessionJob: Job? = null
+    private var connectJob: Job? = null
 
     fun setAddress(value: String) = _state.update { it.copy(address = value) }
     fun setPassword(value: String) = _state.update { it.copy(password = value) }
@@ -98,38 +99,49 @@ class LunaCommunityController(private val appContext: Context) {
         val current = _state.value
         if (current.phase != WorkspacePhase.DISCONNECTED) return
         _state.update { it.copy(phase = WorkspacePhase.CONNECTING, error = null) }
-        scope.launch {
+        connectJob = scope.launch {
+            var client: CommunityApiClient? = null
             try {
-                val client = CommunityApiClient(current.address)
-                val (config, token) = try {
-                    client.connect(current.password)
-                } catch (e: Throwable) {
-                    client.close()
-                    throw e
-                }
-                api = client
-                accessToken = token
+                val connecting = CommunityApiClient(current.address).also { client = it }
+                val (config, token) = connecting.connect(current.password)
                 val preferredProvider = config.preferredProviderId()
                 val (src, tgt) = config.initialLanguagePair(preferredProvider)
-                _state.update {
-                    it.copy(
-                        phase = WorkspacePhase.READY,
-                        config = config,
-                        provider = preferredProvider,
-                        source = src,
-                        target = tgt,
-                        password = "",
-                        error = null,
-                    )
+                synchronized(sessionLock) {
+                    ensureActive() // cancelled as the last answer came in
+                    api = connecting
+                    accessToken = token
+                    _state.update {
+                        it.copy(
+                            phase = WorkspacePhase.READY,
+                            config = config,
+                            provider = preferredProvider,
+                            source = src,
+                            target = tgt,
+                            password = "",
+                            error = null,
+                        )
+                    }
                 }
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(
-                        phase = WorkspacePhase.DISCONNECTED,
-                        error = e.message ?: "Failed to connect workspace",
-                    )
+                client?.close()
+                synchronized(sessionLock) {
+                    ensureActive()
+                    _state.update {
+                        it.copy(
+                            phase = WorkspacePhase.DISCONNECTED,
+                            error = e.message ?: "Failed to connect workspace",
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    fun cancelConnect() {
+        synchronized(sessionLock) {
+            if (_state.value.phase != WorkspacePhase.CONNECTING) return
+            connectJob?.cancel()
+            _state.update { it.copy(phase = WorkspacePhase.DISCONNECTED) }
         }
     }
 
