@@ -5,6 +5,7 @@ import ai.vuilabs.luna.community.audio.InterpretingForegroundService
 import ai.vuilabs.luna.community.net.CaptionEffect
 import ai.vuilabs.luna.community.net.CaptionState
 import ai.vuilabs.luna.community.net.CommunityApiClient
+import ai.vuilabs.luna.community.net.StreamTicket
 import ai.vuilabs.luna.community.net.WorkspaceConfig
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +57,13 @@ class LunaCommunityController(private val appContext: Context) {
 
     private var api: CommunityApiClient? = null
     private var accessToken: String? = null
-    private var activeSocket: WebSocket? = null
+
+    /**
+     * Held while a session starts, handles a callback or ends. Sockets and the microphone call
+     * back on their own threads, also after their session is over.
+     */
+    private val sessionLock = Any()
+    @Volatile private var activeSocket: WebSocket? = null
     private var audioBridge: AndroidAudioBridge? = null
     private var drainingBridge: AndroidAudioBridge? = null
     private var sessionJob: Job? = null
@@ -163,112 +171,147 @@ class LunaCommunityController(private val appContext: Context) {
         sessionJob = scope.launch {
             try {
                 val ticket = client.prepareStream(current.provider, token)
-                val bridge = AndroidAudioBridge().also {
-                    it.setMuted(_state.value.muted)
-                    it.startPlayback()
+                synchronized(sessionLock) {
+                    ensureActive() // cancelled while the ticket was requested
+                    openSession(client, ticket, current, sample)
                 }
-                audioBridge = bridge
-                if (!sample) {
-                    runCatching { InterpretingForegroundService.start(appContext) }
-                }
-
-                val listener = object : WebSocketListener() {
-                    private var started = false
-
-                    override fun onOpen(webSocket: WebSocket, response: Response) {
-                        webSocket.send(
-                            CommunityApiClient.encodeStartFrame(
-                                ticket = ticket,
-                                sourceLanguage = current.source,
-                                targetLanguage = current.target,
-                            )
-                        )
-                    }
-
-                    override fun onMessage(webSocket: WebSocket, text: String) {
-                        try {
-                            val event = CommunityApiClient.parseStreamEvent(text)
-                            if (!started) {
-                                if (event.type == "error") {
-                                    failSession(event.error ?: "Session start failed")
-                                    return
-                                }
-                                if (event.type == "session_started") {
-                                    started = true
-                                    _state.update { it.copy(phase = WorkspacePhase.STREAMING) }
-                                    if (sample) {
-                                        sendSimulationChunks(webSocket)
-                                    } else {
-                                        bridge.startCapture(
-                                            onFrame = { frame ->
-                                                webSocket.send(frame.toByteString(0, frame.size))
-                                            },
-                                            onError = { err ->
-                                                failSession(err.message ?: "Microphone capture error")
-                                            },
-                                        )
-                                    }
-                                    return
-                                }
-                            }
-                            val (nextCaptions, effect) = _state.value.captions.apply(event)
-                            _state.update { it.copy(captions = nextCaptions) }
-                            when (effect) {
-                                CaptionEffect.None -> Unit
-                                is CaptionEffect.PlayAudio ->
-                                    bridge.enqueuePlayback(effect.pcm16, effect.sampleRate)
-                                CaptionEffect.Finished ->
-                                    finishSessionCleanly()
-                                is CaptionEffect.Failed ->
-                                    failSession(effect.message)
-                            }
-                        } catch (e: Throwable) {
-                            failSession(e.message ?: "Stream error")
-                        }
-                    }
-
-                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                        if (_state.value.busy) {
-                            failSession(t.message ?: "WebSocket connection lost")
-                        }
-                    }
-
-                    override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                        if (_state.value.busy) {
-                            finishSessionCleanly()
-                        }
-                    }
-                }
-
-                activeSocket = client.openStream(listener)
             } catch (e: Throwable) {
-                failSession(e.message ?: "Could not start interpreting session")
+                synchronized(sessionLock) {
+                    ensureActive()
+                    failSession(e.message ?: "Could not start interpreting session")
+                }
             }
         }
     }
 
+    private fun openSession(
+        client: CommunityApiClient,
+        ticket: StreamTicket,
+        current: LunaUiState,
+        sample: Boolean,
+    ) {
+        val bridge = AndroidAudioBridge().also {
+            it.setMuted(_state.value.muted)
+            it.startPlayback()
+        }
+        audioBridge = bridge
+        if (!sample) {
+            runCatching { InterpretingForegroundService.start(appContext) }
+        }
+
+        val listener = object : WebSocketListener() {
+            private var started = false
+
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                webSocket.send(
+                    CommunityApiClient.encodeStartFrame(
+                        ticket = ticket,
+                        sourceLanguage = current.source,
+                        targetLanguage = current.target,
+                    )
+                )
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                ifActive(webSocket) { handleMessage(webSocket, text) }
+            }
+
+            private fun handleMessage(webSocket: WebSocket, text: String) {
+                try {
+                    val event = CommunityApiClient.parseStreamEvent(text)
+                    if (!started) {
+                        if (event.type == "error") {
+                            failSession(event.error ?: "Session start failed")
+                            return
+                        }
+                        if (event.type == "session_started") {
+                            started = true
+                            _state.update { it.copy(phase = WorkspacePhase.STREAMING) }
+                            if (sample) {
+                                sendSimulationChunks(webSocket)
+                            } else {
+                                bridge.startCapture(
+                                    onFrame = { frame ->
+                                        webSocket.send(frame.toByteString(0, frame.size))
+                                    },
+                                    onError = { err ->
+                                        ifActive(webSocket) {
+                                            failSession(err.message ?: "Microphone capture error")
+                                        }
+                                    },
+                                )
+                            }
+                            return
+                        }
+                    }
+                    val (nextCaptions, effect) = _state.value.captions.apply(event)
+                    _state.update { it.copy(captions = nextCaptions) }
+                    when (effect) {
+                        CaptionEffect.None -> Unit
+                        is CaptionEffect.PlayAudio ->
+                            bridge.enqueuePlayback(effect.pcm16, effect.sampleRate)
+                        CaptionEffect.Finished ->
+                            finishSessionCleanly()
+                        is CaptionEffect.Failed ->
+                            failSession(effect.message)
+                    }
+                } catch (e: Throwable) {
+                    failSession(e.message ?: "Stream error")
+                }
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                ifActive(webSocket) {
+                    failSession(t.message ?: "WebSocket connection lost")
+                }
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                ifActive(webSocket) {
+                    finishSessionCleanly()
+                }
+            }
+        }
+
+        activeSocket = client.openStream(listener)
+    }
+
+    /** Runs [block] unless the session that [webSocket] belongs to is over. */
+    private inline fun ifActive(webSocket: WebSocket, block: () -> Unit) {
+        synchronized(sessionLock) {
+            if (webSocket === activeSocket) block()
+        }
+    }
+
     fun stop() {
-        if (_state.value.phase != WorkspacePhase.STREAMING) return
-        _state.update { it.copy(phase = WorkspacePhase.FINISHING) }
+        val socket = synchronized(sessionLock) {
+            if (_state.value.phase != WorkspacePhase.STREAMING) return
+            _state.update { it.copy(phase = WorkspacePhase.FINISHING) }
+            activeSocket ?: return
+        }
         scope.launch {
-            audioBridge?.stopCapture()
-            runCatching { InterpretingForegroundService.stop(appContext) }
-            activeSocket?.send(CommunityApiClient.encodeStopFrame())
+            ifActive(socket) {
+                audioBridge?.stopCapture()
+                runCatching { InterpretingForegroundService.stop(appContext) }
+                socket.send(CommunityApiClient.encodeStopFrame())
+            }
         }
     }
 
     fun cancel() {
-        cleanupActiveSession()
-        _state.update {
-            it.copy(
-                phase = if (api != null) WorkspacePhase.READY else WorkspacePhase.DISCONNECTED,
-                runningSample = false,
-            )
+        synchronized(sessionLock) {
+            cleanupActiveSession()
+            _state.update {
+                it.copy(
+                    phase = if (api != null) WorkspacePhase.READY else WorkspacePhase.DISCONNECTED,
+                    runningSample = false,
+                )
+            }
         }
     }
 
     fun destroy() {
-        cleanupActiveSession()
+        synchronized(sessionLock) { cleanupActiveSession() }
         closeDrainingBridge()
         api?.close()
         scope.cancel()
@@ -278,14 +321,16 @@ class LunaCommunityController(private val appContext: Context) {
         scope.launch {
             val silence = ByteArray(AndroidAudioBridge.UPLINK_CHUNK_BYTES)
             repeat(12) {
-                if (!_state.value.busy) return@launch
+                if (webSocket !== activeSocket) return@launch
                 webSocket.send(silence.toByteString(0, silence.size))
                 delay(100)
             }
-            _state.update {
-                if (it.phase == WorkspacePhase.STREAMING) it.copy(phase = WorkspacePhase.FINISHING) else it
+            ifActive(webSocket) {
+                _state.update {
+                    if (it.phase == WorkspacePhase.STREAMING) it.copy(phase = WorkspacePhase.FINISHING) else it
+                }
+                webSocket.send(CommunityApiClient.encodeStopFrame())
             }
-            webSocket.send(CommunityApiClient.encodeStopFrame())
         }
     }
 

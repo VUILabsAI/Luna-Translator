@@ -1,13 +1,19 @@
 package ai.vuilabs.luna.community.net
 
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.io.IOException
 import java.net.URI
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
 
 class CommunityApiClient(rawAddress: String) {
     val baseUri: URI = CommunityEndpointValidator.validate(rawAddress)
@@ -25,7 +31,7 @@ class CommunityApiClient(rawAddress: String) {
         client.connectionPool.evictAll()
     }
 
-    fun connect(password: String): Pair<WorkspaceConfig, String> {
+    suspend fun connect(password: String): Pair<WorkspaceConfig, String> {
         val configMap = requestJson("api/config")
         val config = parseWorkspaceConfig(configMap)
         if (!config.community || config.eventSchemaVersion != 1) {
@@ -37,7 +43,7 @@ class CommunityApiClient(rawAddress: String) {
         return config to token
     }
 
-    fun prepareStream(provider: String, accessToken: String): StreamTicket {
+    suspend fun prepareStream(provider: String, accessToken: String): StreamTicket {
         val map = requestJson(
             path = "api/consumer/ws/session",
             body = mapOf("provider" to provider),
@@ -57,7 +63,7 @@ class CommunityApiClient(rawAddress: String) {
         return client.newWebSocket(req, listener)
     }
 
-    private fun requestJson(
+    private suspend fun requestJson(
         path: String,
         body: Map<String, Any?>? = null,
         bearerToken: String? = null,
@@ -74,7 +80,7 @@ class CommunityApiClient(rawAddress: String) {
         }
         val call = client.newCall(builder.build())
         call.timeout().timeout(30, TimeUnit.SECONDS)
-        call.execute().use { resp ->
+        call.await().use { resp ->
             val raw = resp.body?.string().orEmpty()
             val parsed = try {
                 if (raw.isNotBlank()) MiniJson.parse(raw) as? Map<String, Any?> else null
@@ -88,6 +94,17 @@ class CommunityApiClient(rawAddress: String) {
             }
             return parsed ?: throw CommunityException.InvalidResponse()
         }
+    }
+
+    /** Runs the call; cancelling the coroutine cancels it. */
+    private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+
+            override fun onResponse(call: Call, response: Response) =
+                continuation.resume(response) { _, unused, _ -> unused.close() }
+        })
     }
 
     companion object {
