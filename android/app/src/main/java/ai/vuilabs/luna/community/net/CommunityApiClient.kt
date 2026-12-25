@@ -15,7 +15,7 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 
-class CommunityApiClient(rawAddress: String) {
+class CommunityApiClient(rawAddress: String, pingIntervalMillis: Long = 20_000) {
     val baseUri: URI = CommunityEndpointValidator.validate(rawAddress)
 
     private val client: OkHttpClient = OkHttpClient.Builder()
@@ -24,6 +24,14 @@ class CommunityApiClient(rawAddress: String) {
         .writeTimeout(15, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
+        .build()
+
+    /**
+     * Without a read timeout, only a ping shows that the other side is gone: a stream fails when
+     * the last ping has no answer by the time of the next one.
+     */
+    private val streamClient: OkHttpClient = client.newBuilder()
+        .pingInterval(pingIntervalMillis, TimeUnit.MILLISECONDS)
         .build()
 
     fun close() {
@@ -60,7 +68,7 @@ class CommunityApiClient(rawAddress: String) {
         val req = Request.Builder()
             .url(CommunityEndpointValidator.webSocketUrl(baseUri))
             .build()
-        return client.newWebSocket(req, listener)
+        return streamClient.newWebSocket(req, listener)
     }
 
     private suspend fun requestJson(

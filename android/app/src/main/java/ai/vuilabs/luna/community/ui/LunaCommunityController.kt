@@ -8,6 +8,7 @@ import ai.vuilabs.luna.community.net.CommunityApiClient
 import ai.vuilabs.luna.community.net.StreamTicket
 import ai.vuilabs.luna.community.net.WorkspaceConfig
 import android.content.Context
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -262,7 +263,9 @@ class LunaCommunityController(private val appContext: Context) {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 ifActive(webSocket) {
-                    failSession(t.message ?: "WebSocket connection lost")
+                    // OkHttp describes a ping without an answer in its own terms.
+                    val unanswered = started && t is SocketTimeoutException
+                    failSession(t.message.takeUnless { unanswered } ?: "Connection to the workspace was lost")
                 }
             }
 
