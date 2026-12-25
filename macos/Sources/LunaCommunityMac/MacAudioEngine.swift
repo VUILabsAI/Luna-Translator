@@ -40,7 +40,9 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
         interleaved: false
     )!
 
+    // The microphone capture, only used on `sampleQueue`.
     private var captureEngine: AVAudioEngine?
+    private var captureObserver: NSObjectProtocol?
     private var micConverter: AVAudioConverter?
     private var scStream: SCStream?
     private var scConverter: AVAudioConverter?
@@ -102,19 +104,14 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
             guard await Self.requestMicrophonePermission() else {
                 throw MacCommunityError.microphoneDenied
             }
-            try startMicrophoneCapture()
+            try sampleQueue.sync { try startMicrophoneCapture() }
         case .systemAudio:
             try await startSystemAudioCapture()
         }
     }
 
     func stopCapture() async {
-        if let captureEngine {
-            captureEngine.inputNode.removeTap(onBus: 0)
-            captureEngine.stop()
-            self.captureEngine = nil
-        }
-        micConverter = nil
+        sampleQueue.sync { stopMicrophoneCapture() }
 
         if let scStream {
             try? await scStream.stopCapture()
@@ -125,6 +122,7 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
                 _ = cont.yield(tail)
             }
             chunker.reset()
+            micConverter = nil
             scConverter = nil
             scSourceFormat = nil
             continuation = nil
@@ -277,29 +275,75 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
         let engine = AVAudioEngine()
         let inputNode = engine.inputNode
         let hwFormat = inputNode.outputFormat(forBus: 0)
-        guard hwFormat.sampleRate > 0, hwFormat.channelCount > 0,
-              let converter = AVAudioConverter(from: hwFormat, to: pcm16TargetFormat) else {
+        guard hwFormat.sampleRate > 0, hwFormat.channelCount > 0 else {
             throw MacCommunityError.audioUnavailable
         }
-        converter.downmix = true
-        converter.sampleRateConverterAlgorithm = AVSampleRateConverterAlgorithm_Mastering
-        micConverter = converter
 
         let tapSize = AVAudioFrameCount(max(1024, Int(hwFormat.sampleRate * 0.05)))
-        inputNode.installTap(onBus: 0, bufferSize: tapSize, format: hwFormat) { [weak self] buffer, _ in
+        // Without a format, the tap takes the one of the device. When the device changes just now,
+        // `hwFormat` is an old one, and installing a tap with that ends the app.
+        inputNode.installTap(onBus: 0, bufferSize: tapSize, format: nil) { [weak self] buffer, _ in
             guard let self else { return }
             self.sampleQueue.async {
-                self.convertAndEmitMicBuffer(buffer, hwRate: hwFormat.sampleRate)
+                self.convertAndEmitMicBuffer(buffer)
             }
         }
-        engine.prepare()
-        try engine.start()
+        let observer = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
+        ) { [weak self, weak engine] _ in
+            // An engine must not be released from within its own notification.
+            self?.sampleQueue.async {
+                if let engine { self?.restartMicrophoneCapture(after: engine) }
+            }
+        }
+        do {
+            engine.prepare()
+            try engine.start()
+        } catch {
+            NotificationCenter.default.removeObserver(observer)
+            throw error
+        }
+        captureObserver.map(NotificationCenter.default.removeObserver)
+        captureObserver = observer
         captureEngine = engine
     }
 
-    private func convertAndEmitMicBuffer(_ buffer: AVAudioPCMBuffer, hwRate: Double) {
-        guard let converter = micConverter, buffer.frameLength > 0 else { return }
-        let ratio = Double(UplinkFormat.sampleRate) / hwRate
+    private func stopMicrophoneCapture() {
+        captureObserver.map(NotificationCenter.default.removeObserver)
+        captureObserver = nil
+        captureEngine?.inputNode.removeTap(onBus: 0)
+        captureEngine?.stop()
+        captureEngine = nil
+    }
+
+    /// The engine stops by itself when the input device changes, for example when headphones are
+    /// connected. A new engine takes the new device, which can need a moment to be ready.
+    private func restartMicrophoneCapture(after engine: AVAudioEngine, attempts: Int = 5) {
+        guard captureEngine === engine, !engine.isRunning else { return }
+        do {
+            engine.inputNode.removeTap(onBus: 0)
+            try startMicrophoneCapture()
+        } catch {
+            guard attempts > 1 else {
+                continuation?.finish(throwing: error)
+                continuation = nil
+                return
+            }
+            sampleQueue.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.restartMicrophoneCapture(after: engine, attempts: attempts - 1)
+            }
+        }
+    }
+
+    private func convertAndEmitMicBuffer(_ buffer: AVAudioPCMBuffer) {
+        guard buffer.frameLength > 0 else { return }
+        if micConverter?.inputFormat != buffer.format {
+            micConverter = AVAudioConverter(from: buffer.format, to: pcm16TargetFormat)
+            micConverter?.downmix = true
+            micConverter?.sampleRateConverterAlgorithm = AVSampleRateConverterAlgorithm_Mastering
+        }
+        guard let converter = micConverter else { return }
+        let ratio = Double(UplinkFormat.sampleRate) / buffer.format.sampleRate
         let capacity = max(256, AVAudioFrameCount(ceil(Double(buffer.frameLength) * ratio)) + 32)
         guard let out = AVAudioPCMBuffer(pcmFormat: pcm16TargetFormat, frameCapacity: capacity) else { return }
 
