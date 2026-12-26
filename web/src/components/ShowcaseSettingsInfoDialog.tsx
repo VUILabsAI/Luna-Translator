@@ -1,5 +1,5 @@
 // 设置面板信息弹窗：点击标签旁的 ⓘ 打开，展示该项各选项的引擎与差异。
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { showcaseSettingsInfo, type ShowcaseSettingsInfoTopic } from '../lib/showcaseSettingsInfo'
 import { useSettingsCatalog } from '../lib/settingsCatalog'
@@ -25,23 +25,48 @@ export function ShowcaseSettingsInfoButton({ topic, onOpen }: { topic: ShowcaseS
 }
 
 export function ShowcaseSettingsInfoDialog({ topic, onClose, duo = false }: { topic: ShowcaseSettingsInfoTopic | null; onClose: () => void; duo?: boolean }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const topicRef = useRef(topic)
+  const onCloseRef = useRef(onClose)
+  const closeNotified = useRef(false)
+  topicRef.current = topic
+  onCloseRef.current = onClose
   // 说明内容以后端设置目录为准（/api/settings/catalog），拉不到时用内置文案。
   const catalog = useSettingsCatalog()
 
-  useEffect(() => {
-    if (!topic) return undefined
-    closeRef.current?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, topic])
+  const notifyClose = () => {
+    if (!topicRef.current || closeNotified.current) return
+    closeNotified.current = true
+    onCloseRef.current()
+  }
 
-  if (!topic) return null
+  const dismiss = () => {
+    // Native close preserves the browser's modal focus restoration.
+    if (dialogRef.current?.open) dialogRef.current.close()
+    notifyClose()
+  }
+
+  useLayoutEffect(() => {
+    const node = dialogRef.current
+    if (!node) return
+    if (!topic) {
+      if (node.open) node.close()
+      return
+    }
+    closeNotified.current = false
+    if (!node.open && typeof node.showModal === 'function') node.showModal()
+    closeRef.current?.focus()
+  }, [topic])
+
+  useLayoutEffect(() => {
+    const node = dialogRef.current
+    return () => { if (node?.open) node.close() }
+  }, [])
+
+  if (!topic && typeof document === 'undefined') return null
   // Noise names and device routing are mode-specific local frontend behavior.
-  const info = topic === 'noise' ? (duo ? {
+  const info = !topic ? null : topic === 'noise' ? (duo ? {
     ...showcaseSettingsInfo.noise,
     intro: '刷新后检测到大疆麦克风时，默认使用耳机模式；同时发现外置耳机 (Built-in) 与 INZONE H3 (054c:0e47)，且浏览器支持指定输出设备时，自动切换演示模式。输入固定 L=甲、R=乙。',
     rows: [
@@ -51,56 +76,73 @@ export function ShowcaseSettingsInfoDialog({ topic, onClose, duo = false }: { to
       { name: '双麦-大疆专用-演示', summary: '指定双输出设备的演示场景。', points: [], cells: ['指定双输出设备的演示场景', '外置耳机 (Built-in) 与 INZONE H3 (054c:0e47)', '采用原大疆降噪配置，两路独立播放'] },
     ],
   } : showcaseSettingsInfo.noise) : catalog?.info?.[topic] ?? showcaseSettingsInfo[topic]
-  // 设置面板本身是可滚动的定位容器，弹窗必须挂到 body 才不会被裁切。
+  // Settings drawer is a native modal <dialog> in the top layer; using a native
+  // modal <dialog> stacks this dialog above the drawer, keeps it interactive,
+  // handles Escape without closing the drawer, and restores focus on close.
   const dialog = (
-    <div
+    <dialog
+      ref={dialogRef}
       className="showcase-setting-info-overlay"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+      aria-labelledby={info ? 'showcase-setting-info-title' : undefined}
+      onClose={(event) => {
+        event.stopPropagation()
+        // A queued native close from an earlier open must not close a reopened dialog.
+        if (!event.currentTarget.open) notifyClose()
       }}
+      onCancel={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        dismiss()
+      }}
+      onClick={(event) => {
+        event.stopPropagation()
+        if (event.target === event.currentTarget) dismiss()
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
     >
-      <div className="showcase-setting-info-dialog" role="dialog" aria-modal="true" aria-labelledby="showcase-setting-info-title">
-        <header className="showcase-setting-info-header">
-          <h2 id="showcase-setting-info-title">{info.title}</h2>
-          <button type="button" ref={closeRef} className="showcase-setting-info-close" aria-label="关闭说明" onClick={onClose}>×</button>
-        </header>
-        <p className="showcase-setting-info-intro">{info.intro}</p>
-        {info.columns ? (
-          <div className="showcase-setting-info-table-wrap">
-            <table className="showcase-setting-info-table">
-              <thead>
-                <tr>
-                  <th scope="col">{topic === 'noise' ? '模式' : topic === 'tts' ? '场景' : '模型'}</th>
-                  {info.columns.map((column) => <th scope="col" key={column} data-column={column}>{column}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {info.rows.map((row) => (
-                  <tr key={row.name} className={row.recommended ? 'is-recommended' : ''}>
-                    <th scope="row">{row.name}{row.recommended && !info.columns?.includes('推荐') ? '（推荐）' : ''}</th>
-                    {(row.cells || []).map((cell, index) => <td key={info.columns?.[index] || index} data-column={info.columns?.[index]}>{cell}</td>)}
+      {info && (
+        <div className="showcase-setting-info-dialog">
+          <header className="showcase-setting-info-header">
+            <h2 id="showcase-setting-info-title">{info.title}</h2>
+            <button type="button" ref={closeRef} className="showcase-setting-info-close" aria-label="关闭说明" onClick={dismiss}>×</button>
+          </header>
+          <p className="showcase-setting-info-intro">{info.intro}</p>
+          {info.columns ? (
+            <div className="showcase-setting-info-table-wrap">
+              <table className="showcase-setting-info-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{topic === 'noise' ? '模式' : topic === 'tts' ? '场景' : '模型'}</th>
+                    {info.columns.map((column) => <th scope="col" key={column} data-column={column}>{column}</th>)}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <ul className="showcase-setting-info-list">
-            {info.rows.map((row) => (
-              <li key={row.name}>
-                <strong>{row.name}</strong>
-                {row.engine && <small>{row.engine}</small>}
-                <p>{row.summary}</p>
-                <ul>
-                  {row.points.map((point) => <li key={point}>{point}</li>)}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+                </thead>
+                <tbody>
+                  {info.rows.map((row) => (
+                    <tr key={row.name} className={row.recommended ? 'is-recommended' : ''}>
+                      <th scope="row">{row.name}{row.recommended && !info.columns?.includes('推荐') ? '（推荐）' : ''}</th>
+                      {(row.cells || []).map((cell, index) => <td key={info.columns?.[index] || index} data-column={info.columns?.[index]}>{cell}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <ul className="showcase-setting-info-list">
+              {info.rows.map((row) => (
+                <li key={row.name}>
+                  <strong>{row.name}</strong>
+                  {row.engine && <small>{row.engine}</small>}
+                  <p>{row.summary}</p>
+                  <ul>
+                    {row.points.map((point) => <li key={point}>{point}</li>)}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </dialog>
   )
   return typeof document === 'undefined' ? dialog : createPortal(dialog, document.body)
 }
