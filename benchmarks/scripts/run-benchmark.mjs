@@ -279,10 +279,12 @@ async function main() {
   const baseUrl = args.url || 'http://127.0.0.1:8088'
   const sourceLanguage = args.source || 'zh'
   const targetLanguage = args.target || 'en'
-  const pace = Number(args.pace || '1.0')
-  const timeoutMs = Number(args['timeout-sec'] || '30') * 1000
-  if (!Number.isFinite(pace) || pace < 0) throw new Error('--pace must be a non-negative number')
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('--timeout-sec must be a positive number')
+  const paceRaw = args.pace ?? '1.0'
+  const pace = Number(paceRaw.trim())
+  const timeoutRaw = args['timeout-sec'] ?? '30'
+  const timeoutMs = Number(timeoutRaw.trim()) * 1000
+  if (paceRaw.trim() === '' || !Number.isFinite(pace) || pace < 0) throw new Error('--pace must be a non-negative number')
+  if (timeoutRaw.trim() === '' || !Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('--timeout-sec must be a positive number')
   let limit = null
   if (args.limit !== undefined) {
     limit = Number(args.limit)

@@ -161,6 +161,26 @@ test('benchmark CLI rejects invalid --limit values and accepts a valid one', t =
   assert.match(ok.stderr, /Workspace password required/)
 })
 
+test('benchmark CLI rejects blank --pace and --timeout-sec values instead of defaulting', () => {
+  for (const [flag, value, diagnostic] of [
+    ['--pace', '', /--pace must be a non-negative number/],
+    ['--pace', ' ', /--pace must be a non-negative number/],
+    ['--timeout-sec', '', /--timeout-sec must be a positive number/],
+    ['--timeout-sec', ' ', /--timeout-sec must be a positive number/],
+  ]) {
+    const result = spawnSync(process.execPath, [runner, '--wav', 'not-a-file.wav', `${flag}=${value}`],
+      { encoding: 'utf8', timeout: 5_000, env: { ...process.env, LUNA_ADMIN_PASSWORD: '' } })
+    assert.equal(result.status, 1, `${flag}=${JSON.stringify(value)}: ${result.stderr}`)
+    assert.match(result.stderr, diagnostic)
+  }
+  // Zero pace (stream without waiting) is valid and reaches the later credential check.
+  const zero = spawnSync(process.execPath, [runner, '--wav', 'not-a-file.wav', '--pace', '0', '--timeout-sec', '30'],
+    { encoding: 'utf8', timeout: 5_000, env: { ...process.env, LUNA_ADMIN_PASSWORD: '' } })
+  assert.equal(zero.status, 1)
+  assert.doesNotMatch(zero.stderr, /--pace|--timeout-sec/)
+  assert.match(zero.stderr, /Workspace password required/)
+})
+
 test('effectiveOnsetMs scales speech onset by pace for wall-clock latency', () => {
   assert.equal(effectiveOnsetMs(400, 1), 400)
   assert.equal(effectiveOnsetMs(400, 2), 200)
