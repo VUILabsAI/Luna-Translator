@@ -35,7 +35,7 @@ type Config struct {
 	OpenAIKey, OpenAIURL, OpenAIModel, OpenAIVoice, OpenAITranscribeModel                          string
 	GeminiKey, GeminiURL, GeminiModel, GeminiVoice                                                 string
 	LunaHotwords                                                                                   string
-	Demo, LunaEnableVAD, CaptionStabilizerEnabled                                                  bool
+	Demo, LunaEnableVAD, CaptionStabilizerEnabled, TranslationGuardrailEnabled                     bool
 	// MaxSegmentSeconds caps an unfinalized source segment; 0 disables.
 	MaxSegmentSeconds int
 }
@@ -54,7 +54,8 @@ func FromEnv() Config {
 		Region: env("DASHSCOPE_REGION", "cn-beijing"), ASRURL: os.Getenv("DASHSCOPE_ASR_URL"),
 		EmbeddingURL: os.Getenv("DASHSCOPE_EMBEDDING_URL"), Build: env("BUILD_SHA", "development"),
 		Demo: os.Getenv("DEMO_MODE") == "true", MaxSegmentSeconds: maxSegmentSecondsFromEnv(),
-		CaptionStabilizerEnabled: os.Getenv("CAPTION_STABILIZER_ENABLED") == "true",
+		CaptionStabilizerEnabled:    os.Getenv("CAPTION_STABILIZER_ENABLED") == "true",
+		TranslationGuardrailEnabled: os.Getenv("TRANSLATION_GUARDRAIL_ENABLED") == "true",
 	}
 }
 func env(k, d string) string {

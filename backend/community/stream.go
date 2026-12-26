@@ -405,6 +405,10 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	if a.cfg.CaptionStabilizerEnabled {
 		stabilizer = core.NewCaptionStabilizer(core.CaptionStabilizerConfig{})
 	}
+	var guardrail *core.TranslationGuardrail
+	if a.cfg.TranslationGuardrailEnabled {
+		guardrail = core.NewTranslationGuardrail()
+	}
 	telemetry := core.NewSessionTelemetry(frame.SessionID, frame.Provider, frame.SourceLanguage, frame.TargetLanguages)
 	defer func() {
 		// Every started session must publish one terminal overlay state so
@@ -439,6 +443,13 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			e.Text = core.StripASRReplacementRunes(e.Text)
 			e.SegmentText = core.StripASRReplacementRunes(e.SegmentText)
 			e.EpochText = core.StripASRReplacementRunes(e.EpochText)
+		}
+		if guardrail != nil {
+			var emit bool
+			e, emit = guardrail.Process(e)
+			if !emit {
+				return true
+			}
 		}
 		if stabilizer != nil {
 			var emit bool
