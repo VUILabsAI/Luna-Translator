@@ -43,6 +43,7 @@ export default function ShowcaseCombobox({
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const rootRef = useRef<HTMLDivElement>(null)
+  const followActive = useRef(false)
   const listboxId = useId()
   const selectedIndex = options.findIndex((option) => option.value === value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined
@@ -61,7 +62,14 @@ export default function ShowcaseCombobox({
     return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
   }, [open, options, selectedIndex])
 
+  // Keep the active option visible, except under the pointer, where the list must not move.
+  useEffect(() => {
+    if (!activeOptionId || !followActive.current) return
+    document.getElementById(activeOptionId)?.scrollIntoView({ block: 'nearest' })
+  }, [activeOptionId])
+
   const openList = () => {
+    followActive.current = true
     onOpen?.()
     setOpen(true)
   }
@@ -85,6 +93,7 @@ export default function ShowcaseCombobox({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return
+    followActive.current = true
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!open) {
@@ -116,7 +125,9 @@ export default function ShowcaseCombobox({
     if (event.key === 'Escape' && open) {
       event.preventDefault()
       setOpen(false)
+      return
     }
+    if (event.key === 'Tab') setOpen(false)
   }
 
   return (
@@ -151,7 +162,10 @@ export default function ShowcaseCombobox({
                 aria-disabled={option.disabled || undefined}
                 className={`${isSelected ? 'is-selected ' : ''}${activeIndex === index ? 'is-active ' : ''}${option.disabled ? 'is-disabled' : ''}`.trim()}
                 onClick={() => choose(index)}
-                onPointerMove={() => { if (!option.disabled) setActiveIndex(index) }}
+                onPointerMove={() => {
+                  followActive.current = false
+                  if (!option.disabled) setActiveIndex(index)
+                }}
               >
                 {renderOption ? renderOption(option, isSelected) : option.label}
               </div>
