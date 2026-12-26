@@ -37,3 +37,5 @@ xcodebuild -project ios/LunaCommunity.xcodeproj -scheme LunaCommunity \
   -parallel-testing-enabled NO test
 docker compose -p luna-ios-qa down
 ```
+
+`LunaCommunityTests` checks that speech plays again after an audio device change or a call. It needs neither a workspace nor the microphone: add `-only-testing:LunaCommunityTests` to run it alone.

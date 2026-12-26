@@ -37,3 +37,5 @@ xcodebuild -project ios/LunaCommunity.xcodeproj -scheme LunaCommunity \
   -parallel-testing-enabled NO test
 docker compose -p luna-ios-qa down
 ```
+
+`LunaCommunityTests` 检查音频设备切换或来电中断后译文语音能否恢复播放，不需要工作区和麦克风。加上 `-only-testing:LunaCommunityTests` 可单独运行。
