@@ -155,10 +155,12 @@ export function unsplitPairPart(pair: TranscriptSegmentationPair, source: string
 }
 
 export function segmentIdsForText(pair: TranscriptSegmentationPair, text: string) {
+  const candidate = text.trim()
+  if (!candidate) return []
   return pair.translationUnits
     .filter((unit) => {
       const unitText = unit.text.trim()
-      return unitText && (text.includes(unitText) || unitText.includes(text))
+      return unitText && (candidate.includes(unitText) || unitText.includes(candidate))
     })
     .map((unit) => unit.providerSegmentId)
     .filter(Boolean)
