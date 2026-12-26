@@ -102,3 +102,20 @@ func TestLongAudioChunkFitsTheMessageLimitOfNativeClients(t *testing.T) {
 		t.Errorf("the replay holds %d bytes, want %d", len(replay)-44, len(want))
 	}
 }
+
+func TestSplitAudioSharesTheDuration(t *testing.T) {
+	pcm := make([]byte, 576_000)
+	total := 12_000.0
+	parts := splitAudio(core.Event{Type: "audio", AudioDurationMs: &total}, pcm)
+	if len(parts) != 2 || *parts[0].AudioDurationMs != 10_000 || *parts[1].AudioDurationMs != 2_000 {
+		t.Errorf("got %d parts, %v ms and %v ms", len(parts), *parts[0].AudioDurationMs, *parts[len(parts)-1].AudioDurationMs)
+	}
+	if total != 12_000 {
+		t.Errorf("the original duration changed to %v ms", total)
+	}
+	for _, part := range splitAudio(core.Event{Type: "audio"}, pcm) {
+		if part.AudioDurationMs != nil {
+			t.Errorf("an unknown duration became %v ms", *part.AudioDurationMs)
+		}
+	}
+}
