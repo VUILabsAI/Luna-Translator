@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { useAppLanguage } from '../lib/AppLanguageProvider'
 import {
   formatSeekTime, normalizeSearchQuery, searchSegments, seekToSegment, segmentSeekSeconds, splitHighlightedParts,
@@ -63,17 +63,19 @@ export function HistorySearch({ segments, hasAudio, onSeek, children }: {
 }) {
   const { translate } = useAppLanguage()
   const [query, setQuery] = useState('')
-  return <HistorySearchView {...{ segments, hasAudio, onSeek, children, query, setQuery, translate }} />
+  const inputRef = useRef<HTMLInputElement>(null)
+  return <HistorySearchView {...{ segments, hasAudio, onSeek, children, query, setQuery, inputRef, translate }} />
 }
 
 /** Presentational part (state and translation injected) so it can be exercised without a DOM. */
-export function HistorySearchView({ segments, hasAudio, onSeek, children, query, setQuery, translate }: {
+export function HistorySearchView({ segments, hasAudio, onSeek, children, query, setQuery, inputRef, translate }: {
   segments: readonly SearchSegment[]
   hasAudio: (sessionId: string) => boolean
   onSeek: (seconds: number, segment: SearchSegment) => void
   children: ReactNode
   query: string
   setQuery: (query: string) => void
+  inputRef: RefObject<HTMLInputElement | null>
   translate: Translate
 }) {
   const active = normalizeSearchQuery(query) !== ''
@@ -87,6 +89,10 @@ export function HistorySearchView({ segments, hasAudio, onSeek, children, query,
       setQuery('')
     }
   }
+  const clearSearch = () => {
+    setQuery('')
+    inputRef.current?.focus()
+  }
   const countText = total === 1 ? translate('1 处匹配') : translate('{count} 处匹配').replace('{count}', String(total))
 
   return (
@@ -95,6 +101,7 @@ export function HistorySearchView({ segments, hasAudio, onSeek, children, query,
         <label className="history-search-label">
           <span className="history-search-label-text">{translate('搜索本次会话')}</span>
           <input
+            ref={inputRef}
             type="search"
             className="history-search-input"
             value={query}
@@ -105,7 +112,7 @@ export function HistorySearchView({ segments, hasAudio, onSeek, children, query,
           />
         </label>
         {query && (
-          <button type="button" className="history-search-clear" aria-label={translate('清除搜索')} onClick={() => setQuery('')}>×</button>
+          <button type="button" className="history-search-clear" aria-label={translate('清除搜索')} onClick={clearSearch}>×</button>
         )}
         {active && <p className="history-search-count" role="status">{total > 0 ? countText : translate('没有找到匹配内容')}</p>}
       </div>
