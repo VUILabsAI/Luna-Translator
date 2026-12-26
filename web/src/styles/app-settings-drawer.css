@@ -99,9 +99,17 @@
   min-width: 0;
 }
 .app-settings-drawer-body .showcase-panel-fields:empty { display: none; }
+/* Four Chinese characters fit in 86px; other languages need more room, and wrap long words. */
+.app-settings-drawer-body { --setting-name-width: 86px; }
+.app-settings-drawer-body:not(:lang(zh)) { --setting-name-width: 112px; }
+.app-settings-drawer-body .conversation-settings-row { grid-template-columns: var(--setting-name-width) minmax(0, 1fr); }
+.app-settings-drawer-body :is(.realtime-showcase-setting-select, .conversation-settings-row) > span:first-child {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .app-settings-drawer-body .realtime-showcase-setting-select {
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr);
+  grid-template-columns: var(--setting-name-width) minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -116,7 +124,7 @@
   color: rgba(10, 15, 10, .55);
 }
 .app-settings-drawer-body .showcase-output-device-hint {
-  margin: -6px 0 0 96px;
+  margin: -6px 0 0 calc(var(--setting-name-width) + 10px);
   overflow-wrap: anywhere;
 }
 
