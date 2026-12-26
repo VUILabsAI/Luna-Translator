@@ -17,6 +17,9 @@ import (
 
 const defaultV3Endpoint = "wss://api.vuilabs.cn/v1/interpret/stream"
 
+// Preset voices on the Global v3 endpoint use the public speech backend.
+const presetTTSBackend = "lunasi-tts-sc"
+
 func resolveV3Endpoint(getenv func(string) string) (string, error) {
 	raw := strings.TrimSpace(getenv("VUILABS_WS_BASE_URL"))
 	if raw == "" {
@@ -91,7 +94,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	}
 	start := startRequest{Action: "start", Source: *source, Target: *target, EnableTTS: !*textOnly}
 	if !*textOnly {
-		start.VoiceMode, start.Voice = "preset", *voice
+		start.VoiceMode, start.TTSBackend, start.Voice = "preset", presetTTSBackend, *voice
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute+30*time.Second)
 	defer cancel()

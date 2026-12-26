@@ -49,7 +49,8 @@ func TestV3Stream(t *testing.T) {
 				conn.SetReadDeadline(time.Now().Add(3 * time.Second))
 				var start startRequest
 				if err := conn.ReadJSON(&start); err != nil || start.Action != "start" || start.Source != "zh" || start.Target != "en" ||
-					start.EnableTTS != scenario.speech || (scenario.speech && (start.VoiceMode != "preset" || start.Voice != "example-voice")) {
+					start.EnableTTS != scenario.speech || (scenario.speech && (start.VoiceMode != "preset" || start.Voice != "example-voice" || start.TTSBackend != "lunasi-tts-sc")) ||
+					(!scenario.speech && start.TTSBackend != "") {
 					t.Errorf("unexpected start: %+v (%v)", start, err)
 					return
 				}
@@ -95,7 +96,7 @@ func TestV3Stream(t *testing.T) {
 			defer cancel()
 			start := startRequest{Action: "start", Source: "zh", Target: "en", EnableTTS: scenario.speech}
 			if scenario.speech {
-				start.VoiceMode, start.Voice = "preset", "example-voice"
+				start.VoiceMode, start.TTSBackend, start.Voice = "preset", "lunasi-tts-sc", "example-voice"
 			}
 			var stdout, stderr bytes.Buffer
 			result, err := interpret(ctx, websocket.DefaultDialer, "ws"+strings.TrimPrefix(server.URL, "http")+"/v1/interpret/stream", "example-test-key", start, input, &stdout, &stderr)
@@ -116,6 +117,71 @@ func TestV3Stream(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestRunPresetSendsTTSBackend(t *testing.T) {
+	dir := t.TempDir()
+	inputPath := filepath.Join(dir, "input.wav")
+	outputPath := filepath.Join(dir, "output.wav")
+	if err := writeWAV(inputPath, inputRate, []byte{1, 2, 3, 4}); err != nil {
+		t.Fatal(err)
+	}
+	startSeen := make(chan startRequest, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("X-API-Key") != "example-test-key" {
+			http.Error(writer, "missing key", http.StatusUnauthorized)
+			return
+		}
+		conn, err := (&websocket.Upgrader{}).Upgrade(writer, request, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.Close()
+		conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+		var start startRequest
+		if err := conn.ReadJSON(&start); err != nil {
+			t.Errorf("read start: %v", err)
+			return
+		}
+		startSeen <- start
+		_ = conn.WriteJSON(streamEvent{Type: "session_opened", RequestID: "request-preset"})
+		_ = conn.WriteJSON(streamEvent{Type: "started"})
+		for {
+			kind, _, err := conn.ReadMessage()
+			if err != nil {
+				t.Errorf("read input: %v", err)
+				return
+			}
+			if kind == websocket.TextMessage {
+				break
+			}
+		}
+		_ = conn.WriteJSON(streamEvent{Type: "translation", Text: "Hello."})
+		_ = conn.WriteJSON(streamEvent{Type: "speech_chunk", Audio: &speechInfo{SampleRate: 24000, Samples: 1}})
+		_ = conn.WriteMessage(websocket.BinaryMessage, binary.LittleEndian.AppendUint32(nil, math.Float32bits(0.5)))
+		_ = conn.WriteJSON(streamEvent{Type: "completed"})
+	}))
+	defer server.Close()
+	getenv := func(key string) string {
+		switch key {
+		case "VUILABS_API_KEY":
+			return "example-test-key"
+		case "VUILABS_WS_BASE_URL":
+			return "ws" + strings.TrimPrefix(server.URL, "http")
+		}
+		return ""
+	}
+	var stdout, stderr bytes.Buffer
+	code := run(context.Background(), []string{"-input", inputPath, "-voice", "example-voice", "-output", outputPath}, getenv, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("run = %d, stderr=%q", code, stderr.String())
+	}
+	got := <-startSeen
+	if got.Action != "start" || got.Source != "zh" || got.Target != "en" || !got.EnableTTS ||
+		got.VoiceMode != "preset" || got.Voice != "example-voice" || got.TTSBackend != "lunasi-tts-sc" {
+		t.Fatalf("unexpected start: %+v", got)
 	}
 }
 

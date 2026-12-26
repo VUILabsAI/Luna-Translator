@@ -15,12 +15,13 @@ import (
 )
 
 type startRequest struct {
-	Action    string `json:"action"`
-	Source    string `json:"source_lang"`
-	Target    string `json:"target_lang"`
-	EnableTTS bool   `json:"enable_tts"`
-	VoiceMode string `json:"voice_mode,omitempty"`
-	Voice     string `json:"voice,omitempty"`
+	Action     string `json:"action"`
+	Source     string `json:"source_lang"`
+	Target     string `json:"target_lang"`
+	EnableTTS  bool   `json:"enable_tts"`
+	TTSBackend string `json:"tts_backend,omitempty"`
+	VoiceMode  string `json:"voice_mode,omitempty"`
+	Voice      string `json:"voice,omitempty"`
 }
 
 type speechInfo struct {

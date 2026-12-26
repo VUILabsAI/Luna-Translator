@@ -22,7 +22,7 @@ ffmpeg -i /path/to/original.m4a -ac 1 -ar 16000 -c:a pcm_s16le output/input.wav
 go -C examples/quickstart run . -input ../../output/input.wav -source zh -target en -text-only
 ```
 
-For speech output, confirm a v3 preset voice ID using the voice catalog ([Global](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret#list-voices) · [Mainland China](https://simultrans.lunalabs.cn/api)). The command below uses `michael` as an example. Choose a file that does not already exist.
+For speech output, confirm a v3 preset voice ID using the voice catalog ([Global](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret#list-voices) · [Mainland China](https://simultrans.lunalabs.cn/api)). The start message sends `tts_backend: "lunasi-tts-sc"` for preset voices, as required by the Global v3 API. The command below uses `michael` as an example. Choose a file that does not already exist.
 
 ```sh
 go -C examples/quickstart run . -input ../../output/input.wav -source zh -target en -voice michael -output ../../output/translated.wav

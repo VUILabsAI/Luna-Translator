@@ -22,7 +22,7 @@ ffmpeg -i /path/to/original.m4a -ac 1 -ar 16000 -c:a pcm_s16le output/input.wav
 go -C examples/quickstart run . -input ../../output/input.wav -source zh -target en -text-only
 ```
 
-需要译音时，从[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)确认对应的 v3 预置音色 ID。以下用 `michael` 为例；输出文件必须不存在。
+需要译音时，从[国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)确认对应的 v3 预置音色 ID。启动帧会为预置音色发送 `tts_backend: "lunasi-tts-sc"`（符合国际同传 v3 文档要求）。以下用 `michael` 为例；输出文件必须不存在。
 
 ```sh
 go -C examples/quickstart run . -input ../../output/input.wav -source zh -target en -voice michael -output ../../output/translated.wav
