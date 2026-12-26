@@ -405,7 +405,7 @@ export const chineseLanguageNames: Record<string, string> = {
 export const displayLanguageName = (language: string, chinese: boolean) => (
   (chinese ? chineseLanguageNames[language] : '') || languageNames[language] || language
 )
-// 从右往左书写的输出语言：Canary 上译文 strong 设 dir="rtl"、按钮加 is-rtl，prod 不变；样式见 showcase-multilingual.css。
+// 从右往左书写的输出语言：译文 strong 设 dir="rtl"、按钮加 canary-script is-rtl；样式见 showcase-multilingual.css。
 const rtlLanguages = new Set(['ar', 'ur'])
 export const isRTLLanguage = (language: string) => rtlLanguages.has(language)
 const directionLanguageLabel = (language: string) => language === 'auto'
@@ -612,7 +612,7 @@ export function ShowcaseTranslationList({
   onTextProgress: () => void
 }) {
   const chineseNames = canaryDesignEnabled()
-  // 按文字调整方向与字体（RTL、系统字体）只在 Canary 主机生效，不分宽度，分享页与结束页同样生效；prod 保持现有渲染。
+  // 泰、越南、俄语的字体调整只在 Canary 主机生效；RTL 语言的方向与字体始终生效（见下方 rtl），分享页与结束页同样如此。
   const scriptAware = canaryDesignEnabled()
   const primaryPlaying = Boolean(playingLanguages?.has(primaryLanguage)
     || translationPlaybackFragments?.[primaryLanguage]?.some(fragment => fragment.playing)
@@ -713,12 +713,12 @@ export function ShowcaseTranslationList({
             : ''
         const highlighted = playing || (primary && primaryHighlighted)
         const expanded = primary && !solo && (featured || terminal) && !highlighted
-        const rtl = scriptAware && isRTLLanguage(language)
+        const rtl = isRTLLanguage(language)
         return (
           <button
             type="button"
             key={language}
-            className={`showcase-translation-line${primary ? ' is-primary' : ''}${playable ? ' is-playable' : ''}${highlighted ? ' is-playing' : ''}${readState}${!translation ? ' is-pending-translation' : ''}${scriptAware ? ' canary-script' : ''}${rtl ? ' is-rtl' : ''}`}
+            className={`showcase-translation-line${primary ? ' is-primary' : ''}${playable ? ' is-playable' : ''}${highlighted ? ' is-playing' : ''}${readState}${!translation ? ' is-pending-translation' : ''}${scriptAware || rtl ? ' canary-script' : ''}${rtl ? ' is-rtl' : ''}`}
             aria-label={playable
               ? `播放${displayLanguageName(language, chineseNames)}${fullTrackLanguages?.has(language) ? '完整' : ''}译文音频`
               : `切换为主要${displayLanguageName(language, chineseNames)}译文`}
@@ -734,7 +734,7 @@ export function ShowcaseTranslationList({
             ) : (
               <span className={`showcase-translation-badge${primary && !solo && !highlighted ? ' is-output' : ''}`}>{languageLabels[language]}</span>
             )}
-            {/* Canary 的 RTL 只设在译文 strong 上：行是 grid / 列向 flex，strong 作为子项已块级化，语言标签和播放列不翻转。 */}
+            {/* RTL 只设在译文 strong 上：行是 grid / 列向 flex，strong 作为子项已块级化，语言标签和播放列不翻转。 */}
             <strong lang={language} dir={rtl ? 'rtl' : undefined}>
               <ShowcaseTypewriterText
                 text={translation || (primary && !terminal ? '' : '…')}
@@ -817,6 +817,7 @@ export function SoloTranscriptRow({
       {displayMode !== 'translation' && (sourcePlayable ? (
         <button
           type="button"
+          dir="auto"
           className={`realtime-showcase-source showcase-source-playback${sourcePlaying ? ' is-playing' : ''}`}
           title={sourcePlaying ? '正在播放，点击停止' : '播放实际传入模型的音频（按本次降噪/VAD设置处理）'}
           aria-pressed={sourcePlaying}
@@ -827,7 +828,7 @@ export function SoloTranscriptRow({
           <SentencePlaybackIcon playing={sourcePlaying} />
         </button>
       ) : (
-        <p className="realtime-showcase-source" title={terminal ? '模型输入音频尚未保存或旧记录未记录；原始录音仍可在会话音频中收听' : undefined}>
+        <p className="realtime-showcase-source" dir="auto" title={terminal ? '模型输入音频尚未保存或旧记录未记录；原始录音仍可在会话音频中收听' : undefined}>
           <ShowcaseTypewriterText text={source} confirmed={confirmed?.source} enabled={false} onProgress={onTextProgress} />
         </p>
       ))}
@@ -4155,6 +4156,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
           {terminal && playback.hasTrack(sessionId) ? (
             <button
               type="button"
+              dir="auto"
               className={`realtime-showcase-source showcase-source-playback${playback.playingKey === sourceKey ? ' is-playing' : ''}`}
               title={playback.playingKey === sourceKey ? '正在播放，点击停止' : '播放实际传入模型的音频（按本次降噪/VAD设置处理）'}
               aria-pressed={playback.playingKey === sourceKey}
@@ -4171,7 +4173,7 @@ function DuoShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange }
               <SentencePlaybackIcon playing={playback.playingKey === sourceKey} />
             </button>
           ) : (
-            <p className="realtime-showcase-source">
+            <p className="realtime-showcase-source" dir="auto">
               <ShowcaseTypewriterText text={source} enabled={false} onProgress={follower.onTextProgress} />
             </p>
           )}
