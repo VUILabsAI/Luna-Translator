@@ -683,13 +683,19 @@ var maxArchiveBytes = 64 << 20
 const maxAudioEventBytes = 480_000
 
 // splitAudio returns e, whose decoded audio is pcm, as events of at most
-// maxAudioEventBytes. Providers can send a whole sentence in one chunk.
+// maxAudioEventBytes, each with its share of the duration. Providers can send
+// a whole sentence in one chunk.
 func splitAudio(e core.Event, pcm []byte) []core.Event {
 	if len(pcm) <= maxAudioEventBytes {
 		return []core.Event{e}
 	}
+	total := e.AudioDurationMs
 	var parts []core.Event
 	for chunk := range slices.Chunk(pcm, maxAudioEventBytes) {
+		if total != nil {
+			duration := *total * float64(len(chunk)) / float64(len(pcm))
+			e.AudioDurationMs = &duration
+		}
 		e.Audio = base64.StdEncoding.EncodeToString(chunk)
 		parts = append(parts, e)
 	}
