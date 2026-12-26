@@ -70,7 +70,9 @@ export function translationUnitSeparator(previousText: string | undefined, nextT
   // 分号、问号、句号）前面同样不加空格。
   if (/[,.;:!?，。！？；：、)\]}>》」』】）\u060C\u061B\u061F\u06D4]/.test(nextCharacter)) return ''
   if (/[(\[<{《「『【（]/.test(previousCharacter)) return ''
-  if (/[\u3400-\u9fff\uf900-\ufaff]/.test(previousCharacter) || /[\u3400-\u9fff\uf900-\ufaff]/.test(nextCharacter)) return ''
+  // Han and kana are written without spaces; Hangul is not.
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u.test(previousText)) return ''
+  if (/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(nextText)) return ''
   return ' '
 }
 

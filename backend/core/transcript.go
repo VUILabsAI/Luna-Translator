@@ -80,7 +80,7 @@ func CommittedTranscriptPart(previous, accumulated, raw string) string {
 	return raw
 }
 
-// JoinTranscript joins two parts, with a space unless the text is Chinese.
+// JoinTranscript joins two parts, with a space unless the text is Chinese or Japanese.
 func JoinTranscript(left, right string) string {
 	left = strings.TrimSpace(left)
 	right = strings.TrimSpace(right)
@@ -92,8 +92,13 @@ func JoinTranscript(left, right string) string {
 	}
 	last, _ := utf8.DecodeLastRuneInString(left)
 	first, _ := utf8.DecodeRuneInString(right)
-	if unicode.Is(unicode.Han, last) || unicode.Is(unicode.Han, first) || strings.ContainsRune("。！？；", last) {
+	if writtenWithoutSpaces(last) || writtenWithoutSpaces(first) || strings.ContainsRune("。！？；", last) {
 		return left + right
 	}
 	return left + " " + right
+}
+
+// Korean is not included: it puts spaces between words.
+func writtenWithoutSpaces(r rune) bool {
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana)
 }

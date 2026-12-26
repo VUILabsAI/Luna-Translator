@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   reconcileStreamingTranslationSegments,
   splitTranscriptLines,
+  translationUnitSeparator,
 } from '@simultrans/ui-shared/src/lib/transcript'
 
 describe('splitTranscriptLines', () => {
@@ -52,5 +53,21 @@ describe('reconcileStreamingTranslationSegments', () => {
       { id: 'row-0', text: 'What?!', startMs: 100 },
       { id: 'row-1', text: 'No way...', startMs: 200 },
     ])
+  })
+})
+
+describe('translationUnitSeparator', () => {
+  it.each([
+    ['ありがとう', 'ございます', ''],
+    ['テスト', 'マイク', ''],
+    ['これは', 'Luna', ''],
+    ['你好', '世界', ''],
+    ['人々', 'Luna', ''],
+    ['ﾃｽﾄ', 'ﾏｲｸ', ''],
+    ['𠀀', 'Luna', ''],
+    ['안녕하세요', '여러분', ' '],
+    ['hello', 'world', ' '],
+  ])('joins %s and %s', (previous, next, separator) => {
+    expect(translationUnitSeparator(previous, next)).toBe(separator)
   })
 })
