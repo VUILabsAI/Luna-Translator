@@ -16,10 +16,18 @@
 		A78F465CF3C26A18FB21C4C2 /* LunaCommunityApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB42723020D49FAA0753FF7 /* LunaCommunityApp.swift */; };
 		AAE1AD3557AACE7A91E16765 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 912270C52DD84191EF021391 /* Foundation.framework */; };
 		B8327F3BF6A11E87E262B5CA /* CommunityAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F3F298C8B225345859CFF0B /* CommunityAPI.swift */; };
+		5C1E0A7B9D3F4E62A8B7C402 /* AudioRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1E0A7B9D3F4E62A8B7C401 /* AudioRecoveryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		5389D521A3AE527CC7616C21 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0971785EE3E638813C52C246 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EF3E728A986C13B5C6E4C685;
+			remoteInfo = LunaCommunity;
+		};
+		5C1E0A7B9D3F4E62A8B7C40A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 0971785EE3E638813C52C246 /* Project object */;
 			proxyType = 1;
@@ -42,6 +50,8 @@
 		D2A4C8E7B19F4A62A0C3D501 /* de */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AEE5863E95E92E9B3157F051 /* zh-Hans */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		ED62C605A594671D3F4B111E /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5C1E0A7B9D3F4E62A8B7C401 /* AudioRecoveryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioRecoveryTests.swift; sourceTree = "<group>"; };
+		5C1E0A7B9D3F4E62A8B7C403 /* LunaCommunityTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LunaCommunityTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +71,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C1E0A7B9D3F4E62A8B7C406 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -70,6 +87,7 @@
 				923DFDBF6938ADE216ABED1A /* Products */,
 				A75564DA72C4CB30E8434CD1 /* Frameworks */,
 				D60196AFA68EE1CBAFCBEC15 /* LunaCommunity */,
+				5C1E0A7B9D3F4E62A8B7C408 /* LunaCommunityTests */,
 				BC22D10B4925061CB3C53A34 /* LunaCommunityUITests */,
 			);
 			sourceTree = "<group>";
@@ -86,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				47241A965E3141B50B6370C5 /* LunaCommunity.app */,
+				5C1E0A7B9D3F4E62A8B7C403 /* LunaCommunityTests.xctest */,
 				9BDD11D94B3893748FD25B32 /* LunaCommunityUITests.xctest */,
 			);
 			name = Products;
@@ -121,6 +140,15 @@
 			);
 			name = LunaCommunity;
 			path = LunaCommunity;
+			sourceTree = "<group>";
+		};
+		5C1E0A7B9D3F4E62A8B7C408 /* LunaCommunityTests */ = {
+			isa = PBXGroup;
+			children = (
+				5C1E0A7B9D3F4E62A8B7C401 /* AudioRecoveryTests.swift */,
+			);
+			name = LunaCommunityTests;
+			path = LunaCommunityTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -161,6 +189,24 @@
 			productReference = 47241A965E3141B50B6370C5 /* LunaCommunity.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5C1E0A7B9D3F4E62A8B7C404 /* LunaCommunityTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5C1E0A7B9D3F4E62A8B7C40D /* Build configuration list for PBXNativeTarget "LunaCommunityTests" */;
+			buildPhases = (
+				5C1E0A7B9D3F4E62A8B7C405 /* Sources */,
+				5C1E0A7B9D3F4E62A8B7C406 /* Frameworks */,
+				5C1E0A7B9D3F4E62A8B7C407 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5C1E0A7B9D3F4E62A8B7C409 /* PBXTargetDependency */,
+			);
+			name = LunaCommunityTests;
+			productName = LunaCommunityTests;
+			productReference = 5C1E0A7B9D3F4E62A8B7C403 /* LunaCommunityTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -188,6 +234,7 @@
 			projectRoot = "";
 			targets = (
 				EF3E728A986C13B5C6E4C685 /* LunaCommunity */,
+				5C1E0A7B9D3F4E62A8B7C404 /* LunaCommunityTests */,
 				073663563228724081FE1C7E /* LunaCommunityUITests */,
 			);
 		};
@@ -207,6 +254,13 @@
 			files = (
 				03CB40F234E6DEF7A6BDB95E /* Assets.xcassets in Resources */,
 				85FB74B6E3C9605FF0106047 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C1E0A7B9D3F4E62A8B7C407 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -232,6 +286,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C1E0A7B9D3F4E62A8B7C405 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C1E0A7B9D3F4E62A8B7C402 /* AudioRecoveryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -240,6 +302,12 @@
 			name = LunaCommunity;
 			target = EF3E728A986C13B5C6E4C685 /* LunaCommunity */;
 			targetProxy = 5389D521A3AE527CC7616C21 /* PBXContainerItemProxy */;
+		};
+		5C1E0A7B9D3F4E62A8B7C409 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LunaCommunity;
+			target = EF3E728A986C13B5C6E4C685 /* LunaCommunity */;
+			targetProxy = 5C1E0A7B9D3F4E62A8B7C40A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -438,6 +506,33 @@
 			};
 			name = Debug;
 		};
+		5C1E0A7B9D3F4E62A8B7C40B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.vuilabs.lunacommunity.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LunaCommunity.app/LunaCommunity";
+			};
+			name = Debug;
+		};
+		5C1E0A7B9D3F4E62A8B7C40C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.vuilabs.lunacommunity.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LunaCommunity.app/LunaCommunity";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -464,6 +559,15 @@
 			buildConfigurations = (
 				A0FE71746263E17B3D036290 /* Debug */,
 				745247550A702760882D9EC1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5C1E0A7B9D3F4E62A8B7C40D /* Build configuration list for PBXNativeTarget "LunaCommunityTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5C1E0A7B9D3F4E62A8B7C40B /* Debug */,
+				5C1E0A7B9D3F4E62A8B7C40C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

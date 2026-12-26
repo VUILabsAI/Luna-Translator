@@ -55,6 +55,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5C1E0A7B9D3F4E62A8B7C404"
+               BuildableName = "LunaCommunityTests.xctest"
+               BlueprintName = "LunaCommunityTests"
+               ReferencedContainer = "container:LunaCommunity.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "073663563228724081FE1C7E"
                BuildableName = "LunaCommunityUITests.xctest"
                BlueprintName = "LunaCommunityUITests"
