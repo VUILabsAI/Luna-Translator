@@ -39,7 +39,11 @@ function render() {
   return {
     context: provider.props.value as { pcm: Int16Array | null; blocked: string },
     select: all.find(element => element.type === 'select')!.props,
-    pick: (file: unknown) => all.find(element => element.props.type === 'file')!.props.onChange!({ target: { files: [file] } }),
+    pick: (file: unknown) => {
+      const input = { files: [file], value: 'C:\\fakepath\\picked.wav' }
+      all.find(element => element.props.type === 'file')!.props.onChange!({ target: input })
+      return input
+    },
     status: text('status'),
     alert: text('alert'),
   }
@@ -91,6 +95,20 @@ describe('CommunityAudioProvider', () => {
     view.select.onChange!({})
     expect(render().context).toMatchObject({ pcm: null, blocked: '' })
     expect(render().select.value).toBe('microphone')
+  })
+
+  it('empties the file field after each choice, so the same WAV can be chosen again', async () => {
+    // A browser fires no change event when the chosen file is the one the field already holds.
+    expect(render().pick(broken).value).toBe('')
+    await settle()
+    expect(render().alert).toContain('b.wav')
+
+    expect(render().pick(wav('a.wav', [1, 2])).value).toBe('')
+    await settle()
+    render().select.onChange!({})
+    render().pick(wav('a.wav', [1, 2]))
+    await settle()
+    expect(render().context).toMatchObject({ pcm: new Int16Array([1, 2]), blocked: '' })
   })
 
   it('blocks Start while a WAV is being read, and keeps the latest choice', async () => {
