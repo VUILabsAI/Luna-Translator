@@ -417,6 +417,7 @@
         if (!el) {
           el = document.createElement("div");
           el.className = className;
+          el.dir = "auto"; // Arabic and Urdu captions read right to left
           // The source line always comes first.
           if (className === "source-line") item.prepend(el); else item.appendChild(el);
         }

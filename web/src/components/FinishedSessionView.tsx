@@ -470,6 +470,7 @@ function DuoFinished({ data, playback, summary, frameProps, extra, footer, readO
                 {playback.hasTrack(sessionId) ? (
                   <button
                     type="button"
+                    dir="auto"
                     className={`realtime-showcase-source showcase-source-playback${playback.playingKey === sourceKey ? ' is-playing' : ''}`}
                     title={playback.playingKey === sourceKey ? '正在播放，点击停止' : '播放实际传入模型的音频（按本次降噪/VAD设置处理）'}
                     aria-pressed={playback.playingKey === sourceKey}
@@ -480,7 +481,7 @@ function DuoFinished({ data, playback, summary, frameProps, extra, footer, readO
                     <SentencePlaybackIcon playing={playback.playingKey === sourceKey} />
                   </button>
                 ) : (
-                  <p className="realtime-showcase-source"><ShowcaseTypewriterText text={source} enabled={false} onProgress={follow.onTextProgress} /></p>
+                  <p className="realtime-showcase-source" dir="auto"><ShowcaseTypewriterText text={source} enabled={false} onProgress={follow.onTextProgress} /></p>
                 )}
                 <ShowcaseTranslationList
                   translations={bubble.translations}

@@ -392,7 +392,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -744,8 +744,8 @@
   font-weight: 600 !important;
 }
 
-/* 以下按文字调整方向和字体的规则只在 Canary 生效：TSX 只在 Canary 给译文行加 canary-script（RTL 行再加 is-rtl、
- * strong 设 dir="rtl"），prod 的渲染保持不变。
+/* 以下按文字调整方向和字体的规则由 canary-script 触发：TSX 给阿拉伯语、乌尔都语的译文行始终加 canary-script、
+ * is-rtl，strong 设 dir="rtl"；其他语言的译文行只在 Canary 加 canary-script，community 的渲染保持不变。
  * 阿拉伯语、乌尔都语从右往左、右对齐。译文行是 grid 或列向 flex，strong 作为子项已块级化，direction / text-align
  * 设在它上面才生效；按钮本身不翻转，语言标签与播放列位置不变。按钮的 text-align: left 会被继承，所以这里显式改回
  * start（RTL 下即右侧）；列向 flex 的 flex-start 会把 strong 收成内容宽，用 stretch 撑满整行再右对齐。 */
@@ -761,7 +761,7 @@
   margin-left: 0;
 }
 
-/* 历史行的按钮是内容宽（fit-content），整行靠右，阅读起点与 RTL 一致（is-rtl 只在 Canary 出现）。 */
+/* 历史行的按钮是内容宽（fit-content），整行靠右，阅读起点与 RTL 一致。 */
 .showcase-translation-line.canary-script.is-rtl {
   margin-left: auto;
 }

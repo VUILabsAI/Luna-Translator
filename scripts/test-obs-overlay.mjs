@@ -189,6 +189,22 @@ try {
       expect(clampedCjk).not.toContain("开头文字");
       expect(Array.from(clampedCjk).length).toBeLessThanOrEqual(55);
 
+      // Each line takes its direction from its own text, so Arabic and Urdu read right to left.
+      await openOverlay("&fadeSec=0&maxLines=1");
+      for (const [language, text, direction] of [
+        ["ar", "يبدأ الاجتماع الساعة 10:30، في القاعة B12.", "rtl"],
+        ["ur", "میٹنگ 10:30 بجے کمرہ B12 میں شروع ہوگی۔", "rtl"],
+        ["fr", "La réunion commence à 10 h 30, salle B12.", "ltr"],
+      ]) {
+        send({ type: "session_started", sessionId: `dir-${language}`, targetLanguages: [language] });
+        send({ type: "source_delta", sessionId: `dir-${language}`, targetLanguage: language, text: "The meeting starts at 10:30." });
+        send({ type: "translation_delta", sessionId: `dir-${language}`, targetLanguage: language, text });
+        await expect(lines).toHaveText([text]);
+        await expect(lines).toHaveCSS("direction", direction);
+        await expect(page.locator(".source-line")).toHaveCSS("direction", "ltr");
+        send({ type: "state", sessionId: `dir-${language}`, state: "finished" });
+      }
+
       console.log(`PASS: ${surface}`);
     } finally {
       await page.close();
