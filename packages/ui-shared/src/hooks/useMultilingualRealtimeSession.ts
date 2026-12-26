@@ -37,6 +37,7 @@ import {
 import { isVUILabsOmniProvider } from '../languageCapabilities'
 import {
   applyOutputAudioStarts,
+  confirmedTranslationPrefix,
   nextTranslationSnapshot,
   reconcileStreamingTranslationSegments,
   upsertTimedSegment,
@@ -338,6 +339,8 @@ export type MultilingualOutput = {
   audioRanges?: Record<string, { startMs: number; endMs: number }>
   targetLanguage: string
   translation: string
+  confirmedTranslation?: string
+  confirmedSegmentId?: string
   modelOutputTranslation: string
   segments: TimedTranscriptSegment[]
   vadTranscriptPairs: VadTranscriptPair[]
@@ -525,6 +528,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const [completionReason, setCompletionReason] = useState('')
   const completionReasonRef = useRef('')
   const [sourceText, setSourceText] = useState('')
+  const [confirmedSource, setConfirmedSource] = useState('')
   const [sourceSegments, setSourceSegments] = useState<TimedTranscriptSegment[]>([])
   const [outputs, setOutputs] = useState<Record<string, MultilingualOutput>>(() => Object.fromEntries(targetLanguages.map((language) => [language, emptyOutput(language)])))
   const [audioProcessingDiagnostics, setAudioProcessingDiagnostics] = useState<AudioProcessingDiagnostics | null>(null)
@@ -828,6 +832,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     sourceVadStartsRef.current = new Map()
     outputVadStatesRef.current = new Map(targetLanguages.map((language) => [language, emptyVadTranscriptPairState()]))
     setSourceText('')
+    setConfirmedSource('')
     setSourceSegments([])
     outputsRef.current = Object.fromEntries(targetLanguages.map((language) => [language, { ...emptyOutput(language), status: 'connecting' }]))
     setOutputs({ ...outputsRef.current })
@@ -1057,6 +1062,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       sourceTextRef.current = ''
       sourceSegmentsRef.current = []
       setSourceText('')
+      setConfirmedSource('')
       setSourceSegments([])
       outputsRef.current = Object.fromEntries(targetLanguages.map((language) => [language, emptyOutput(language)]))
       setOutputs({ ...outputsRef.current })
@@ -1153,6 +1159,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       )
       sourceSegmentsRef.current = nextSegments
       setSourceText(sourceTextRef.current)
+      if (event.type === 'source_done') setConfirmedSource(sourceTextRef.current)
       setSourceSegments([...nextSegments])
     }
     if (event.type === 'model_output' && event.text) {
@@ -1176,6 +1183,12 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         || isVUILabsOmniProvider(backendProvider)
         || Boolean(output.modelOutputTranslation)
       output.translation = nextTranslationSnapshot(output.translation, event, preserveLongerCumulativeSnapshot)
+      if (event.type === 'translation_done') {
+        output.confirmedTranslation = confirmedTranslationPrefix(
+          output.translation, event, output.confirmedTranslation, output.confirmedSegmentId,
+        )
+        output.confirmedSegmentId = event.segmentId
+      }
       output.segments = applyOutputAudioStarts(reconcileStreamingTranslationSegments(
         output.segments,
         output.translation,
@@ -2051,7 +2064,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   }, [backfill, mode, status])
 
   return {
-    status, error, completionReason, sourceWarning, sourceText, sourceSegments, outputs, audioProcessingDiagnostics, inputDeviceUnavailable, inputTrack,
+    status, error, completionReason, sourceWarning, sourceText, confirmedSource, sourceSegments, outputs, audioProcessingDiagnostics, inputDeviceUnavailable, inputTrack,
     recordingStartedAt: recordingStartedUnixMsRef.current,
     paused, inputDeviceSwitching, outputDeviceSwitching, start, capturePageLease, pause, resume, stop, stopAndDrain, changeInputDevice, changeOutputDevice,
     monitorError, monitorDeviceSwitching, monitorSupported: service === 'websocket', changeMonitorOutput,

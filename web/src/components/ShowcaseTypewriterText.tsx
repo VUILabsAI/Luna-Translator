@@ -7,11 +7,13 @@ const typewriterStepMs = 18
 
 export function ShowcaseTypewriterText({
   text,
+  confirmed,
   playbackFragments,
   enabled,
   onProgress,
 }: {
   text: string
+  confirmed?: string
   playbackFragments?: ReadonlyArray<{ text: string; playing: boolean; status?: ShowcasePlaybackStatus }>
   enabled: boolean
   onProgress: () => void
@@ -49,8 +51,12 @@ export function ShowcaseTypewriterText({
   const renderFragments = remapPlaybackFragments(text, playbackFragments)
   const displayed = motionEnabled ? visible : text
   let visibleLength = displayed.length
+  const live = confirmed !== undefined && !renderFragments
+  const visibleConfirmed = live ? confirmed.slice(0, displayed.length) : ''
+  const prefix = displayed.startsWith(visibleConfirmed) ? visibleConfirmed : ''
+  const draft = live ? displayed.slice(prefix.length) : ''
   return (
-    <span className="realtime-showcase-typewriter" data-typing={typing}>
+    <span className="realtime-showcase-typewriter" data-typing={typing} data-live-caption={live || undefined}>
       {renderFragments ? renderFragments.map((fragment, index) => {
         const fragmentText = fragment.text.slice(0, visibleLength)
         visibleLength = Math.max(0, visibleLength - fragment.text.length)
@@ -63,7 +69,7 @@ export function ShowcaseTypewriterText({
             {fragmentText}
           </span>
         ) : null
-      }) : displayed}
+      }) : draft ? <>{prefix}<span className="caption-draft">{draft}</span></> : displayed}
     </span>
   )
 }

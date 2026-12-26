@@ -562,6 +562,7 @@ export function CompletedLanguageSwitch({
 
 export function ShowcaseTranslationList({
   translations,
+  confirmedTranslations,
   chips = true,
   translationPlaybackFragments,
   targetLanguages,
@@ -584,6 +585,7 @@ export function ShowcaseTranslationList({
   onTextProgress,
 }: {
   translations: Record<string, string>
+  confirmedTranslations?: Record<string, string>
   /* 录音态语言 chips 由外层固定停靠，卡片内可关闭以避免重复。 */
   chips?: boolean
   translationPlaybackFragments?: MultilingualShowcaseRow['translationPlaybackFragments']
@@ -736,6 +738,7 @@ export function ShowcaseTranslationList({
             <strong lang={language} dir={rtl ? 'rtl' : undefined}>
               <ShowcaseTypewriterText
                 text={translation || (primary && !terminal ? '' : '…')}
+                confirmed={translation && !highlighted ? confirmedTranslations?.[language] : undefined}
                 playbackFragments={displayedFragments}
                 enabled={typewriterEnabled && !primary}
                 onProgress={onTextProgress}
@@ -751,6 +754,7 @@ export function ShowcaseTranslationList({
 
 export function SoloTranscriptRow({
   row,
+  confirmed,
   variant,
   targetLanguages,
   primaryLanguage,
@@ -776,6 +780,7 @@ export function SoloTranscriptRow({
   timestamp,
 }: {
   row: MultilingualShowcaseRow
+  confirmed?: { source: string; translations: Record<string, string> }
   variant: ShowcaseRowVariant
   targetLanguages: string[]
   primaryLanguage: string
@@ -823,11 +828,12 @@ export function SoloTranscriptRow({
         </button>
       ) : (
         <p className="realtime-showcase-source" title={terminal ? '模型输入音频尚未保存或旧记录未记录；原始录音仍可在会话音频中收听' : undefined}>
-          <ShowcaseTypewriterText text={source} enabled={false} onProgress={onTextProgress} />
+          <ShowcaseTypewriterText text={source} confirmed={confirmed?.source} enabled={false} onProgress={onTextProgress} />
         </p>
       ))}
       {displayMode !== 'source' && <ShowcaseTranslationList
         translations={row.translations}
+        confirmedTranslations={confirmed?.translations}
         translationPlaybackFragments={row.translationPlaybackFragments}
         targetLanguages={targetLanguages}
         primaryLanguage={primaryLanguage}
@@ -3101,6 +3107,10 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
             return <SoloTranscriptRow
               key={row.id}
               row={row}
+              confirmed={!terminal && row.id === 'community-utterance' ? {
+                source: asrDisplayText(session.confirmedSource),
+                translations: Object.fromEntries(targetLanguages.map(language => [language, mergedOutputs[language]?.confirmedTranslation ?? ''])),
+              } : undefined}
               displayMode={quickAudioEnabled ? quickTranscriptDisplay : 'bilingual'}
               variant={featured ? 'featured' : row.committed || terminal ? 'history' : 'live'}
               targetLanguages={targetLanguages}

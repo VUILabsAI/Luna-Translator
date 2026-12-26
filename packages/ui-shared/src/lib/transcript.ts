@@ -267,22 +267,19 @@ function isSpaceDelimitedWordChar(ch: string | undefined) {
   )
 }
 
-function containsSegmentUnit(snapshot: string, unit: string) {
-  const normalizedSnapshot = normalizeSnapshotWhitespace(snapshot)
-  const normalizedUnit = normalizeSnapshotWhitespace(unit)
-  if (!normalizedUnit || normalizedSnapshot.length <= normalizedUnit.length) return false
-  let fromIndex = 0
+function segmentUnitEnd(normalizedSnapshot: string, normalizedUnit: string, fromIndex = 0) {
+  if (!normalizedUnit || normalizedSnapshot.length <= normalizedUnit.length) return -1
   while (fromIndex <= normalizedSnapshot.length - normalizedUnit.length) {
     const matchIndex = normalizedSnapshot.indexOf(normalizedUnit, fromIndex)
-    if (matchIndex < 0) return false
+    if (matchIndex < 0) return -1
     const before = matchIndex > 0 ? normalizedSnapshot[matchIndex - 1] : undefined
     const after = normalizedSnapshot[matchIndex + normalizedUnit.length]
     const startsOnBoundary = !isSpaceDelimitedWordChar(before) || !isSpaceDelimitedWordChar(normalizedUnit[0])
     const endsOnBoundary = !isSpaceDelimitedWordChar(normalizedUnit[normalizedUnit.length - 1]) || !isSpaceDelimitedWordChar(after)
-    if (startsOnBoundary && endsOnBoundary) return true
+    if (startsOnBoundary && endsOnBoundary) return matchIndex + normalizedUnit.length
     fromIndex = matchIndex + 1
   }
-  return false
+  return -1
 }
 
 export function nextTranslationSnapshot(
@@ -298,11 +295,37 @@ export function nextTranslationSnapshot(
     preserveLongerCumulativeSnapshot
     && event.type === 'translation_done'
     && doneContainsOnlyCurrentUnit
-    && containsSegmentUnit(current, eventText)
+    && segmentUnitEnd(normalizeSnapshotWhitespace(current), normalizeSnapshotWhitespace(eventText)) >= 0
   ) {
     return current
   }
   return eventText
+}
+
+/** A done event can confirm just one unit inside a longer, still changing snapshot. */
+export function confirmedTranslationPrefix(
+  snapshot: string,
+  event: Pick<ServerEvent, 'text' | 'segmentId'>,
+  previous = '',
+  previousSegmentId?: string,
+) {
+  if (snapshot === event.text) return snapshot
+  const prefix = snapshot.startsWith(previous) ? previous : ''
+  const confirmed = normalizeSnapshotWhitespace(prefix)
+  const unit = normalizeSnapshotWhitespace(event.text || '')
+  if (event.segmentId && event.segmentId === previousSegmentId && confirmed.endsWith(unit)) return prefix
+
+  const normalized = normalizeSnapshotWhitespace(snapshot)
+  const end = segmentUnitEnd(normalized, unit, confirmed.length)
+  if (end < 0) return prefix
+
+  // Match in normalized text, but split the displayed snapshot at its original UTF-16 offset.
+  if (normalized === snapshot) return snapshot.slice(0, end)
+  let cursor = 0
+  for (const word of normalized.slice(0, end).split(' ')) {
+    cursor = skipTranscriptWhitespace(snapshot, cursor) + word.length
+  }
+  return snapshot.slice(0, cursor)
 }
 
 function matchingTranscriptPrefix(

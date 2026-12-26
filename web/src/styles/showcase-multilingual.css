@@ -4604,3 +4604,12 @@
     animation: none;
   }
 }
+
+/* Only the still-changing suffix of a live community caption is muted. */
+.realtime-showcase-typewriter[data-live-caption] {
+  color: light-dark(#17241b, #f3f7f4);
+}
+
+.realtime-showcase-typewriter .caption-draft {
+  color: light-dark(#59695f, #a3b5a9);
+}
