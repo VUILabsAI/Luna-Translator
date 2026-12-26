@@ -42,8 +42,10 @@ type overlayEvent struct {
 	Text            string   `json:"text,omitempty"`
 	SegmentID       string   `json:"segmentId,omitempty"`
 	SegmentText     string   `json:"segmentText,omitempty"`
-	State           string   `json:"state,omitempty"`
-	Timestamp       string   `json:"timestamp,omitempty"`
+	// Earlier segments this one corrects; the overlay takes them off the screen.
+	ReplaceSegmentIDs []string `json:"replaceSegmentIds,omitempty"`
+	State             string   `json:"state,omitempty"`
+	Timestamp         string   `json:"timestamp,omitempty"`
 }
 
 func overlayEventFromCore(sessionID string, e core.Event) (overlayEvent, bool) {
@@ -63,13 +65,14 @@ func overlayEventFromCore(sessionID string, e core.Event) (overlayEvent, bool) {
 		return overlayEvent{}, false
 	}
 	return overlayEvent{
-		Type:           e.Type,
-		SessionID:      sessionID,
-		TargetLanguage: e.TargetLanguage,
-		Text:           e.Text,
-		SegmentID:      e.SegmentID,
-		SegmentText:    e.SegmentText,
-		Timestamp:      time.Now().UTC().Format(time.RFC3339Nano),
+		Type:              e.Type,
+		SessionID:         sessionID,
+		TargetLanguage:    e.TargetLanguage,
+		Text:              e.Text,
+		SegmentID:         e.SegmentID,
+		SegmentText:       e.SegmentText,
+		ReplaceSegmentIDs: slices.Clone(e.ReplaceSegmentIDs),
+		Timestamp:         time.Now().UTC().Format(time.RFC3339Nano),
 	}, true
 }
 

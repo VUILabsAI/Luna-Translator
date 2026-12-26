@@ -345,6 +345,20 @@ func TestOverlayKeepsSpacesInStreamedTranslationTokens(t *testing.T) {
 
 }
 
+func TestOverlayForwardsReplacedSegments(t *testing.T) {
+	ev, ok := overlayEventFromCore("s1", core.Event{Type: "source_done", Text: "Alpha beta. Gamma.", SegmentID: "seg", ReplaceSegmentIDs: []string{"seg-cap1"}})
+	if !ok {
+		t.Fatal("corrected segment was dropped")
+	}
+	raw, err := json.Marshal(ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"replaceSegmentIds":["seg-cap1"]`) {
+		t.Fatalf("overlay cannot remove the corrected segment: %s", raw)
+	}
+}
+
 func TestOverlayShowsEachSourceLineOnceForMultiTargetSessions(t *testing.T) {
 	hub := newOverlayHub()
 	all, _, err := hub.subscribe("")

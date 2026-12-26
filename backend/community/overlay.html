@@ -245,7 +245,7 @@
           draft: "",
           draftOrder: 0,
           nextSeq: 0, // stable row keys, so render() can update rows in place
-          items: [] // { id, seq, order, text }
+          items: [] // { id, seq, order, text, committed }
         };
       }
 
@@ -336,23 +336,35 @@
         }
 
         if (kind === "done") {
-          const finalText = clampTail(segText || extractTail(text, state.committed) || state.draft, maxDraftUnits);
+          const replaced = Array.isArray(ev.replaceSegmentIds) ? ev.replaceSegmentIds.filter((id) => id !== segId) : [];
+          const kept = state.items.filter((item) => !replaced.includes(item.id));
+          const corrected = kept.length < state.items.length;
+          if (corrected) {
+            // Go back to the transcript as of the last line that stays, so only text after it is added.
+            state.items = kept;
+            state.committed = kept.length > 0 ? kept[kept.length - 1].committed : "";
+          }
+          // A correction without new text only removes lines; the draft is outdated then.
+          const fallback = corrected && text ? "" : state.draft;
+          const finalText = clampTail(segText || extractTail(text, state.committed) || fallback, maxDraftUnits);
           if (text) {
             state.committed = text;
           }
           const order = state.draftOrder || ++entryOrder;
           state.draft = "";
           state.draftOrder = 0;
+
           if (!finalText) return;
 
           if (segId) {
             const idx = state.items.findIndex((item) => item.id === segId);
             if (idx >= 0) {
               state.items[idx].text = finalText;
+              state.items[idx].committed = state.committed;
               return;
             }
           }
-          state.items.push({ id: segId || ("seg-" + Date.now() + "-" + state.items.length), seq: state.nextSeq++, order, text: finalText });
+          state.items.push({ id: segId || ("seg-" + Date.now() + "-" + state.items.length), seq: state.nextSeq++, order, text: finalText, committed: state.committed });
           if (state.items.length > maxLines * 3) {
             state.items = state.items.slice(-maxLines * 3);
           }

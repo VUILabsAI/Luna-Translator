@@ -140,6 +140,34 @@ try {
       send({ type: "translation_delta", sessionId: "r1", targetLanguage: "en", text: " world" });
       await expect(lines).toHaveText(["Hello world"]);
 
+      // A corrected segment replaces the forced segments it retires instead of joining them.
+      await openOverlay("&fadeSec=0&maxLines=4");
+      const sources = page.locator(".source-line");
+      const done = (segmentId, segmentText, text, replaceSegmentIds) =>
+        send({ type: "source_done", sessionId: "cap", segmentId, segmentText, text, replaceSegmentIds });
+      send({ type: "session_started", sessionId: "cap", targetLanguages: ["en"] });
+      done("old", "Before.", "Before.");
+      done("seg-cap1", "Alpha beta,", "Alpha beta,");
+      done("seg-cap2", "gamma,", "Alpha beta, gamma,");
+      done("seg", "gamut. Delta.", "Alpha beta, gamut. Delta.", ["seg-cap2"]);
+      await expect(sources).toHaveText(["Before.", "Alpha beta,", "gamut. Delta."]);
+      // A correction can also drop a segment without adding text.
+      done("next-cap1", "One two,", "One two,");
+      done("next-cap2", "three", "One two, three");
+      done("next", undefined, "One two,", ["next-cap2"]);
+      await expect(sources).toHaveText(["Before.", "Alpha beta,", "gamut. Delta.", "One two,"]);
+      // Without segment text, a corrected line is still added, even if it ends like the line before it.
+      await openOverlay("&fadeSec=0&maxLines=4");
+      send({ type: "session_started", sessionId: "cap", targetLanguages: ["en"] });
+      done("a", "Yes, sir.", "Yes, sir.");
+      done("b-cap1", "Wait a second,", "Wait a second,");
+      done("b", undefined, "Oh! Yes, sir.", ["b-cap1"]);
+      await expect(sources).toHaveText(["Yes, sir.", "Oh! Yes, sir."]);
+      // Text of the lines that stay is not repeated in the corrected line.
+      done("c-cap1", "Alpha beta,", "Oh! Yes, sir. Alpha beta,");
+      done("c", undefined, "Oh! Yes, sir. Alpha gamma", ["c-cap1"]);
+      await expect(sources).toHaveText(["Yes, sir.", "Oh! Yes, sir.", "Alpha gamma"]);
+
       // Continuous Luna-style delta streams must be tail-clamped instead of growing unbounded.
       await openOverlay("&showSource=0&fadeSec=0&maxLines=1");
       send({ type: "session_started", sessionId: "luna-long", targetLanguages: ["en"] });
