@@ -1122,9 +1122,12 @@ export function DeviceCombobox({
   fallbackLabel?: string
   onOpen?: () => void
 }) {
+  const { translate } = useAppLanguage()
+  // Fixed choices are in the dictionary. Device and model names are not, so they stay as they are.
+  const optionLabel = (option: ShowcaseComboboxOption) => translate(displayAudioDeviceLabel(option.label))
   return (
     <ShowcaseCombobox
-      ariaLabel={ariaLabel}
+      ariaLabel={translate(ariaLabel)}
       className={`realtime-showcase-device-combobox${latin ? ' realtime-showcase-device-combobox--latin' : ''}`}
       disabled={disabled}
       options={options}
@@ -1133,13 +1136,13 @@ export function DeviceCombobox({
       onOpen={onOpen}
       renderTrigger={(option, open) => (
         <>
-          <span className="realtime-showcase-device-label" title={option?.label && displayAudioDeviceLabel(option.label)}>{option?.label ? displayAudioDeviceLabel(option.label) : fallbackLabel ?? '选择设备'}</span>
+          <span className="realtime-showcase-device-label" title={option?.label && optionLabel(option)}>{option?.label ? optionLabel(option) : fallbackLabel ?? translate('选择设备')}</span>
           <img className={open ? 'is-open' : ''} src="/showcase/chevron.svg" alt="" aria-hidden="true" />
         </>
       )}
       renderOption={(option, selected) => (
         <>
-          <span title={displayAudioDeviceLabel(option.label)}>{displayAudioDeviceLabel(option.label)}</span>
+          <span title={optionLabel(option)}>{optionLabel(option)}</span>
           {selected && <img src="/showcase/check-16.svg" alt="" aria-hidden="true" />}
         </>
       )}
@@ -1157,11 +1160,12 @@ export function LocalAudioMonitorSettings({ options, choice, deviceId, volume, d
   onDeviceChange: (deviceId: string) => void
   onVolumeChange: (volume: number) => void
 }) {
+  const { translate } = useAppLanguage()
   return <>
     <PanelRow label="本地监听"><DeviceCombobox ariaLabel="选择本地监听耳机" options={options} value={choice ?? deviceId ?? ''} disabled={disabled} onChange={onDeviceChange} /></PanelRow>
-    <p className="showcase-output-device-hint">识别到会议共享音频后自动选择耳机，也可手动选择或关闭。</p>
+    <p className="showcase-output-device-hint">{translate('识别到会议共享音频后自动选择耳机，也可手动选择或关闭。')}</p>
     {deviceId && <PanelRow label="监听音量"><label className="showcase-monitor-volume">
-      <input aria-label="监听音量" type="range" min="0" max="100" step="1" value={Math.round(volume * 100)} disabled={disabled} onChange={event => onVolumeChange(Number(event.target.value) / 100)} />
+      <input aria-label={translate('监听音量')} type="range" min="0" max="100" step="1" value={Math.round(volume * 100)} disabled={disabled} onChange={event => onVolumeChange(Number(event.target.value) / 100)} />
       <span>{Math.round(volume * 100)}%</span>
     </label></PanelRow>}
     {notice && <p className="showcase-output-device-hint" role="status">{notice}</p>}
@@ -2647,9 +2651,10 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     error: session.monitorError,
   })
   const monitorOutputDeviceId = localMonitor.deviceId
+  const monitorOutputLabel = audioDevices.outputDevices.find(device => device.deviceId === monitorOutputDeviceId)?.label
   const monitorOptions = useMemo(() => [
-    { value: 'auto', label: localMonitor.choice === 'auto' && monitorOutputDeviceId
-      ? `自动（${audioDevices.outputDevices.find(device => device.deviceId === monitorOutputDeviceId)?.label || '耳机'}）`
+    { value: 'auto', label: localMonitor.choice === 'auto' && monitorOutputLabel
+      ? translate('自动（{device}）').replace('{device}', () => monitorOutputLabel)
       : '自动（耳机）' },
     { value: '', label: '关闭' },
     ...audioDevices.outputDevices.filter(hasExplicitMonitorOutputId).map(device => ({
@@ -2657,7 +2662,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
       label: device.label,
       disabled: Boolean(monitorOutputConflict({ monitorDeviceId: device.deviceId, mainDeviceId: outputDeviceId, rawDevices: audioDevices.rawDevices })),
     })),
-  ], [audioDevices.outputDevices, audioDevices.rawDevices, outputDeviceId, localMonitor.choice, monitorOutputDeviceId])
+  ], [audioDevices.outputDevices, audioDevices.rawDevices, outputDeviceId, localMonitor.choice, monitorOutputLabel, translate])
   useEffect(() => {
     if (localMonitor.notice) setBackfillToast(localMonitor.notice)
   }, [localMonitor.notice])
