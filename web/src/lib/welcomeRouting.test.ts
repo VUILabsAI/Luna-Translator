@@ -52,4 +52,11 @@ describe('Community backend route forwarding', () => {
     expect(nginxConfig).toMatch(/location\s+\/legal\/\s*\{\s*proxy_pass\s+http:\/\/backend:8080;/)
     expect(nginxConfig).toMatch(/location\s*=\s*\/overlay\s*\{/)
   })
+
+  // The backend answers 403 when Origin and Host differ, so login through Vite needs the browser's Host.
+  it('keeps the Host header in the Vite proxy', () => {
+    for (const [path, options] of Object.entries(viteConfig.server?.proxy ?? {})) {
+      expect(options, path).toMatchObject({ changeOrigin: false })
+    }
+  })
 })
