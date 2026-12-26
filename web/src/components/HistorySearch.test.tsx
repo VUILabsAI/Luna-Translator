@@ -14,7 +14,8 @@ const noop = () => {}
 
 function view(query: string, extra: Partial<Parameters<typeof HistorySearchView>[0]> = {}) {
   return HistorySearchView({
-    segments, hasAudio: () => true, onSeek: noop, query, setQuery: noop, translate, children: <p>NORMAL</p>, ...extra,
+    segments, hasAudio: () => true, onSeek: noop, query, setQuery: noop,
+    inputRef: { current: null }, translate, children: <p>NORMAL</p>, ...extra,
   })
 }
 const html = (node: ReactNode) => renderToStaticMarkup(<AppLanguageProvider initialLanguage="zh-CN">{node}</AppLanguageProvider>)
@@ -54,7 +55,7 @@ describe('HistorySearchView', () => {
     expect(out).not.toContain('NORMAL')
   })
 
-  it('clears on Escape and on the clear button', () => {
+  it('clears on Escape but leaves other keys alone', () => {
     const setQuery = vi.fn()
     const tree = view('budget', { setQuery })
     const preventDefault = vi.fn()
@@ -62,11 +63,19 @@ describe('HistorySearchView', () => {
     expect(setQuery).toHaveBeenLastCalledWith('')
     expect(preventDefault).toHaveBeenCalled()
     setQuery.mockClear()
-    find(tree, e => e.props.className === 'history-search-clear')!.props.onClick()
-    expect(setQuery).toHaveBeenCalledWith('')
-    setQuery.mockClear()
     find(tree, e => e.type === 'input')!.props.onKeyDown({ key: 'a', preventDefault })
     expect(setQuery).not.toHaveBeenCalled()
+  })
+
+  it('clears a query with no matches and returns focus to the search input', () => {
+    const setQuery = vi.fn()
+    const focus: HTMLInputElement['focus'] = vi.fn()
+    const inputRef = { current: { focus } as HTMLInputElement }
+    const tree = view('zzz', { setQuery, inputRef })
+    find(tree, e => e.props.className === 'history-search-clear')!.props.onClick()
+    expect(setQuery).toHaveBeenCalledWith('')
+    expect(focus).toHaveBeenCalledOnce()
+    expect(find(tree, e => e.type === 'input')!.props.ref).toBe(inputRef)
   })
 
   it('calls onSeek with the right seconds when a result timestamp is clicked', () => {
