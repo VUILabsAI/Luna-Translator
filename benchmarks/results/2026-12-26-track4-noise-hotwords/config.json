@@ -1,0 +1,21 @@
+{
+  "track": "track4-stress",
+  "date": "2026-12-26",
+  "commit": "7cd1d33",
+  "providers": [
+    "luna",
+    "gemini"
+  ],
+  "models": {
+    "luna": "luna-public-api",
+    "gemini": "gemini-4-live-translate"
+  },
+  "source_language": "zh",
+  "target_language": "en",
+  "pace": 1.0,
+  "chunk_ms": 100,
+  "stop_silence_ms": 1200,
+  "caption_stabilizer_enabled": true,
+  "noise_seed": 42,
+  "region": "cn-local"
+}

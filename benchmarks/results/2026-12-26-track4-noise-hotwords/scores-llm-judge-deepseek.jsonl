@@ -1,0 +1,6 @@
+{"id": "clean_zh", "provider": "luna", "accuracy": 5, "fluency": 5, "omission": false, "hallucination": false, "reason": "译文与参考完全一致，语义准确流畅，无漏译或幻觉。"}
+{"id": "noisy_10db", "provider": "luna", "accuracy": 5, "fluency": 5, "omission": false, "hallucination": false, "reason": "语义完整准确，表达自然流畅，无漏译或幻觉"}
+{"id": "noisy_5db", "provider": "luna", "accuracy": 2, "fluency": 3, "omission": true, "hallucination": true, "reason": "漏译主题句与麦克风，误将声音传播译成传播好消息"}
+{"id": "clean_zh", "provider": "gemini", "accuracy": 3, "fluency": 2, "omission": false, "hallucination": false, "reason": "核心信息基本保留，但句法生硬、缺冠词，末句结构混乱"}
+{"id": "noisy_10db", "provider": "gemini", "accuracy": 1, "fluency": 1, "omission": true, "hallucination": true, "reason": "完全无关的英文乱码，未译任何原文信息"}
+{"id": "noisy_5db", "provider": "gemini", "accuracy": 2, "fluency": 2, "omission": true, "hallucination": true, "reason": "核心信息漏译，出现彩虹、买家等无中生有内容，句子中断"}

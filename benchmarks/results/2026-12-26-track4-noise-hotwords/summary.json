@@ -1,0 +1,28 @@
+{
+  "track": "track4-stress",
+  "commit": "7cd1d33",
+  "total_runs": 6,
+  "completed_runs": 6,
+  "providers": {
+    "luna": {
+      "completed": 3,
+      "total": 3,
+      "ttft_p50_ms": 4314,
+      "ttfa_p50_ms": 6016,
+      "avg_judge_accuracy": 4.0,
+      "avg_judge_fluency": 4.33,
+      "avg_flicker_rate": 0.0,
+      "hotword_ablation_off_to_on": "0% -> 100% (3/3)"
+    },
+    "gemini": {
+      "completed": 3,
+      "total": 3,
+      "ttft_p50_ms": 2130,
+      "ttfa_p50_ms": 2207,
+      "avg_judge_accuracy": 2.0,
+      "avg_judge_fluency": 1.67,
+      "avg_flicker_rate": 0.0,
+      "pr149_regression_verified": true
+    }
+  }
+}

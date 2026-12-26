@@ -1,0 +1,393 @@
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 0, "type": "session_started", "speech_onset_ms": 40}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 1707, "type": "state", "state": "ready"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 4354, "type": "translation_delta", "text": "Today"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 4761, "type": "translation_delta", "text": " we"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 5153, "type": "translation_delta", "text": " will"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 6014, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 6548, "type": "audio", "bytes": 26880, "duration_ms": 560}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 6551, "type": "translation_delta", "text": " talk about sound"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 7124, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 7499, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 7502, "type": "translation_delta", "text": "."}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 7603, "type": "audio", "bytes": 3840, "duration_ms": 80}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 9172, "type": "translation_delta", "text": " Sound can"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 9604, "type": "translation_delta", "text": " travel through the air"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 9955, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 10171, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 10320, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 10758, "type": "translation_delta", "text": "."}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 13583, "type": "translation_delta", "text": " Microphones"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 13901, "type": "client_stop_sent"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 14465, "type": "translation_delta", "text": " can"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 15259, "type": "translation_delta", "text": " convert sound vibrations"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 15572, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 15615, "type": "translation_delta", "text": " into"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 15789, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 15909, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 16032, "type": "audio", "bytes": 26880, "duration_ms": 560}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 16041, "type": "translation_delta", "text": " electrical signals"}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 16214, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 16450, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 16623, "type": "audio", "bytes": 26880, "duration_ms": 560}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 17218, "type": "translation_delta", "text": "."}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 17483, "type": "translation_done", "text": "Today we will talk about sound. Sound can travel through the air. Microphones can convert sound vibrations into electrical signals."}
+{"clipId": "clean_zh", "provider": "luna", "t_ms": 17509, "type": "state", "state": "finished"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 0, "type": "session_started", "speech_onset_ms": 0}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 1721, "type": "state", "state": "ready"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 5590, "type": "translation_delta", "text": "Today"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 6391, "type": "translation_delta", "text": " we"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 8795, "type": "translation_delta", "text": " will"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 9206, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 9481, "type": "audio", "bytes": 26880, "duration_ms": 560}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 9595, "type": "translation_delta", "text": " learn"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10035, "type": "translation_delta", "text": " about sound."}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10245, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10497, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10555, "type": "audio", "bytes": 3840, "duration_ms": 80}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10556, "type": "translation_delta", "text": " Sound can travel through the air"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10683, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 10908, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 11099, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 11598, "type": "translation_delta", "text": "."}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 13902, "type": "client_stop_sent"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 16879, "type": "translation_delta", "text": " Microphones convert sound vibrations"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17210, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17246, "type": "translation_delta", "text": " into electrical signals"}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17437, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17551, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17640, "type": "audio", "bytes": 23040, "duration_ms": 480}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17643, "type": "translation_delta", "text": "."}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17751, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17873, "type": "translation_done", "text": "Today we will learn about sound. Sound can travel through the air. Microphones convert sound vibrations into electrical signals."}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 17970, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 18137, "type": "audio", "bytes": 26880, "duration_ms": 560}
+{"clipId": "noisy_10db", "provider": "luna", "t_ms": 18141, "type": "state", "state": "finished"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 0, "type": "session_started", "speech_onset_ms": 0}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 1381, "type": "state", "state": "ready"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 4252, "type": "translation_delta", "text": "Today"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 5450, "type": "translation_delta", "text": ","}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 6016, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 6121, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 8257, "type": "translation_delta", "text": " we"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 11066, "type": "translation_delta", "text": " can"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 13901, "type": "client_stop_sent"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 14769, "type": "translation_delta", "text": " spread the good news through the air,"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 15104, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 15311, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 15479, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 15503, "type": "audio", "bytes": 7680, "duration_ms": 160}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 15983, "type": "translation_delta", "text": " and we can also convert the sound into electrical signals"}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 16160, "type": "audio", "bytes": 15360, "duration_ms": 320}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 16270, "type": "translation_delta", "text": "."}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 16395, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 16541, "type": "translation_done", "text": "Today, we can spread the good news through the air, and we can also convert the sound into electrical signals."}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 16599, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 16806, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 17022, "type": "audio", "bytes": 30720, "duration_ms": 640}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 17122, "type": "audio", "bytes": 19200, "duration_ms": 400}
+{"clipId": "noisy_5db", "provider": "luna", "t_ms": 17125, "type": "state", "state": "finished"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 0, "type": "session_started", "speech_onset_ms": 40}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 527, "type": "state", "state": "connected"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 818, "type": "state", "state": "ready"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 1999, "type": "source_update", "text": "到天"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2170, "type": "translation_update", "text": "When"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2247, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2402, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2493, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2537, "type": "source_update", "text": "到天我們"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2635, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2876, "type": "translation_update", "text": "When we"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 2934, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 3764, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 4859, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 5352, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 5508, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 6819, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 6963, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7015, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7052, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7097, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7140, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7177, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7183, "type": "source_update", "text": "到天我們講聲音"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7235, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7241, "type": "translation_update", "text": "When we talk about sound"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7287, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7402, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7427, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7442, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7459, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7475, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7535, "type": "source_update", "text": "到天我們講聲音聲音"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7596, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7881, "type": "translation_update", "text": "When we talk about sound sound"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7924, "type": "source_update", "text": "到天我們講聲音聲音可以在"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 7939, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8095, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8319, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8391, "type": "translation_update", "text": "When we talk about sound sound can"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8408, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8626, "type": "translation_update", "text": "When we talk about sound sound can in the"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8643, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8732, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 8847, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9117, "type": "translation_update", "text": "When we talk about sound sound can in the air propagate"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9196, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9211, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9345, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9569, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9596, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9917, "type": "translation_update", "text": "When we talk about sound sound can in the air propagate the microphone"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 9933, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 10098, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 10346, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 10566, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能把聲音"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 10596, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 10891, "type": "translation_update", "text": "When we talk about sound sound can in the air propagate the microphone can"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 10904, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 11096, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 11347, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 11589, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能把聲音的震動"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 11603, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 11844, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 12101, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 12350, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 12573, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能把聲音的震動轉換"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 12595, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 12877, "type": "translation_update", "text": "When we talk about sound sound can in the air propagate the microphone can convert"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 12893, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13094, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13345, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13572, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能把聲音的震動轉換成電信"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13594, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13893, "type": "translation_update", "text": "When we talk about sound sound can in the air propagate the microphone can convert the vibration"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13893, "type": "client_stop_sent"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 13907, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 14098, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 14346, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 14545, "type": "source_update", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能把聲音的震動轉換成電信號"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 14594, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 14881, "type": "translation_update", "text": "When we talk about sound sound can in the air propagate the microphone can convert the vibration of sound"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 14896, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 15102, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 15345, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 15598, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 15845, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 16095, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 16344, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 16594, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 16848, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 17094, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 17347, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 17594, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 17845, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 18097, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 18345, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 18598, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 18848, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19134, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19354, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19605, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19855, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19882, "type": "source_done", "text": "到天我們講聲音聲音可以在空氣中傳播麥克風能把聲音的震動轉換成電信號"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19882, "type": "translation_done", "text": "When we talk about sound sound can in the air propagate the microphone can convert the vibration of sound"}
+{"clipId": "clean_zh", "provider": "gemini", "t_ms": 19889, "type": "state", "state": "finished"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 0, "type": "session_started", "speech_onset_ms": 0}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 2352, "type": "state", "state": "connected"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 2647, "type": "state", "state": "ready"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 4449, "type": "source_update", "text": "in the end"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 4704, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 4880, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 4963, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 5074, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 5319, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 5375, "type": "source_update", "text": "in the end woman"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 5567, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 5818, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 5901, "type": "source_update", "text": "in the end woman Chian Yin"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 6075, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 6324, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 6453, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 6589, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 6822, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 7075, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 7116, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 7319, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 7532, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 7567, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 7824, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 8072, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 8323, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 8519, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 8571, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 8822, "type": "translation_update", "text": "not in"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 8858, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 9068, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 9323, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 9504, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 9572, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 9830, "type": "translation_update", "text": "not in Michael"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 9867, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 10073, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 10324, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 10559, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael và"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 10594, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 10839, "type": "translation_update", "text": "not in Michael and"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 10882, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 11071, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 11317, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 11521, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael và Chian"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 11579, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 11848, "type": "translation_update", "text": "not in Michael and Chian"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 11890, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 12066, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 12319, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 12514, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael và Chian trong"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 12571, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 12826, "type": "translation_update", "text": "not in Michael and Chian in"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 12864, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13068, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13316, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13581, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael và Chian trong trong điện"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13621, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13857, "type": "translation_update", "text": "not in Michael and Chian in the"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13894, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 13895, "type": "client_stop_sent"}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 14074, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 14323, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 14501, "type": "source_update", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael và Chian trong trong điện ảnh."}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 14576, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 14889, "type": "translation_update", "text": "not in Michael and Chian in the movie."}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 15124, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 15691, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 15910, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 16197, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 16482, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17437, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17498, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17520, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17566, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17717, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17844, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17933, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 17977, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 18056, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 18323, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 18594, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 18810, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19067, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19342, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19560, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19822, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19889, "type": "source_done", "text": "in the end woman Chian Yin Chian Yin hai không trong Michael và Chian trong trong điện ảnh."}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19889, "type": "translation_done", "text": "not in Michael and Chian in the movie."}
+{"clipId": "noisy_10db", "provider": "gemini", "t_ms": 19896, "type": "state", "state": "finished"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 0, "type": "session_started", "speech_onset_ms": 0}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 477, "type": "state", "state": "connected"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 762, "type": "state", "state": "ready"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 1726, "type": "source_update", "text": "基本"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 1969, "type": "translation_update", "text": "Basically,"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 1995, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2021, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2085, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2317, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2520, "type": "source_update", "text": "基本我們想"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2563, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2836, "type": "translation_update", "text": "Basically, we want"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 2853, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 3067, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 3321, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 3518, "type": "source_update", "text": "基本我們想呈現音"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 3764, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 3936, "type": "translation_update", "text": "Basically, we want to present"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 3961, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 4068, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 4316, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 4566, "type": "source_update", "text": "基本我們想呈現音音"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 4587, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 4888, "type": "translation_update", "text": "Basically, we want to present sound,"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 4914, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 5065, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 5316, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 5544, "type": "source_update", "text": "基本我們想呈現音音可以彩"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 5567, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 5828, "type": "translation_update", "text": "Basically, we want to present sound, and the sound"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 5853, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 6066, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 6316, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 6506, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 6570, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 6855, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 6878, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 7069, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 7315, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 7571, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 7598, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 7840, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow,"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 7863, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 8063, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 8316, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 8531, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 8562, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 8859, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 8885, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 9067, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 9316, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 9570, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 9596, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 9826, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it,"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 9854, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 10104, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 10335, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 10551, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能把聲音"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 10584, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 10852, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it, so that buyers"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 10877, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 11076, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 11319, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 11578, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能把聲音的生動"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 11600, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 11850, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it, so that buyers can"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 11873, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 12065, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 12318, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 12528, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能把聲音的生動傳傳"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 12566, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 12836, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it, so that buyers can vividly"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 12857, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13066, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13315, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13524, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能把聲音的生動傳傳成變"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13565, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13829, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it, so that buyers can vividly transmit"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13861, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 13901, "type": "client_stop_sent"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 14065, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 14326, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 14565, "type": "source_update", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能把聲音的生動傳傳成變信息。"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 14593, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 14876, "type": "translation_update", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it, so that buyers can vividly transmit sound and"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 14903, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 15070, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 15319, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 15603, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 16006, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 16227, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 16317, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 16565, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 16816, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 17066, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 17315, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 17569, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 17818, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 18073, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 18321, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 18568, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 18813, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19069, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19314, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19565, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19817, "type": "audio", "bytes": 12000, "duration_ms": 250}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19877, "type": "source_done", "text": "基本我們想呈現音音可以彩虹氣中穿梭,買和人能把聲音的生動傳傳成變信息。"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19877, "type": "translation_done", "text": "Basically, we want to present sound, and the sound can be like a rainbow, traveling through it, so that buyers can vividly transmit sound and"}
+{"clipId": "noisy_5db", "provider": "gemini", "t_ms": 19883, "type": "state", "state": "finished"}
