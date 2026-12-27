@@ -227,13 +227,13 @@ public enum MacSmokeRunner {
                 continue
             case .finished:
                 return MacSmokeResult(
-                    ok: !captions.original.isEmpty && !captions.translation.isEmpty && captions.receivedAudioChunks > 0,
+                    ok: !captions.original.text.isEmpty && !captions.translation.text.isEmpty && captions.receivedAudioChunks > 0,
                     baseURL: api.base.absoluteString,
                     provider: "demo",
                     sourceLanguage: pair.source,
                     targetLanguage: pair.target,
-                    original: captions.original,
-                    translation: captions.translation,
+                    original: captions.original.text,
+                    translation: captions.translation.text,
                     audioSampleRate: captions.audioSampleRate,
                     receivedAudioChunks: captions.receivedAudioChunks
                 )

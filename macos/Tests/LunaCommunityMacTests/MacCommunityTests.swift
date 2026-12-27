@@ -98,8 +98,8 @@ final class MacCommunityTests: XCTestCase {
         XCTAssertEqual(try state.apply(.init(type: "source_update", state: nil, text: "你好", audio: nil, sampleRate: nil, error: nil)), .none)
         XCTAssertEqual(try state.apply(.init(type: "translation_delta", state: nil, text: "Hello", audio: nil, sampleRate: nil, error: nil)), .none)
         XCTAssertEqual(try state.apply(.init(type: "translation_delta", state: nil, text: " world", audio: nil, sampleRate: nil, error: nil)), .none)
-        XCTAssertEqual(state.original, "你好")
-        XCTAssertEqual(state.translation, "Hello world")
+        XCTAssertEqual(state.original.text, "你好")
+        XCTAssertEqual(state.translation.text, "Hello world")
 
         let samplePCM = Data([0x01, 0x02, 0x03, 0x04])
         // Audio before audio_config must be rejected.
@@ -112,5 +112,37 @@ final class MacCommunityTests: XCTestCase {
         )
         XCTAssertEqual(state.receivedAudioChunks, 1)
         XCTAssertEqual(try state.apply(.init(type: "state", state: "finished", text: nil, audio: nil, sampleRate: nil, error: nil)), .finished)
+    }
+
+    func testOnlyTheTextAfterTheConfirmedTextIsADraft() throws {
+        var state = MacCaptionState()
+        func apply(_ type: String, _ text: String) throws {
+            XCTAssertEqual(try state.apply(.init(type: type, text: text)), .none)
+        }
+
+        try apply("source_update", "你")
+        XCTAssertEqual(state.original.draft, "你")
+        try apply("source_done", "你好。")
+        XCTAssertEqual(state.original.draft, "")
+        try apply("source_update", "你好。下午🌙")
+        XCTAssertEqual(state.original.draft, "下午🌙")
+
+        try apply("translation_delta", "Hello")
+        XCTAssertEqual(state.translation.draft, "Hello")
+        try apply("translation_done", "Hello.")
+        XCTAssertEqual(state.translation.draft, "")
+        try apply("translation_delta", " Good")
+        XCTAssertEqual(state.translation.draft, " Good")
+        try apply("translation_update", "Hello. Good afternoon")
+        XCTAssertEqual(state.translation.draft, " Good afternoon")
+    }
+
+    func testTextThatTheServerRevisedIsADraftAgain() {
+        var caption = MacLiveCaption()
+        caption.confirm("Night")
+        caption.text = "Nice weather"
+        XCTAssertEqual(caption.draft, "Nice weather")
+        caption.text = "Nig"
+        XCTAssertEqual(caption.draft, "Nig")
     }
 }

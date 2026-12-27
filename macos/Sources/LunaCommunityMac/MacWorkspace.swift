@@ -33,8 +33,8 @@ final class MacWorkspace: ObservableObject {
 
     @Published private(set) var config: MacWorkspaceConfig?
     @Published private(set) var phase: Phase = .disconnected
-    @Published private(set) var original = ""
-    @Published private(set) var translation = ""
+    @Published private(set) var original = MacLiveCaption()
+    @Published private(set) var translation = MacLiveCaption()
     @Published private(set) var receivedAudioChunks = 0
     @Published private(set) var runningSample = false
     @Published private(set) var finished = false
@@ -95,8 +95,8 @@ final class MacWorkspace: ObservableObject {
         api = nil
         token = nil
         config = nil
-        original = ""
-        translation = ""
+        original = MacLiveCaption()
+        translation = MacLiveCaption()
         receivedAudioChunks = 0
         finished = false
         error = nil
@@ -136,8 +136,8 @@ final class MacWorkspace: ObservableObject {
         phase = .starting
         runningSample = sample
         error = nil
-        original = ""
-        translation = ""
+        original = MacLiveCaption()
+        translation = MacLiveCaption()
         receivedAudioChunks = 0
         finished = false
         syncFloatingOverlay()

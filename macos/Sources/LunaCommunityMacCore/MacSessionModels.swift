@@ -220,15 +220,34 @@ public struct MacStreamEvent: Decodable, Equatable, Sendable {
     }
 }
 
+/// A caption whose last words can still change.
+public struct MacLiveCaption: Equatable, Sendable {
+    public var text = ""
+    /// The last text that the server called done.
+    private var confirmed = ""
+
+    public init() {}
+
+    public mutating func confirm(_ text: String) {
+        self.text = text
+        confirmed = text
+    }
+
+    /// What follows the confirmed text, or everything when the server has revised that.
+    public var draft: Substring {
+        text.hasPrefix(confirmed) ? text.dropFirst(confirmed.count) : text[...]
+    }
+}
+
 public struct MacCaptionState: Equatable, Sendable {
-    public var original: String
-    public var translation: String
+    public var original: MacLiveCaption
+    public var translation: MacLiveCaption
     public var audioSampleRate: Int?
     public var receivedAudioChunks: Int
 
     public init(
-        original: String = "",
-        translation: String = "",
+        original: MacLiveCaption = MacLiveCaption(),
+        translation: MacLiveCaption = MacLiveCaption(),
         audioSampleRate: Int? = nil,
         receivedAudioChunks: Int = 0
     ) {
@@ -247,14 +266,20 @@ public struct MacCaptionState: Equatable, Sendable {
 
     public mutating func apply(_ event: MacStreamEvent) throws -> Effect {
         switch event.type {
-        case "source_done", "source_update":
-            if let text = event.text { original = text }
+        case "source_update":
+            if let text = event.text { original.text = text }
             return .none
-        case "translation_done", "translation_update":
-            if let text = event.text { translation = text }
+        case "source_done":
+            if let text = event.text { original.confirm(text) }
             return .none
         case "translation_delta":
-            if let text = event.text { translation += text }
+            if let text = event.text { translation.text += text }
+            return .none
+        case "translation_update":
+            if let text = event.text { translation.text = text }
+            return .none
+        case "translation_done":
+            if let text = event.text { translation.confirm(text) }
             return .none
         case "audio_config":
             audioSampleRate = event.sampleRate

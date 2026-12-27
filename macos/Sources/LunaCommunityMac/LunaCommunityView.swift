@@ -230,9 +230,8 @@ struct LunaCommunityRootView: View {
                     Text("ORIGINAL")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
-                    Text(workspace.original.isEmpty ? "Start live interpreting or run the simulation sample." : workspace.original)
+                    caption(workspace.original, color: .primary, placeholder: "Start live interpreting or run the simulation sample.")
                         .font(.body)
-                        .foregroundStyle(workspace.original.isEmpty ? .secondary : .primary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -251,9 +250,8 @@ struct LunaCommunityRootView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    Text(workspace.translation.isEmpty ? "Translated captions and speech will appear here." : workspace.translation)
+                    caption(workspace.translation, color: brandAccent, placeholder: "Translated captions and speech will appear here.")
                         .font(.title3.weight(.medium))
-                        .foregroundStyle(workspace.translation.isEmpty ? .secondary : brandAccent)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -266,6 +264,12 @@ struct LunaCommunityRootView: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 1)
         )
+    }
+
+    private func caption(_ caption: MacLiveCaption, color: Color, placeholder: String) -> Text {
+        caption.text.isEmpty
+            ? Text(placeholder).foregroundColor(.secondary)
+            : Text(caption, live: workspace.busy, color: color, draftColor: .secondary)
     }
 
     private var actionFooter: some View {

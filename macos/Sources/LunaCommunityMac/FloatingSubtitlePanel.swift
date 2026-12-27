@@ -4,8 +4,8 @@ import SwiftUI
 
 @MainActor
 final class FloatingSubtitleModel: ObservableObject {
-    @Published var original = ""
-    @Published var translation = ""
+    @Published var original = MacLiveCaption()
+    @Published var translation = MacLiveCaption()
     @Published var displayMode: MacSubtitleDisplay = .bilingual
     @Published var isStreaming = false
 }
@@ -62,7 +62,12 @@ final class FloatingSubtitlePanelController {
         panel?.orderOut(nil)
     }
 
-    func update(original: String, translation: String, displayMode: MacSubtitleDisplay, isStreaming: Bool) {
+    func update(
+        original: MacLiveCaption,
+        translation: MacLiveCaption,
+        displayMode: MacSubtitleDisplay,
+        isStreaming: Bool
+    ) {
         model.original = original
         model.translation = translation
         model.displayMode = displayMode
@@ -72,6 +77,8 @@ final class FloatingSubtitlePanelController {
 
 private struct FloatingSubtitleOverlayView: View {
     @ObservedObject var model: FloatingSubtitleModel
+
+    private let mint = Color(red: 0.56, green: 0.92, blue: 0.76)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -89,20 +96,14 @@ private struct FloatingSubtitleOverlayView: View {
             }
 
             if model.displayMode == .bilingual {
-                Text(model.original.isEmpty ? "Listening for speech…" : model.original)
+                caption(model.original, color: .white.opacity(0.78), draftColor: .white.opacity(0.55), placeholder: "Listening for speech…")
                     .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(.white.opacity(model.original.isEmpty ? 0.45 : 0.78))
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Text(model.translation.isEmpty ? "Translated subtitles will appear here." : model.translation)
+            caption(model.translation, color: mint, draftColor: mint.opacity(0.65), placeholder: "Translated subtitles will appear here.")
                 .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(
-                    model.translation.isEmpty
-                        ? Color.white.opacity(0.45)
-                        : Color(red: 0.56, green: 0.92, blue: 0.76)
-                )
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -117,5 +118,22 @@ private struct FloatingSubtitleOverlayView: View {
                         .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
                 )
         )
+    }
+
+    private func caption(_ caption: MacLiveCaption, color: Color, draftColor: Color, placeholder: String) -> Text {
+        caption.text.isEmpty
+            ? Text(placeholder).foregroundColor(.white.opacity(0.45))
+            : Text(caption, live: model.isStreaming, color: color, draftColor: draftColor)
+    }
+}
+
+extension Text {
+    /// While the session is `live`, the words of the caption that can still change have the draft color.
+    init(_ caption: MacLiveCaption, live: Bool, color: Color, draftColor: Color) {
+        var confirmed = AttributedString(caption.text.dropLast(caption.draft.count))
+        confirmed.foregroundColor = color
+        var draft = AttributedString(caption.draft)
+        draft.foregroundColor = live ? draftColor : color
+        self.init(confirmed + draft)
     }
 }
