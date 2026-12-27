@@ -446,7 +446,7 @@ struct IslandOpenedContent: View {
 
     private var cards: some View {
         Group {
-            if model.snapshot.rows.isEmpty {
+            if model.cards.rows.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "captions.bubble")
                         .font(.system(size: 20))
@@ -457,37 +457,97 @@ struct IslandOpenedContent: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                // #4 hardening: a plain VStack (≤ CaptionSnapshot.maxRows cards), no insertion
-                // transition and no animated scrollTo; it only follows the newest row's text.
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(model.snapshot.rows) { row in
-                                CaptionCard(
-                                    row: row, display: model.display, fontScale: model.fontScale, locale: model.locale,
-                                    equalTranslationSize: model.equalTranslationSize,
-                                    textColor: model.textColor,
-                                    highlighted: model.highlighted.contains(row.id),
-                                    onStar: { model.toggleHighlight(row.id) }
-                                )
-                                .id(row.id)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .onAppear {
-                        if let last = model.snapshot.rows.last?.id { proxy.scrollTo(last, anchor: .bottom) }
-                    }
-                    .onChange(of: IslandCardsScroll.key(model.snapshot.rows)) { _ in
-                        guard let last = model.snapshot.rows.last?.id else { return }
-                        var tx = Transaction()
-                        tx.disablesAnimations = true
-                        withTransaction(tx) { proxy.scrollTo(last, anchor: .bottom) }
-                    }
-                }
+                CaptionCardList(model: model)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// #4 hardening: a plain VStack (≤ IslandCards.maxRows cards), no insertion transition and no animated scrollTo;
+/// it only follows the newest row's text, and not even that while the reader is further up (#157).
+private struct CaptionCardList: View {
+    @ObservedObject var model: IslandViewModel
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(model.cards.rows) { row in
+                        CaptionCard(
+                            row: row, display: model.display, fontScale: model.fontScale, locale: model.locale,
+                            equalTranslationSize: model.equalTranslationSize,
+                            textColor: model.textColor,
+                            highlighted: model.highlighted.contains(row.id),
+                            onStar: { model.toggleHighlight(row.id) }
+                        )
+                        .id(row.id)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ScrollObserver(onMove: model.cardsMoved))
+            }
+            .onAppear {
+                model.followNewestCard()
+                scrollToNewest(proxy)
+            }
+            .onChange(of: IslandCardsScroll.key(model.cards.rows)) { _ in
+                if model.cards.following { scrollToNewest(proxy) }
+            }
+            .overlay(alignment: .bottom) {
+                if !model.cards.following {
+                    Button {
+                        model.followNewestCard()
+                        scrollToNewest(proxy)
+                    } label: {
+                        Label(Strings.text("回到实时", model.locale), systemImage: "arrow.down")
+                    }
+                    .buttonStyle(IslandButtonStyle(fill: IslandTokens.brand, foreground: .black))
+                    .labelStyle(CompactLabelStyle())
+                    .padding(.bottom, 8)
+                }
+            }
+        }
+    }
+
+    private func scrollToNewest(_ proxy: ScrollViewProxy) {
+        guard let last = model.cards.rows.last?.id else { return }
+        var tx = Transaction()
+        tx.disablesAnimations = true
+        withTransaction(tx) { proxy.scrollTo(last, anchor: .bottom) }
+    }
+}
+
+/// Reports each change of the scroll view around it. SwiftUI tells the offset only from macOS 15 on.
+private struct ScrollObserver: NSViewRepresentable {
+    typealias OnMove = (_ old: CGFloat, _ new: CGFloat, _ content: CGFloat, _ viewport: CGFloat) -> Void
+    let onMove: OnMove
+
+    func makeNSView(context: Context) -> ObserverView { ObserverView() }
+    func updateNSView(_ view: ObserverView, context: Context) { view.onMove = onMove }
+
+    final class ObserverView: NSView {
+        var onMove: OnMove?
+        private weak var clip: NSClipView?
+        private var offset: CGFloat = 0
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            center.removeObserver(self)
+            clip = enclosingScrollView?.contentView
+            guard let clip else { return }
+            offset = clip.bounds.minY
+            clip.postsBoundsChangedNotifications = true
+            center.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: clip)
+        }
+
+        @objc private func moved() {
+            guard let clip, let content = clip.documentView else { return }
+            let old = offset
+            offset = clip.bounds.minY
+            onMove?(old, offset, content.frame.height, clip.bounds.height)
+        }
     }
 }
 
@@ -644,7 +704,7 @@ private struct CompactLabelStyle: LabelStyle {
     }
 }
 
-/// #4: the opened card list follows the newest row (its id and text length) without animation.
+/// #4: the opened card list follows the newest row (its id and text length) without animation (while it follows, #157).
 enum IslandCardsScroll {
     static func key(_ rows: [CaptionRow]) -> String {
         guard let last = rows.last else { return "" }

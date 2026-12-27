@@ -63,6 +63,8 @@ enum IslandOpenReason { case click, pin, demo }
 final class IslandViewModel: ObservableObject {
     @Published private(set) var snapshot = CaptionSnapshot.empty
     @Published private(set) var receivedAt = Date()
+    /// #157: the cards of the opened panel; the reader's scrolling decides whether they follow the newest row.
+    @Published private(set) var cards = IslandCards()
     @Published var display: IslandDisplay = .bilingual
     @Published private(set) var isOpen = false
     @Published var fontScale: CGFloat = 1
@@ -166,6 +168,7 @@ final class IslandViewModel: ObservableObject {
 
     func apply(_ snapshot: CaptionSnapshot) {
         self.snapshot = snapshot
+        cards.update(snapshot)
         receivedAt = Date()
         sourceOnly.observe(snapshot.rows, now: now())
         scheduleHoldTick()
@@ -175,7 +178,7 @@ final class IslandViewModel: ObservableObject {
             localDisplay = nil
             if display != snapshot.display { display = snapshot.display }
         }
-        let ids = Set(snapshot.rows.map(\.id))
+        let ids = Set(cards.rows.map(\.id))
         if !highlighted.isSubset(of: ids) { highlighted.formIntersection(ids) }
     }
 
@@ -257,6 +260,19 @@ final class IslandViewModel: ObservableObject {
         let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.confirmingStop = false } }
         confirmStopItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
+    }
+
+    /// #157: the list of the opened panel was scrolled or laid out again (see IslandCards.follows).
+    func cardsMoved(from old: CGFloat, to new: CGFloat, content: CGFloat, viewport: CGFloat) {
+        let follows = cards.follows(from: old, to: new, content: content, viewport: viewport)
+        guard follows != cards.following else { return }
+        // A layout moves the list too, and SwiftUI takes no change of the model during one.
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.cards.following = follows } }
+    }
+
+    /// #157 回到实时.
+    func followNewestCard() {
+        if !cards.following { cards.following = true }
     }
 
     func toggleHighlight(_ id: String) {
