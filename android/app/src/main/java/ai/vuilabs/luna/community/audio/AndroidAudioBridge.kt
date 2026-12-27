@@ -30,7 +30,7 @@ class AndroidAudioBridge {
     private val draining = AtomicBoolean(false)
     private var captureThread: Thread? = null
     private var playbackThread: Thread? = null
-    private var audioRecord: AudioRecord? = null
+    @Volatile private var audioRecord: AudioRecord? = null
     private var audioTrack: AudioTrack? = null
     private var currentTrackRate: Int = 0
     private val playbackQueue = newPlaybackQueue()
@@ -43,41 +43,27 @@ class AndroidAudioBridge {
         }
     }
 
-    @SuppressLint("MissingPermission")
     fun startCapture(onFrame: (ByteArray) -> Unit, onError: (Throwable) -> Unit) {
         stopCapture()
-        val (record, captureRate) = openAudioRecord()
-        audioRecord = record
+        val first = openMicrophone()
         capturing.set(true)
-        val resampler = LinearResampler(inputRate = captureRate, outputRate = UPLINK_SAMPLE_RATE)
         val assembler = FrameAssembler(frameSizeBytes = UPLINK_CHUNK_BYTES)
 
         val thread = Thread({
-            val shortBuf = ShortArray(captureRate / 20) // 50 ms
             try {
-                record.startRecording()
-                while (capturing.get()) {
-                    val read = record.read(shortBuf, 0, shortBuf.size)
-                    if (read > 0) {
-                        val resampled = resampler.process(shortBuf, read)
-                        if (resampled.isNotEmpty()) {
-                            val bytes = Pcm16.shortsToLeBytes(resampled, resampled.size)
-                            for (frame in assembler.add(bytes)) {
-                                if (!capturing.get()) break
-                                onFrame(frame)
-                            }
-                        }
-                    } else if (read < 0) {
-                        // For example ERROR_DEAD_OBJECT. Ending quietly would leave the session
-                        // streaming with no microphone; the catch below reports it.
-                        throw IllegalStateException("Microphone read failed (error $read)")
+                RecoveringPcmReader().run(
+                    first = first,
+                    active = { capturing.get() },
+                    wait = { Thread.sleep(300) },
+                    open = { openMicrophone() },
+                ) { samples ->
+                    for (frame in assembler.add(Pcm16.shortsToLeBytes(samples, samples.size))) {
+                        if (!capturing.get()) break
+                        onFrame(frame)
                     }
                 }
             } catch (t: Throwable) {
                 if (capturing.get()) onError(t)
-            } finally {
-                runCatching { record.stop() }
-                runCatching { record.release() }
             }
         }, "luna-android-capture")
         captureThread = thread
@@ -155,6 +141,37 @@ class AndroidAudioBridge {
     fun close() {
         stopCapture()
         stopPlayback()
+    }
+
+    /** A recording [AudioRecord], resampled to [UPLINK_SAMPLE_RATE]. */
+    private class Microphone(private val record: AudioRecord, sampleRate: Int) : PcmSource {
+        private val buffer = ShortArray(sampleRate / 20) // 50 ms
+        private val resampler = LinearResampler(inputRate = sampleRate, outputRate = UPLINK_SAMPLE_RATE)
+
+        override fun read(): ShortArray {
+            val read = record.read(buffer, 0, buffer.size)
+            // For example ERROR_DEAD_OBJECT.
+            check(read >= 0) { "Microphone read failed (error $read)" }
+            return if (read > 0) resampler.process(buffer, read) else ShortArray(0)
+        }
+
+        override fun close() {
+            runCatching { record.stop() }
+            runCatching { record.release() }
+        }
+    }
+
+    private fun openMicrophone(): PcmSource {
+        val (record, sampleRate) = openAudioRecord()
+        val microphone = Microphone(record, sampleRate)
+        try {
+            record.startRecording()
+        } catch (e: Exception) {
+            microphone.close()
+            throw e
+        }
+        audioRecord = record
+        return microphone
     }
 
     @SuppressLint("MissingPermission")
