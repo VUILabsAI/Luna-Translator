@@ -13,10 +13,12 @@
 		85FB74B6E3C9605FF0106047 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4AD168577939D2417B9BC74B /* Localizable.strings */; };
 		891246C50E026BF3390B4FAA /* CommunityAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372D146DC3433CC09B3B6F0F /* CommunityAudio.swift */; };
 		A730AF0FF808D61D2772DA6E /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 151ABEE50E5FFA8AA2B6659F /* Workspace.swift */; };
+		7D41C2E85A9B4F03B6E1D902 /* LiveCaption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D41C2E85A9B4F03B6E1D901 /* LiveCaption.swift */; };
 		A78F465CF3C26A18FB21C4C2 /* LunaCommunityApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB42723020D49FAA0753FF7 /* LunaCommunityApp.swift */; };
 		AAE1AD3557AACE7A91E16765 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 912270C52DD84191EF021391 /* Foundation.framework */; };
 		B8327F3BF6A11E87E262B5CA /* CommunityAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F3F298C8B225345859CFF0B /* CommunityAPI.swift */; };
 		5C1E0A7B9D3F4E62A8B7C402 /* AudioRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1E0A7B9D3F4E62A8B7C401 /* AudioRecoveryTests.swift */; };
+		7D41C2E85A9B4F03B6E1D904 /* LiveCaptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D41C2E85A9B4F03B6E1D903 /* LiveCaptionTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,6 +41,7 @@
 /* Begin PBXFileReference section */
 		0F3F298C8B225345859CFF0B /* CommunityAPI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityAPI.swift; sourceTree = "<group>"; };
 		151ABEE50E5FFA8AA2B6659F /* Workspace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
+		7D41C2E85A9B4F03B6E1D901 /* LiveCaption.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveCaption.swift; sourceTree = "<group>"; };
 		246CDD818D230A9531AFC130 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		372D146DC3433CC09B3B6F0F /* CommunityAudio.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityAudio.swift; sourceTree = "<group>"; };
 		47241A965E3141B50B6370C5 /* LunaCommunity.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LunaCommunity.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -51,6 +54,7 @@
 		AEE5863E95E92E9B3157F051 /* zh-Hans */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		ED62C605A594671D3F4B111E /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5C1E0A7B9D3F4E62A8B7C401 /* AudioRecoveryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioRecoveryTests.swift; sourceTree = "<group>"; };
+		7D41C2E85A9B4F03B6E1D903 /* LiveCaptionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveCaptionTests.swift; sourceTree = "<group>"; };
 		5C1E0A7B9D3F4E62A8B7C403 /* LunaCommunityTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LunaCommunityTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -133,6 +137,7 @@
 				0F3F298C8B225345859CFF0B /* CommunityAPI.swift */,
 				372D146DC3433CC09B3B6F0F /* CommunityAudio.swift */,
 				151ABEE50E5FFA8AA2B6659F /* Workspace.swift */,
+				7D41C2E85A9B4F03B6E1D901 /* LiveCaption.swift */,
 				7AB42723020D49FAA0753FF7 /* LunaCommunityApp.swift */,
 				ED62C605A594671D3F4B111E /* Assets.xcassets */,
 				4AD168577939D2417B9BC74B /* Localizable.strings */,
@@ -146,6 +151,7 @@
 			isa = PBXGroup;
 			children = (
 				5C1E0A7B9D3F4E62A8B7C401 /* AudioRecoveryTests.swift */,
+				7D41C2E85A9B4F03B6E1D903 /* LiveCaptionTests.swift */,
 			);
 			name = LunaCommunityTests;
 			path = LunaCommunityTests;
@@ -274,6 +280,7 @@
 				B8327F3BF6A11E87E262B5CA /* CommunityAPI.swift in Sources */,
 				891246C50E026BF3390B4FAA /* CommunityAudio.swift in Sources */,
 				A730AF0FF808D61D2772DA6E /* Workspace.swift in Sources */,
+				7D41C2E85A9B4F03B6E1D902 /* LiveCaption.swift in Sources */,
 				A78F465CF3C26A18FB21C4C2 /* LunaCommunityApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -291,6 +298,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5C1E0A7B9D3F4E62A8B7C402 /* AudioRecoveryTests.swift in Sources */,
+				7D41C2E85A9B4F03B6E1D904 /* LiveCaptionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

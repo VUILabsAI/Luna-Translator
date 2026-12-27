@@ -118,8 +118,8 @@ struct CommunityScreen: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            caption("Original", text: workspace.original, id: "original-caption")
-            caption("Translation", text: workspace.translation, id: "translated-caption")
+            caption("Original", text: workspace.original.styled(live: workspace.busy), id: "original-caption")
+            caption("Translation", text: workspace.translation.styled(live: workspace.busy), id: "translated-caption")
             if workspace.finished {
                 Label(
                     workspace.receivedAudio ? "Session finished · Audio received" : "Session finished",
@@ -142,10 +142,10 @@ struct CommunityScreen: View {
         }
     }
 
-    private func caption(_ title: LocalizedStringKey, text: String, id: String) -> some View {
+    private func caption(_ title: LocalizedStringKey, text: AttributedString, id: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            if text.isEmpty {
+            if text.characters.isEmpty {
                 Text("Captions appear here").foregroundStyle(.secondary)
             } else {
                 Text(text).textSelection(.enabled).accessibilityIdentifier(id)

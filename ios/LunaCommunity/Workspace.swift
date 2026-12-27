@@ -15,8 +15,8 @@ final class Workspace: ObservableObject {
     @Published var provider = ""
     @Published private(set) var config: WorkspaceConfig?
     @Published private(set) var phase: Phase = .disconnected
-    @Published private(set) var original = ""
-    @Published private(set) var translation = ""
+    @Published private(set) var original = LiveCaption()
+    @Published private(set) var translation = LiveCaption()
     @Published private(set) var receivedAudio = false
     @Published private(set) var runningSample = false
     @Published private(set) var finished = false
@@ -81,8 +81,8 @@ final class Workspace: ObservableObject {
         api = nil
         token = nil
         config = nil
-        original = ""
-        translation = ""
+        original = LiveCaption()
+        translation = LiveCaption()
         finished = false
         receivedAudio = false
         error = nil
@@ -111,8 +111,8 @@ final class Workspace: ObservableObject {
         phase = .starting
         runningSample = sample
         error = nil
-        original = ""
-        translation = ""
+        original = LiveCaption()
+        translation = LiveCaption()
         receivedAudio = false
         finished = false
         task = Task {
@@ -220,12 +220,16 @@ final class Workspace: ObservableObject {
         while !Task.isCancelled {
             let event = try await nextEvent(from: socket)
             switch event.type {
-            case "source_done", "source_update":
-                if let text = event.text { original = text }
-            case "translation_done", "translation_update":
-                if let text = event.text { translation = text }
+            case "source_update":
+                if let text = event.text { original.text = text }
+            case "source_done":
+                if let text = event.text { original.confirm(text) }
             case "translation_delta":
-                if let text = event.text { translation += text }
+                if let text = event.text { translation.text += text }
+            case "translation_update":
+                if let text = event.text { translation.text = text }
+            case "translation_done":
+                if let text = event.text { translation.confirm(text) }
             case "audio_config":
                 rate = event.sampleRate
             case "audio":
