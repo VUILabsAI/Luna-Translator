@@ -203,13 +203,21 @@ fun LunaCommunityScreen(
                     ) {
                         Text("ORIGINAL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            text = state.captions.original.ifEmpty { "Start live microphone interpreting or run the simulation sample." },
+                            text = liveCaption(
+                                state.captions.original.ifEmpty { "Start live microphone interpreting or run the simulation sample." },
+                                state.captions.confirmedOriginal.takeIf { state.busy },
+                                MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         HorizontalDivider()
                         Text("TRANSLATION", style = MaterialTheme.typography.labelSmall, color = LunaEmerald)
                         Text(
-                            text = state.captions.translation.ifEmpty { "Translated captions and audio will appear here." },
+                            text = liveCaption(
+                                state.captions.translation.ifEmpty { "Translated captions and audio will appear here." },
+                                state.captions.confirmedTranslation.takeIf { state.busy },
+                                MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = if (state.captions.translation.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else LunaEmerald,
                             fontWeight = FontWeight.Medium,

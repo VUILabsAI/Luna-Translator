@@ -116,19 +116,32 @@ sealed interface CaptionEffect {
     data class Failed(val message: String) : CaptionEffect
 }
 
+/** The confirmed texts are the last ones that the server called done. The rest can still change. */
 data class CaptionState(
     val original: String = "",
     val translation: String = "",
+    val confirmedOriginal: String = "",
+    val confirmedTranslation: String = "",
     val audioSampleRate: Int? = null,
     val receivedAudioChunks: Int = 0,
 ) {
     fun apply(event: StreamEvent): Pair<CaptionState, CaptionEffect> {
         return when (event.type) {
-            "source_done", "source_update" ->
+            "source_update" ->
                 copy(original = event.text ?: original) to CaptionEffect.None
 
-            "translation_done", "translation_update" ->
+            "source_done" -> {
+                val text = event.text ?: original
+                copy(original = text, confirmedOriginal = text) to CaptionEffect.None
+            }
+
+            "translation_update" ->
                 copy(translation = event.text ?: translation) to CaptionEffect.None
+
+            "translation_done" -> {
+                val text = event.text ?: translation
+                copy(translation = text, confirmedTranslation = text) to CaptionEffect.None
+            }
 
             "translation_delta" ->
                 copy(translation = translation + (event.text ?: "")) to CaptionEffect.None
