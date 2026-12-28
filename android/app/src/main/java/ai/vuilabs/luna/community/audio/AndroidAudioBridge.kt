@@ -1,6 +1,7 @@
 package ai.vuilabs.luna.community.audio
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -9,8 +10,8 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Mono PCM16LE. */
-internal class PlaybackChunk(val pcm16: ByteArray, val sampleRate: Int)
+/** Mono PCM16LE. [ticket] is from the [SpeechGate]. */
+internal class PlaybackChunk(val pcm16: ByteArray, val sampleRate: Int, val ticket: Int = 0)
 
 /**
  * Speech arrives faster than it is played, so the queue is bounded by how long it plays. A bound
@@ -22,8 +23,11 @@ internal fun newPlaybackQueue(): BoundedChunkQueue<PlaybackChunk> =
 /**
  * Native Android microphone capture (AudioRecord + LinearResampler + FrameAssembler)
  * and gapless translated speech playback (AudioTrack + BoundedChunkQueue + RecoveringPcmWriter).
+ *
+ * Speech pauses when the headphones are disconnected instead of moving to the speaker. It goes on
+ * once headphones are connected or [resumeSpeech] is called. [onSpeechPaused] is told about both.
  */
-class AndroidAudioBridge {
+class AndroidAudioBridge(context: Context, private val onSpeechPaused: (AndroidAudioBridge, Boolean) -> Unit) {
     private val capturing = AtomicBoolean(false)
     private val playing = AtomicBoolean(false)
     private val muted = AtomicBoolean(false)
@@ -31,10 +35,12 @@ class AndroidAudioBridge {
     private var captureThread: Thread? = null
     private var playbackThread: Thread? = null
     @Volatile private var audioRecord: AudioRecord? = null
-    private var audioTrack: AudioTrack? = null
+    @Volatile private var audioTrack: AudioTrack? = null
     private var currentTrackRate: Int = 0
     private val playbackQueue = newPlaybackQueue()
     private val writer = RecoveringPcmWriter()
+    private val gate = SpeechGate()
+    private val headphones = HeadphoneMonitor(context, onLost = ::pauseSpeech, onConnected = ::resumeSpeech)
 
     fun setMuted(isMuted: Boolean) {
         muted.set(isMuted)
@@ -42,6 +48,23 @@ class AndroidAudioBridge {
             audioTrack?.setVolume(if (isMuted) 0f else 1f)
         }
     }
+
+    private fun pauseSpeech() {
+        if (!gate.pause()) return
+        playbackQueue.clear()
+        runCatching {
+            audioTrack?.pause()
+            audioTrack?.flush()
+        }
+        onSpeechPaused(this, true)
+    }
+
+    fun resumeSpeech() {
+        if (gate.resume()) onSpeechPaused(this, false)
+    }
+
+    /** The session is ending: speech that is paused, or pauses from now on, is not resumed. */
+    fun keepSpeechPaused() = gate.forbidResume()
 
     fun startCapture(onFrame: (ByteArray) -> Unit, onError: (Throwable) -> Unit) {
         stopCapture()
@@ -83,6 +106,7 @@ class AndroidAudioBridge {
         if (playing.getAndSet(true)) return
         playbackQueue.clear()
         draining.set(false)
+        headphones.start()
         val thread = Thread({
             try {
                 playQueued(
@@ -90,12 +114,14 @@ class AndroidAudioBridge {
                     active = { playing.get() },
                     draining = { draining.get() },
                 ) play@{ chunk ->
+                    val audible = { playing.get() && gate.admits(chunk.ticket) }
+                    if (!audible()) return@play
                     val track = ensureTrack(chunk.sampleRate) ?: return@play
                     val data = chunk.pcm16
                     var output = track // rebuild() replaces it
                     writer.write(
                         size = data.size,
-                        active = { playing.get() },
+                        active = audible,
                         now = { SystemClock.elapsedRealtime() },
                         wait = { Thread.sleep(10) },
                         write = { offset, remaining ->
@@ -110,6 +136,7 @@ class AndroidAudioBridge {
                 if (playing.get()) playOutTrack()
             } finally {
                 releaseTrack()
+                headphones.stop()
             }
         }, "luna-android-playback")
         playbackThread = thread
@@ -118,7 +145,8 @@ class AndroidAudioBridge {
 
     fun enqueuePlayback(pcm16: ByteArray, sampleRate: Int) {
         if (!playing.get() || pcm16.isEmpty() || sampleRate <= 0) return
-        playbackQueue.offer(PlaybackChunk(pcm16, sampleRate))
+        val ticket = gate.ticket() ?: return
+        playbackQueue.offer(PlaybackChunk(pcm16, sampleRate, ticket))
     }
 
     /**
@@ -132,6 +160,7 @@ class AndroidAudioBridge {
 
     fun stopPlayback() {
         playing.set(false)
+        headphones.stop()
         playbackQueue.clear()
         playbackThread?.join(500)
         playbackThread = null
@@ -201,7 +230,10 @@ class AndroidAudioBridge {
 
     private fun ensureTrack(sampleRate: Int): AudioTrack? {
         val existing = audioTrack
-        if (existing != null && currentTrackRate == sampleRate && existing.state == AudioTrack.STATE_INITIALIZED) {
+        if (existing != null && currentTrackRate == sampleRate &&
+            existing.state == AudioTrack.STATE_INITIALIZED &&
+            existing.playState == AudioTrack.PLAYSTATE_PLAYING // not after a pause
+        ) {
             return existing
         }
         releaseTrack()

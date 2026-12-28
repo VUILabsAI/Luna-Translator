@@ -13,7 +13,7 @@
 
 - **自托管工作区连接**：直连社区 Go 后端（`/api/config`、`/api/community/login`、`/api/consumer/ws/session`、`/ws/translate`）。Android 模拟器默认使用 `http://10.0.2.2:8088` 指向宿主机 `./start.sh`；真机与远程工作区强制 `https://`（由 `network_security_config.xml` 与 `CommunityEndpointValidator` 双重约束）。
 - **多提供方支持**：支持 `Simulation`（模拟体验，免麦克风权限与模型 Key）、**OpenAI Realtime (BYOK)**、**Luna** 与 **Qwen LiveTranslate**。
-- **原生低延迟音频管线**：`AudioRecord` 优先原生 16 kHz 采集，设备不支持时自动通过有状态 `LinearResampler` 从 48/44.1 kHz 连续重采样至 16 kHz PCM16LE，麦克风中断（例如耳机断开）时由 `RecoveringPcmReader` 重新打开；`AudioTrack` 搭配有界队列 `BoundedChunkQueue` 与断流恢复 `RecoveringPcmWriter` 播放译音，并配备 Android 14+ 合规的 `FOREGROUND_SERVICE_MICROPHONE` 前台服务。
+- **原生低延迟音频管线**：`AudioRecord` 优先原生 16 kHz 采集，设备不支持时自动通过有状态 `LinearResampler` 从 48/44.1 kHz 连续重采样至 16 kHz PCM16LE，麦克风中断（例如耳机断开）时由 `RecoveringPcmReader` 重新打开；`AudioTrack` 搭配有界队列 `BoundedChunkQueue` 与断流恢复 `RecoveringPcmWriter` 播放译音，耳机断开时暂停译音，重新连接耳机或点按 **Use Speaker** 后继续，并配备 Android 14+ 合规的 `FOREGROUND_SERVICE_MICROPHONE` 前台服务。
 
 ## 开发者 Debug APK（仅限自托管联调）
 

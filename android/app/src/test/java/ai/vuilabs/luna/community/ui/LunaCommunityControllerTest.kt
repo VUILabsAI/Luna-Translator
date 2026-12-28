@@ -1,8 +1,10 @@
 package ai.vuilabs.luna.community.ui
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.IntentFilter
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -16,6 +18,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,6 +27,9 @@ import org.junit.Test
 class LunaCommunityControllerTest {
     private val serviceStarts = AtomicInteger()
     private val serviceStops = AtomicInteger()
+
+    /** Told when headphones are disconnected. */
+    private val receivers = CopyOnWriteArrayList<BroadcastReceiver>()
     private val context = object : ContextWrapper(null) {
         override fun startForegroundService(service: Intent?): ComponentName? {
             serviceStarts.incrementAndGet()
@@ -33,6 +39,15 @@ class LunaCommunityControllerTest {
         override fun stopService(service: Intent?): Boolean {
             serviceStops.incrementAndGet()
             return true
+        }
+
+        override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?): Intent? {
+            receivers.add(receiver)
+            return null
+        }
+
+        override fun unregisterReceiver(receiver: BroadcastReceiver?) {
+            receivers.remove(receiver)
         }
     }
     private val configAsked = CountDownLatch(1)
@@ -180,5 +195,49 @@ class LunaCommunityControllerTest {
 
         assertTrue(controller.state.value.busy)
         assertEquals(2, streams.size)
+    }
+
+    @Test
+    fun speechPausesWithoutHeadphonesUntilTheSpeakerIsChosen() {
+        connect()
+        controller.start(sample = true)
+        waitFor(WorkspacePhase.STREAMING)
+        streams.single().socket.send("""{"type":"translation_update","text":"Hello"}""")
+        val deadline = System.currentTimeMillis() + 10_000
+        while (controller.state.value.captions.translation.isEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5)
+        }
+
+        receivers.single().onReceive(null, null)
+        assertTrue(controller.state.value.speechPaused)
+        assertTrue(controller.state.value.busy)
+        assertEquals("Hello", controller.state.value.captions.translation)
+
+        controller.useSpeaker()
+        assertFalse(controller.state.value.speechPaused)
+
+        receivers.single().onReceive(null, null)
+        assertTrue(controller.state.value.speechPaused)
+    }
+
+    @Test
+    fun stopAndCancelEndThePause() {
+        connect()
+        controller.start(sample = true)
+        waitFor(WorkspacePhase.STREAMING)
+        val receiver = receivers.single()
+        receiver.onReceive(null, null)
+
+        controller.stop()
+        assertEquals(WorkspacePhase.FINISHING, controller.state.value.phase)
+        assertFalse(controller.state.value.speechPaused)
+        controller.useSpeaker()
+        receiver.onReceive(null, null)
+        assertFalse(controller.state.value.speechPaused)
+
+        controller.cancel()
+        assertEquals(0, receivers.size)
+        receiver.onReceive(null, null) // was on its way already
+        assertFalse(controller.state.value.speechPaused)
     }
 }

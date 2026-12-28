@@ -234,6 +234,23 @@ fun LunaCommunityScreen(
 
                 Spacer(Modifier.height(4.dp))
 
+                if (state.speechPaused) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "Headphones disconnected. Translated speech is paused.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = controller::useSpeaker) {
+                            Text("Use Speaker")
+                        }
+                    }
+                }
+
                 if (state.busy) {
                     Button(
                         onClick = {

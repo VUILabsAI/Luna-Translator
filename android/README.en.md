@@ -13,7 +13,7 @@ Native Android (8.0+ / API 26+) self-hosted simultaneous interpreting client bui
 
 - **Self-Hosted Workspace Protocol**: Connects directly to the community Go backend (`/api/config`, `/api/community/login`, `/api/consumer/ws/session`, `/ws/translate`). Defaults to `http://10.0.2.2:8088` for Android Emulator host loopback; remote workspaces require `https://` (enforced by both `network_security_config.xml` and `CommunityEndpointValidator`).
 - **Multi-Provider Support**: Works with `Simulation` (zero permissions / zero API keys), **OpenAI Realtime (BYOK)**, **Luna**, and **Qwen LiveTranslate**.
-- **Native Low-Latency Audio Bridge**: `AudioRecord` captures 16 kHz mono PCM16LE natively with stateful `LinearResampler` fallback from 48/44.1 kHz, and `RecoveringPcmReader` opens the microphone again when it is lost, for example with a headset; `AudioTrack` streams translated speech via `BoundedChunkQueue` + `RecoveringPcmWriter`, backed by an Android 14+ `FOREGROUND_SERVICE_MICROPHONE` foreground service.
+- **Native Low-Latency Audio Bridge**: `AudioRecord` captures 16 kHz mono PCM16LE natively with stateful `LinearResampler` fallback from 48/44.1 kHz, and `RecoveringPcmReader` opens the microphone again when it is lost, for example with a headset; `AudioTrack` streams translated speech via `BoundedChunkQueue` + `RecoveringPcmWriter` and pauses when the headphones are disconnected, until headphones are connected again or **Use Speaker** is tapped, backed by an Android 14+ `FOREGROUND_SERVICE_MICROPHONE` foreground service.
 
 ## Developer Debug APK (Self-Hosted Only)
 

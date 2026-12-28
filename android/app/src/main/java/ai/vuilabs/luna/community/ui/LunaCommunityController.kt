@@ -39,6 +39,8 @@ data class LunaUiState(
     val source: String = "zh",
     val target: String = "en",
     val muted: Boolean = false,
+    /** The headphones were disconnected; captions go on. */
+    val speechPaused: Boolean = false,
     val runningSample: Boolean = false,
     val finished: Boolean = false,
     val captions: CaptionState = CaptionState(),
@@ -94,6 +96,11 @@ class LunaCommunityController(private val appContext: Context) {
         _state.update { it.copy(muted = next) }
         audioBridge?.setMuted(next)
         drainingBridge?.setMuted(next)
+    }
+
+    /** Ends the pause that began when the headphones were disconnected. */
+    fun useSpeaker() {
+        audioBridge?.resumeSpeech()
     }
 
     fun connect() {
@@ -203,7 +210,7 @@ class LunaCommunityController(private val appContext: Context) {
         current: LunaUiState,
         sample: Boolean,
     ) {
-        val bridge = AndroidAudioBridge().also {
+        val bridge = AndroidAudioBridge(appContext, ::onSpeechPaused).also {
             it.setMuted(_state.value.muted)
             it.startPlayback()
         }
@@ -291,6 +298,13 @@ class LunaCommunityController(private val appContext: Context) {
         activeSocket = client.openStream(listener)
     }
 
+    private fun onSpeechPaused(bridge: AndroidAudioBridge, paused: Boolean) {
+        synchronized(sessionLock) {
+            if (bridge !== audioBridge) return
+            _state.update { it.copy(speechPaused = paused && it.phase != WorkspacePhase.FINISHING) }
+        }
+    }
+
     /** Runs [block] unless the session that [webSocket] belongs to is over. */
     private inline fun ifActive(webSocket: WebSocket, block: () -> Unit) {
         synchronized(sessionLock) {
@@ -301,7 +315,8 @@ class LunaCommunityController(private val appContext: Context) {
     fun stop() {
         val socket = synchronized(sessionLock) {
             if (_state.value.phase != WorkspacePhase.STREAMING) return
-            _state.update { it.copy(phase = WorkspacePhase.FINISHING) }
+            _state.update { it.copy(phase = WorkspacePhase.FINISHING, speechPaused = false) }
+            audioBridge?.keepSpeechPaused()
             activeSocket ?: return
         }
         scope.launch {
@@ -319,6 +334,7 @@ class LunaCommunityController(private val appContext: Context) {
             _state.update {
                 it.copy(
                     phase = if (api != null) WorkspacePhase.READY else WorkspacePhase.DISCONNECTED,
+                    speechPaused = false,
                     runningSample = false,
                 )
             }
@@ -361,6 +377,7 @@ class LunaCommunityController(private val appContext: Context) {
         _state.update {
             it.copy(
                 phase = WorkspacePhase.READY,
+                speechPaused = false,
                 runningSample = false,
                 finished = true,
             )
@@ -372,6 +389,7 @@ class LunaCommunityController(private val appContext: Context) {
         _state.update {
             it.copy(
                 phase = if (api != null) WorkspacePhase.READY else WorkspacePhase.DISCONNECTED,
+                speechPaused = false,
                 runningSample = false,
                 error = message,
             )
