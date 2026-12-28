@@ -23,10 +23,23 @@ const sentenceEndMarks = '。！？!?；;.\\u061F\\u06D4\\u061B'
 // Quotes and brackets that close the sentence before them. A » (U+00BB) only
 // closes when no letter follows it; in German »…« it opens the next sentence.
 const sentenceClosers = '(?:[”"\'’）)\\]】》」』]|\\s*\\u00BB(?=[\\s.,;:!?…)\\]"”\'’\\u00BB\\u060C\\u061B\\u061F\\u06D4\\u2013\\u2014-]|$))*'
+// Abbreviations and what has to follow for their period not to end a sentence.
+// Looking no further than the next character keeps a growing snapshot from
+// joining two rows that it has already shown.
+const abbreviationPeriod = [
+  // "U.S" and "Ph.D" up to their last period
+  ['[A-Za-z]|Ph', '[A-Za-z]'],
+  // "U.S. economy", "Ph.D. in", "Dr. Smith", "St. Louis"
+  ['(?:[A-Za-z]|Ph)\\.[A-Za-z]|Mr|Mrs|Ms|Dr|Prof|Sr|St|Mt|vs', '\\s*[\\p{L}\\p{N},(-]'],
+  // "Acme Inc. said", but not "at Acme Inc. He left."
+  ['Inc|Corp|Ltd|Co|Jr|etc', '\\s*[\\p{Ll},]'],
+  // "See No. 5", but not "No. 5 people left."
+  ['(?<=[\\p{L},]\\s)No|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec', '\\s*\\d'],
+].map(([word, next]) => `(?<=(?<![\\p{L}\\p{M}\\p{N}'’])(?:${word}))\\.(?=${next})`).join('|')
 // A period between two digits is a decimal point, not a sentence boundary.
 // A run of end marks ("?!", "...") belongs to one sentence.
 const transcriptLinePattern = new RegExp(
-  `(?:[^${sentenceEndMarks}]|(?<=\\d)\\.(?=\\d))*(?:[${sentenceEndMarks}]+|$)${sentenceClosers}`,
+  `(?:[^${sentenceEndMarks}]|(?<=\\d)\\.(?=\\d)|${abbreviationPeriod})*(?:[${sentenceEndMarks}]+|$)${sentenceClosers}`,
   'gu',
 )
 

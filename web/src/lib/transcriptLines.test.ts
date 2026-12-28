@@ -43,6 +43,33 @@ describe('splitTranscriptLines', () => {
   ])('still splits %j as before', (text, lines) => {
     expect(splitTranscriptLines(text)).toEqual(lines)
   })
+
+  it.each([
+    ['He lives in St. Louis. He met Dr. Smith.', ['He lives in St. Louis.', 'He met Dr. Smith.']],
+    ['The U.S. sells tools, e.g. hammers. Good.', ['The U.S. sells tools, e.g. hammers.', 'Good.']],
+    ['He has a Ph.D. in physics. Yes.', ['He has a Ph.D. in physics.', 'Yes.']],
+    ['Acme Inc., Ltd. and Co. agreed. OK.', ['Acme Inc., Ltd. and Co. agreed.', 'OK.']],
+    ['See No. 5 on Jan. 5 again. Thanks.', ['See No. 5 on Jan. 5 again.', 'Thanks.']],
+  ])('does not end a sentence at an abbreviation: %s', (text, lines) => {
+    expect(splitTranscriptLines(text)).toEqual(lines)
+  })
+
+  it.each([
+    ['The answer is no. He left.', ['The answer is no.', 'He left.']],
+    ['Did he? No. 5 people left.', ['Did he?', 'No.', '5 people left.']],
+    ['She works at Apple Inc. He left.', ['She works at Apple Inc.', 'He left.']],
+    ['Tea, milk, etc. He left.', ['Tea, milk, etc.', 'He left.']],
+    ['Take vitamin C. It helps.', ['Take vitamin C.', 'It helps.']],
+    ["On the 1st. She didn't.Then he left.", ['On the 1st.', "She didn't.", 'Then he left.']],
+    ['"He is a Dr." She left.', ['"He is a Dr."', 'She left.']],
+  ])('still ends a sentence at a period that only looks like an abbreviation: %s', (text, lines) => {
+    expect(splitTranscriptLines(text)).toEqual(lines)
+  })
+
+  // The next character cannot tell these from "St. Louis" and "U.S. Army".
+  it.each(['I live on Main St. He left.', 'He moved to the U.S. He left.'])('keeps %s in one row', (text) => {
+    expect(splitTranscriptLines(text)).toEqual([text])
+  })
 })
 
 describe('reconcileStreamingTranslationSegments', () => {
@@ -52,6 +79,20 @@ describe('reconcileStreamingTranslationSegments', () => {
     expect(second.map(({ id, text, startMs }) => ({ id, text, startMs }))).toEqual([
       { id: 'row-0', text: 'What?!', startMs: 100 },
       { id: 'row-1', text: 'No way...', startMs: 200 },
+    ])
+  })
+
+  it('keeps one row while a sentence grows past an abbreviation', () => {
+    let rows: ReturnType<typeof reconcileStreamingTranslationSegments> = []
+    const grow = (text: string, receivedAtMs: number) => {
+      rows = reconcileStreamingTranslationSegments(rows, text, receivedAtMs, 'row')
+      return rows.map(({ id, text, startMs, endMs }) => [id, text, startMs, endMs])
+    }
+    expect(grow('He lives in St.', 100)).toEqual([['row-0', 'He lives in St.', 100, 100]])
+    expect(grow('He lives in St. L', 200)).toEqual([['row-0', 'He lives in St. L', 100, 200]])
+    expect(grow('He lives in St. Louis. He is', 300)).toEqual([
+      ['row-0', 'He lives in St. Louis.', 100, 300],
+      ['row-1', 'He is', 300, 300],
     ])
   })
 })
