@@ -17,8 +17,8 @@
 
 1. **B 端业务系统集成（推荐直连同传 v3 API，`X-API-Key`）**：
    - 无需部署社区版 Web/后端，自有服务端直接建立 WebSocket 连接：
-     - **中国大陆**：`wss://api.vuilabs.cn/v1/interpret/stream` · [国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api)
-     - **海外 / 国际**：`wss://api.vuilabs.ai/v1/interpret/stream` · [国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)（[获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）
+     - **中国大陆**：`wss://api.vuilabs.cn/v1/interpret/stream` · [国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/)
+     - **海外 / 国际**：`wss://api.vuilabs.ai/v1/interpret/stream` · [国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)（[获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）
    - 可运行命令行参考实现见 [Go Quickstart](../examples/quickstart/README.md)。Web 或客户端产品集成时，请始终由服务端持有 `X-API-Key`。
 2. **部署开源应用 / 二次开发（Docker Compose + Go 中继，`Authorization: Bearer` / BYOK）**：
    - 使用 `./start.sh` 一键启动开源 Web 与 Go 社区版后端（`/ws/translate`），支持 **Luna**、**OpenAI Realtime**、**Google Gemini Live** 与 **阿里云百炼**；默认模拟模式可免 Key 体验。

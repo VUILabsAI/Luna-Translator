@@ -265,6 +265,15 @@
     document.querySelectorAll("[data-i18n-label]").forEach(function (element) {
       element.setAttribute("aria-label", translate(element.getAttribute("data-i18n-label")));
     });
+    var enterpriseApi = document.getElementById("enterprise-api");
+    if (enterpriseApi) {
+      enterpriseApi.setAttribute(
+        "href",
+        locale === "zh-CN"
+          ? "https://doc.vuilabs.cn/api-reference/live-translate/"
+          : "https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret"
+      );
+    }
     select.value = locale;
   }
 

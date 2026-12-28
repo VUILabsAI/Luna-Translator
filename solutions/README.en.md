@@ -17,8 +17,8 @@ This directory covers four core scenarios — classrooms, meetings, livestreams,
 
 1. **B2B System Integration (Direct Simultaneous Interpreting v3 API, `X-API-Key`)**:
    - No community frontend deployment needed. Your backend connects directly over WebSocket:
-     - **Global / Overseas**: `wss://api.vuilabs.ai/v1/interpret/stream` · [Global API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) ([Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret))
-     - **Mainland China**: `wss://api.vuilabs.cn/v1/interpret/stream` · [Mainland China API Docs (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api)
+     - **Global / Overseas**: `wss://api.vuilabs.ai/v1/interpret/stream` · [Global API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret) ([Get API Key](https://www.vuilabs.ai?referralCode=gh_interpret))
+     - **Mainland China**: `wss://api.vuilabs.cn/v1/interpret/stream` · [Mainland China API Docs (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/live-translate/)
    - Runnable CLI reference: [Go Quickstart](../examples/quickstart/README.en.md). Keep `X-API-Key` strictly on your own backend.
 2. **Self-Hosted Open-Source Workspace (Docker Compose + Go Relay, `Authorization: Bearer` / BYOK)**:
    - Run `./start.sh` to start the open-source Web UI + Go backend (`/ws/translate`), supporting **Luna**, **OpenAI Realtime**, **Google Gemini Live**, and **Alibaba Model Studio** (plus zero-key simulation mode).

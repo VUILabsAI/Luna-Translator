@@ -20,4 +20,4 @@
 2. **服务端鉴权推流**：由服务端持有 `X-API-Key` 连接 v3 接口（切勿将密钥下发浏览器或参会端），为不同发言流建立独立同传会话。
 3. **按听众语种分发**：依据每位听众所选目标语言广播对应译文字幕与合成语音流；上线前重点验收**入会/离会、动态切换语种、长会话滚动续接与并发容量**。
 
-[国内同传 API（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) · [Go v3 示例](../../examples/quickstart/README.md)
+[国内同传 API（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret) · [Go v3 示例](../../examples/quickstart/README.md)

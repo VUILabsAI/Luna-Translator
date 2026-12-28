@@ -14,4 +14,4 @@
 2. **双向译音回注与回声隔离**：把 A 的译音路由给 B、把 B 的译音路由给 A，字幕随对应方向同步分发；**原声与合成译音使用独立音轨**，严禁让回注译音再次进入识别输入。
 3. **挂断收尾与异常降级**：挂断时先结束两路音频输入，等待尾部译文/译音收齐再释放会话并记录 `request_id`。
 
-可先用 [听课示例](../classroom/README.md) 验证单路音频进出，再用两段各自授权的录音验证双向并发。真实通话部署还需验收**重叠讲话（双讲）、回声消除（AEC）、静音检测、挂断收尾与并发上限**。[国内同传 API（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)
+可先用 [听课示例](../classroom/README.md) 验证单路音频进出，再用两段各自授权的录音验证双向并发。真实通话部署还需验收**重叠讲话（双讲）、回声消除（AEC）、静音检测、挂断收尾与并发上限**。[国内同传 API（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)

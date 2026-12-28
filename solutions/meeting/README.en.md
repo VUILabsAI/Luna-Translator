@@ -20,4 +20,4 @@ Meeting SaaS platforms and custom RTC backends can call the simultaneous interpr
 2. **Backend-held credentials**: Keep `X-API-Key` on your server (never in attendee clients) and open isolated v3 sessions for active speaker streams.
 3. **Listener-routed fanout**: Distribute bilingual captions and translated speech tracks by each participant's target language. Verify join/leave transitions, listener language switching, long-session rollover, and concurrency before production launch.
 
-[Global API reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret) · [Mainland China (`simultrans.lunalabs.cn/api`)](https://simultrans.lunalabs.cn/api) · [Go v3 Quickstart](../../examples/quickstart/README.en.md)
+[Global API reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret) · [Mainland China (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/live-translate/) · [Go v3 Quickstart](../../examples/quickstart/README.en.md)

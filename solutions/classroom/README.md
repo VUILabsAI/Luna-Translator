@@ -13,7 +13,7 @@
 
 ### 运行示例
 
-安装 Go 1.26.10 或更新版本。在本机环境中配置 `VUILABS_API_KEY`，使用已开通国内同传 v3 权限且有可用额度的 Key（海外部署请设置 `VUILABS_WS_BASE_URL=wss://api.vuilabs.ai`，详情见 [国际同传 v3 文档](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)）。示例会把音频发送给 v3 服务。随附的 [中文讲座 WAV](sample-zh.wav) 由 eSpeak NG 合成，格式为 16 kHz 单声道 PCM16。[Go Quickstart](../../examples/quickstart/README.md)
+安装 Go 1.26.10 或更新版本。在本机环境中配置 `VUILABS_API_KEY`，使用已开通国内同传 v3 权限且有可用额度的 Key（海外部署请设置 `VUILABS_WS_BASE_URL=wss://api.vuilabs.ai`，详情见 [国际同传 v3 文档](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)）。示例会把音频发送给 v3 服务。随附的 [中文讲座 WAV](sample-zh.wav) 由 eSpeak NG 合成，格式为 16 kHz 单声道 PCM16。[Go Quickstart](../../examples/quickstart/README.md)
 
 在仓库根目录运行，先确认可以收到译文。
 
@@ -21,14 +21,14 @@
 go -C examples/quickstart run . -input ../../solutions/classroom/sample-zh.wav -source zh -target en -text-only
 ```
 
-要生成译音，在同一位置运行以下命令。`michael` 是示例预置音色，可按 [国内同传 API 文档（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) 中的音色目录替换。请为每次运行选择一个尚不存在的输出文件。
+要生成译音，在同一位置运行以下命令。`michael` 是示例预置音色，可按 [国内同传 API 音色目录（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/#音色目录查询)（[国际 `doc.vuilabs.ai`](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret#list-voices)）替换。请为每次运行选择一个尚不存在的输出文件。
 
 ```sh
 mkdir -p output
 go -C examples/quickstart run . -input ../../solutions/classroom/sample-zh.wav -source zh -target en -voice michael -output ../../output/classroom-zh-en.wav
 ```
 
-成功后，终端会显示译文，标准错误会给出 `request_id`（可用于[用量与中断查询](https://simultrans.lunalabs.cn/api)），第二条命令还会生成 `output/classroom-zh-en.wav`。样例讲的是声音如何在空气中传播，译文措辞随模型输出变化。
+成功后，终端会显示译文，标准错误会给出 `request_id`（可用于[用量与中断查询（国内 `doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/#用量额度与中断) / [国际 `doc.vuilabs.ai`](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret#metering-quota-grace-period-and-usage-query)），第二条命令还会生成 `output/classroom-zh-en.wav`。样例讲的是声音如何在空气中传播，译文措辞随模型输出变化。
 
 ### 真实 v3 验收结果
 
@@ -40,4 +40,4 @@ go -C examples/quickstart run . -input ../../solutions/classroom/sample-zh.wav -
 go -C examples/quickstart test -race ./...
 ```
 
-测试用本地模拟 WebSocket 核验协议与失败处理，不调用真实模型。完整课程接入时，由业务服务端持有 `X-API-Key`、接收讲师音轨并按听众语种分发结果；长课应按服务的会话时长与并发限制设计切换及收尾。[国内同传 API（`simultrans.lunalabs.cn/api`）](https://simultrans.lunalabs.cn/api) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/realtime-interpretation/?referralCode=gh_interpret)
+测试用本地模拟 WebSocket 核验协议与失败处理，不调用真实模型。完整课程接入时，由业务服务端持有 `X-API-Key`、接收讲师音轨并按听众语种分发结果；长课应按服务的会话时长与并发限制设计切换及收尾。[国内同传 API（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/) · [国际同传 API（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)

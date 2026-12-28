@@ -29,6 +29,7 @@ function page(options: { languages?: string[], language?: string, saved?: string
     ios: new Element({ href: 'https://apps.apple.com/cn/app/id6806330215' }),
     'apk-button': new Element({ href: '/api/downloads/android/latest' }),
     'apk-meta': apkMeta,
+    'enterprise-api': new Element({ href: 'https://doc.vuilabs.cn/api-reference/live-translate/' }),
     'ios-meta': new Element({ hidden: '' }),
     'footer-ios': new Element({ href: 'https://apps.apple.com/cn/app/id6806330215' }),
     'footer-apk': new Element({ href: '/api/downloads/android/latest' }),
@@ -56,6 +57,7 @@ function page(options: { languages?: string[], language?: string, saved?: string
   return {
     document, window, storage, texts, select, meta, apkMeta, apkButton: elements['apk-button'],
     iosButton: elements.ios, iosMeta: elements['ios-meta'], experienceButton: elements['experience-button'],
+    enterpriseApi: elements['enterprise-api'],
     text: (key: string) => texts.find(element => element.getAttribute('data-i18n') === key)?.textContent,
     choose: (locale: string) => { select.value = locale; select.listeners.change() },
     loadDownloads: (fetch: (url: string) => Promise<unknown>) => new Function('window', 'document', 'navigator', 'fetch', welcomeScript)(window, document, navigator, fetch),
@@ -131,6 +133,19 @@ describe('Welcome language selection', () => {
     expect(view.document.documentElement.lang).toBe('de')
     expect(view.text('openWeb')).toBe('Web-App öffnen')
     expect(view.storage.get('luna.welcome.language')).toBe('de')
+  })
+
+  it('points enterprise API access to domestic docs in zh-CN and global docs in other locales', () => {
+    const domestic = 'https://doc.vuilabs.cn/api-reference/live-translate/'
+    const global = 'https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret'
+    const view = page({ query: '?lang=zh-CN' })
+    expect(view.enterpriseApi.getAttribute('href')).toBe(domestic)
+    for (const locale of ['en', 'zh-TW', 'id', 'tr', 'de']) {
+      view.choose(locale)
+      expect(view.enterpriseApi.getAttribute('href')).toBe(global)
+    }
+    view.choose('zh-CN')
+    expect(view.enterpriseApi.getAttribute('href')).toBe(domestic)
   })
 
   it('keeps Android version metadata hidden when the language changes', async () => {
