@@ -91,3 +91,5 @@ GEMINI_LIVE_URL=wss://generativelanguage.googleapis.com/ws/google.ai.generativel
 模型未配置、鉴权失败、连接中断或超时时，应用返回错误；不会用模拟结果替代真实会话。`DEMO_MODE=true` 时只注册模拟服务，固定示例与提示音始终明确标注。
 
 社区 v0.1 的单人字幕按整段、双向字幕按每轮发言展示，避免把独立 ASR 和译音的不同分句误配。Embedding 适配接口可独立调用与扩展，不能推断出已验证的逐句边界。
+
+纯本地离线同传的模型方案调研、独立参考部署与硬件分档见 [纯本地离线语音到语音方案调研（英文）](local-offline-stacks.md)。

@@ -119,3 +119,5 @@ ENABLE_BAILIAN_TRANSLATE=true
 5. Each deployment allows up to 4 concurrent sessions, 30 minutes per session, up to 3 simultaneous target languages per session, and 64 MiB audio archive per direction.
 
 For streaming internals, audio resampling details, and latency measurement methodology, see [Streaming Architecture & Latency Guide](engineering-streaming.md).
+
+For the pure-local offline model stack research, standalone reference recipes, and hardware tiers, see [Pure-Local Offline Speech-to-Speech Stack Research](local-offline-stacks.md).
