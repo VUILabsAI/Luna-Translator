@@ -135,6 +135,34 @@ Track these knobs with identical audio so streaming quality and latency stay com
 - **Prefix stability:** compare rewriting partial captions vs incremental append-only updates; report flicker or edit distance per segment.
 - **Glossary prompting:** verify hotword handling in the local LLM prompt and report hit rate separately from general translation quality.
 
+### Track A caption stability
+
+How much of a caption changes on screen as a speaker continues? Four models translated the same 18 partial captions from four short English passages into Chinese (ZH) and Spanish (ES). Each caption was translated independently. Excluding the first caption of each passage left 14 updates per model and language.
+
+| Model (Q4_K_M) | ZH rewrites | ZH text removed | ES rewrites | ES text removed |
+|---|---:|---:|---:|---:|
+| Qwen2.5 3B Instruct | 10/14 | 52% | 9/14 | 44% |
+| Qwen3 4B, thinking off | 10/14 | 25% | 5/14 | 22% |
+| Gemma 3 4B IT | 10/14 | 26% | 5/14 | 6% |
+| HY-MT1.5 1.8B | 11/14 | 55% | 5/14 | 7% |
+
+A **rewrite** erases text already on screen. **Text removed** is the share of previously displayed characters erased across all 14 updates. The [count](https://github.com/aditi-p31/quantcheck/blob/8adb3d6897d3e181434157146a9895f3014a5a46/docs/flicker.md) excludes trailing punctuation from each previous caption.
+
+**Check meaning and glossary use separately.** Qwen2.5 never rewrote the Spanish contract captions, yet it translated [“unless”](https://github.com/aditi-p31/quantcheck/blob/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions/growing.jsonl#L11-L14) as [“si” (“if”)](https://github.com/aditi-p31/quantcheck/blob/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions/answers.txt#L57-L60) and kept that error to the end. In Chinese, Gemma added the glossary term [“登机口” (boarding gate)](https://github.com/aditi-p31/quantcheck/blob/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions/answers.txt#L144-L148) to a headset announcement.
+
+**The prompt matters.** All four models received the same instructions for a given caption and language. With [Tencent’s prompt format](https://github.com/aditi-p31/quantcheck/blob/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions/answers.txt#L267-L307), HY-MT rewrote 14 of 14 Chinese updates (54% text removed) and 11 of 14 Spanish updates (28%).
+
+To try the Chinese captions, put `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp) on your `PATH`. Use a fresh Python environment and replace `model.gguf` with your model’s path. For Qwen3, use the [thinking-off setup](https://github.com/aditi-p31/quantcheck/tree/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions#run-it-yourself) instead.
+
+```sh
+python -m pip install llm-quantcheck==3.12.0
+curl -fsSLO https://raw.githubusercontent.com/aditi-p31/quantcheck/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions/growing-zh.jsonl
+quantcheck quick --gguf model.gguf --tasks growing-zh.jsonl --out-dir captions
+quantcheck flicker captions --tasks growing-zh.jsonl --show-answers
+```
+
+The test ran on one 16 GB M2 Mac with llama.cpp b10434 at temperature 0, outside Luna’s audio pipeline. See the [QuantCheck examples for Spanish inputs and saved translations](https://github.com/aditi-p31/quantcheck/tree/8adb3d6897d3e181434157146a9895f3014a5a46/examples/captions) and [translation latency and memory measurements in #144](https://github.com/VUILabsAI/Luna-Translator/issues/144#issuecomment-8143653258).
+
 ## 6. Evaluation Protocol Aligned with `benchmarks/`
 
 All stacks should use the existing benchmark framework in [`benchmarks/`](../benchmarks/README.md):
