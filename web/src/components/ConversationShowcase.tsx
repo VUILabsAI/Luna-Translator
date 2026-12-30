@@ -1,4 +1,4 @@
-import { CommunityAudioContext } from './CommunityAudioInput'
+import { CommunityAudioContext, useAudioStartGuard } from './CommunityAudioInput'
 import { createPCMReplayRecorderFactory } from '../lib/backfillAudio'
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { usePublicConfig } from '@simultrans/ui-shared/src/lib/config'
@@ -129,6 +129,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     if (isCurrent()) setCompletedTurns(completedRef.current)
   }
   const communityAudio=useContext(CommunityAudioContext)
+  const audioStart = useAudioStartGuard(communityAudio.blocked)
   const communityRecorder=useMemo(()=>communityAudio.pcm?createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}):undefined,[communityAudio.pcm])
   const [ttsPlaybackRate, changeTtsPlaybackRate] = useLiveTtsPlaybackRate()
   const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
@@ -195,10 +196,10 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   }
   const switchTurn = async (side: ConversationSide, next = sidesRef.current) => {
     if (!isCurrent() || document.visibilityState === 'hidden' || lock.current || finished || pageEnded.current) return
+    if (!audioStart.checkStart()) return
     const current = operationLease()
     lock.current = true; setChanging(true); setNotice('')
     try {
-      if (communityAudio.blocked) throw new Error(communityAudio.blocked)
       assertDevices(next, side)
       if (startedRef.current && !await runtimeRef.current!.stopAndDrain()) throw new Error(runtimeRef.current!.error || '上一轮未能完成收尾，请重试。')
       if (!current()) return
@@ -382,7 +383,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   return <ShowcaseFrame mode="solo" scene="conversation" fontSize={fontSize} status={started ? 'recording' : session.status === 'connecting' ? 'connecting' : 'idle'} paused={paused} muted={muted} busy={started || changing} restoreHeader={false}
     settings={drawer} onSettingsClose={() => setLanguageOpen(null)} toolbar={<p className="conversation-idle-languages">{CONVERSATION_LANGUAGE_OPTIONS.find(option => option.value === sides.top.language)?.label} ⇄ {CONVERSATION_LANGUAGE_OPTIONS.find(option => option.value === sides.bottom.language)?.label}</p>}
     homeModes={<HomeModeSwitch value="conversation" disabled={started || changing} meetingAvailable={meetingAvailable} onChange={onHomeModeChange} />}
-    notice={notice || session.error || audioDevices.error || (!ready ? health.reason || (loadFailed ? '无法读取服务配置，请刷新重试。' : '') : '')}
+    notice={notice || session.error || audioDevices.error || (!ready ? health.reason || (loadFailed ? '无法读取服务配置，请刷新重试。' : '') : '') || audioStart.notice}
     infoNotice={changing ? '正在切换收音，上一句完成后继续。' : saving ? '正在保存本场对话…' : session.sourceWarning || (micSilence.warning ? translate(MIC_SILENCE_WARNING_KEY) : undefined) || (provider?.voiceClone ? translate('已开启音色克隆，译音使用本次说话的音色。') : undefined)}
     welcomeTitle="面对面对话" welcomeSubtitle="双方设备与播放音量可分别设置" hasContent={allRows.length > 0} controlDisabled={!ready || changing} pauseDisabled={changing || session.inputDeviceSwitching}
     onModeChange={() => undefined} onControl={() => switchTurn(speaker)} onMute={() => setMuted(value => !value)} startLabel="开始对话"

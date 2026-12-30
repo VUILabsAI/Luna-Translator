@@ -1,4 +1,4 @@
-import { CommunityAudioContext } from '../components/CommunityAudioInput'
+import { CommunityAudioContext, useAudioStartGuard } from '../components/CommunityAudioInput'
 import { TRANSCRIPT_DISPLAY_OPTIONS, readQuickTranscriptDisplay, saveQuickTranscriptDisplay, isRTLLanguage, type TranscriptDisplayMode } from '../lib/transcriptDisplay'
 import { SpeakInvitationBar } from '../components/SpeakInvitationBar'
 import { AppSettingsDrawer } from '../components/AppSettingsDrawer'
@@ -2218,6 +2218,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     historySync.recordSession(entry, audio)
   }
   const communityAudio = useContext(CommunityAudioContext)
+  const audioStart = useAudioStartGuard(communityAudio.blocked)
   const communityRecorder = useMemo(() => communityAudio.pcm ? createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}) : undefined,[communityAudio.pcm])
   const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const session = useMultilingualRealtimeSession({
@@ -2796,7 +2797,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   const startSolo = async () => {
     const pageLease = session.capturePageLease()
     if (!pageLease()) return
-    if (communityAudio.blocked) { setSnapshotError(communityAudio.blocked); return }
+    if (!audioStart.checkStart()) return
     const consentLease = sessionMode !== 'eval' ? canaryAIPrivacyGate.captureAuthorization() : () => true
     if (sessionMode !== 'eval' && !await canaryAIPrivacyGate.ensureAuthorized()) return
     if (!consentLease() || !pageLease()) return
@@ -3042,7 +3043,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
           }]} />}
         </div>
       )}
-      notice={(session.error && terminal && sessionMode === 'consumer' ? `${session.error} 点击尝试读取后台保存的转录记录。` : session.error) || snapshotError || microphoneNotice || historySync.sharedHistoryError || (!ready && health.available === false ? health.reason || 'S2ST 服务暂时不可用。' : '')}
+      notice={(session.error && terminal && sessionMode === 'consumer' ? `${session.error} 点击尝试读取后台保存的转录记录。` : session.error) || snapshotError || microphoneNotice || historySync.sharedHistoryError || (!ready && health.available === false ? health.reason || 'S2ST 服务暂时不可用。' : '') || audioStart.notice}
       noticeActionOpensDevices={!(session.error && terminal && sessionMode === 'consumer')}
       onNoticeAction={session.error && terminal && sessionMode === 'consumer' ? () => { void openRecoveredSessionHistory(session.parentSessionID) } : !session.error && !snapshotError && microphoneNotice ? async () => { const gated = canaryDesignEnabled() && sessionMode !== 'eval'; const lease = gated ? canaryAIPrivacyGate.captureAuthorization() : () => true; if ((!gated || await canaryAIPrivacyGate.ensureAuthorized()) && lease()) await audioDevices.requestPermissionAndRefresh() } : undefined}
       deviceGuideSignal={deviceGuideSignal}

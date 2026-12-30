@@ -12,6 +12,21 @@ type CommunityAudioSource =
 // `blocked` says why Start has to wait; it is empty when the source can be used.
 export const CommunityAudioContext = createContext<{pcm:Int16Array|null;blocked:string;busy:boolean;setBusy:(busy:boolean)=>void}>({pcm:null,blocked:'',busy:false,setBusy:()=>undefined})
 
+// Only remember a Start attempt for the current stretch of unusable input.
+// The selector owns the reason, which can change as a read finishes.
+export function useAudioStartGuard(blocked: string) {
+ const [attempted, setAttempted] = useState(false)
+ if (attempted && !blocked) setAttempted(false)
+
+ function checkStart() {
+  if (!blocked) return true
+  setAttempted(true)
+  return false
+ }
+
+ return { checkStart, notice: attempted ? blocked : '' }
+}
+
 async function readSource(file: File): Promise<CommunityAudioSource> {
  try {
   if (file.size > 20 * 1024 * 1024) throw new Error('文件不能超过 20 MiB')
