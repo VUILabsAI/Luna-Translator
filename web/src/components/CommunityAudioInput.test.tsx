@@ -4,6 +4,10 @@ import { CommunityAudioProvider } from './CommunityAudioInput'
 
 const hooks = vi.hoisted(() => ({ cursor: 0, slots: [] as unknown[] }))
 
+vi.mock('../lib/AppLanguageProvider', () => ({
+  useAppLanguage: () => ({ translate: (source: string) => source }),
+}))
+
 vi.mock('react', async (importOriginal) => ({
   ...await importOriginal<typeof import('react')>(),
   useState<T>(initial: T) {
@@ -19,7 +23,7 @@ vi.mock('react', async (importOriginal) => ({
   useMemo<T>(create: () => T) { return create() },
 }))
 
-type Props = { children?: ReactNode; value?: unknown; role?: string; type?: string; onChange?: (event: unknown) => void }
+type Props = { children?: ReactNode; value?: unknown; disabled?: boolean; role?: string; type?: string; onChange?: (event: unknown) => void }
 
 function elements(node: ReactNode): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(elements)
@@ -37,7 +41,8 @@ function render() {
     return Array.isArray(children) ? children.join('') : children ?? ''
   }
   return {
-    context: provider.props.value as { pcm: Int16Array | null; blocked: string },
+    context: provider.props.value as { pcm: Int16Array | null; blocked: string; setBusy: (busy: boolean) => void },
+    input: all.find(element => element.props.type === 'file')!.props,
     select: all.find(element => element.type === 'select')!.props,
     pick: (file: unknown) => {
       const input = { files: [file], value: 'C:\\fakepath\\picked.wav' }
@@ -72,6 +77,15 @@ const broken = { name: 'b.wav', size: 4, arrayBuffer: async () => new ArrayBuffe
 const settle = () => new Promise(resolve => setTimeout(resolve))
 
 describe('CommunityAudioProvider', () => {
+  it('disables both audio controls only while busy', () => {
+    render().context.setBusy(true)
+    expect(render().input.disabled).toBe(true)
+    expect(render().select.disabled).toBe(true)
+    render().context.setBusy(false)
+    expect(render().input.disabled).toBe(false)
+    expect(render().select.disabled).toBe(false)
+  })
+
   beforeEach(() => {
     hooks.slots = []
     vi.stubGlobal('window', { location: { pathname: '/' } })

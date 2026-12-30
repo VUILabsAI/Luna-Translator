@@ -166,19 +166,69 @@
 .community-sign-out { width: 100%; min-height: 48px; border-radius: 999px; font: 14px/22px system-ui, sans-serif; }
 
 .community-audio-input {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 6px;
   padding: 8px 16px;
   background: #fff;
   font: 13px/1.5 system-ui, sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-.community-audio-input label { max-width: 100%; }
-.community-audio-input input { max-width: 100%; width: 205px; }
-.community-audio-input select { padding: 3px 8px; border: 1px solid #d9dddc; border-radius: 999px; background: white; }
-.community-audio-input [role="status"] { flex-basis: 100%; text-align: center; overflow-wrap: anywhere; }
+.community-audio-input > label { font-weight: 600; }
+.community-audio-input > span { white-space: pre-wrap; max-width: 100%; }
+.community-audio-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.community-audio-controls > * { position: relative; flex: 1 0 auto; max-width: 100%; }
+.community-audio-controls select, .community-audio-controls label {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #d9dddc;
+  border-radius: 999px;
+  font: inherit;
+}
+.community-audio-controls select {
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  padding: 0 30px;
+  text-align: center;
+  text-align-last: center;
+  background: white;
+}
+.community-audio-controls img {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.community-audio-controls label {
+  display: grid;
+  place-items: center;
+  padding: 6px 16px;
+  color: #267456;
+  background: #eef6f1;
+}
+.community-audio-controls input {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  opacity: 0;
+  cursor: pointer;
+}
+.community-audio-controls label:has(:disabled) { opacity: .55; }
+.community-audio-controls input:disabled { cursor: default; }
+.community-audio-controls label:has(:focus-visible) { outline: 2px solid #267456; outline-offset: 2px; }
 .community-audio-input [role="alert"], .community-login [role="alert"] { color: #a22; }
 .community-app :is(a, button, input, select):focus-visible { outline: 2px solid #267456; outline-offset: 2px; }
 
