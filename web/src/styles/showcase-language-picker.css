@@ -23,3 +23,10 @@
 .showcase-language-picker-menu.is-canary > button[role="option"] { min-height:47px; font-size:16px; line-height:24px; }
 .showcase-language-picker-menu.is-canary > button[role="option"] > span > b,
 .showcase-language-picker-menu.is-canary > button[role="option"] > span > em { font-size:16px; line-height:24px; }
+
+.showcase-language-picker-menu.is-canary em:has(> small) { white-space: normal; }
+.showcase-language-picker-menu em > small {
+  display: block;
+  font-size: var(--canary-type-base);
+  line-height: var(--canary-line-base);
+}

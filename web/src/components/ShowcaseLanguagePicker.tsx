@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from 'react-dom'
 import '../styles/showcase-language-picker.css'
 
-export type LanguagePickerOption = { code: string; label: string; name: string; disabled?: boolean; ariaLabel?: string }
+export type LanguagePickerOption = { code: string; label: string; name: string; capability?: string; disabled?: boolean; ariaLabel?: string }
 const names: Record<string, [string, string]> = {
   auto: ['自动', '自动识别'], zh: ['中', '中文'], en: ['英', '英语'], ja: ['日', '日语'], ko: ['韩', '韩语'], de: ['德', '德语'], fr: ['法', '法语'], ru: ['俄', '俄语'], pt: ['葡', '葡萄牙语'], es: ['西', '西班牙语'], it: ['意', '意大利语'], ar: ['阿', '阿拉伯语'], id: ['印', '印尼语'], vi: ['越', '越南语'], th: ['泰', '泰语'], ms: ['马', '马来语'], ur: ['乌', '乌尔都语'], tr: ['土', '土耳其语'], sw: ['斯', '斯瓦希里语'],
 }
@@ -60,8 +60,9 @@ export function ShowcaseLanguagePicker({ ariaLabel, value, options, multiple = f
   useEffect(() => {
     if (!open || !container) return
     const selected = menu.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"]:not(:disabled)')
-    ;(selected || menu.current?.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)'))?.focus({ preventScroll: true })
-  }, [open, container])
+    const initial = selected || menu.current?.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)')
+    initial?.focus({ preventScroll: !canary || variant !== 'target' })
+  }, [open, container, canary, variant])
   const portal = (node: ReactNode) => typeof document === 'undefined' ? node : container ? createPortal(node, container) : null
   return <div ref={root} className={`showcase-language-picker showcase-language-picker--${variant}${open ? ' is-open' : ''}`}>
     <button type="button" ref={trigger} className="showcase-language-picker-trigger" data-language-codes={value.join(',')} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined} disabled={disabled}
@@ -87,7 +88,11 @@ export function ShowcaseLanguagePicker({ ariaLabel, value, options, multiple = f
       {hint}
       {options.map(option => <button key={option.code} type="button" role="option" data-language-code={option.code} aria-label={option.ariaLabel} aria-selected={value.includes(option.code)} disabled={option.disabled} tabIndex={-1} className={value.includes(option.code) ? 'is-selected' : ''}
         onClick={() => { if (option.disabled) return; onSelect(option.code); if (!multiple) restore() }}>
-        <span><b>{option.label}</b><em>{option.name}</em></span><i aria-hidden="true" />
+        <span>
+          <b>{option.label}</b>
+          <em>{option.name}{option.capability && <small>{option.capability}</small>}</em>
+        </span>
+        <i aria-hidden="true" />
       </button>)}
     </div>)}
   </div>

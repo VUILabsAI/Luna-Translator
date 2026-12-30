@@ -884,7 +884,7 @@ export function LanguageDirectionSelect({ side, sourceLanguage, sourceOptions, t
     const mode = audioTargetLanguages && translate(audioTargetLanguages.includes(code) ? '字幕＋译音' : '仅字幕')
     const description = mode ? `${name} · ${mode}` : name
     return {
-      code, label: languageLabels[code] || code.toUpperCase(), name: description, ariaLabel: description,
+      code, label: languageLabels[code] || code.toUpperCase(), name, capability: mode, ariaLabel: description,
       disabled: disabled || code === sourceLanguage || !allowedTargets.has(code) || (maxTargets > 1 && !selected.includes(code) && selected.length >= maxTargets),
     }
   })
