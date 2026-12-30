@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
-import { CommunityAudioProvider } from './CommunityAudioInput'
+import { CommunityAudioProvider, useAudioStartGuard } from './CommunityAudioInput'
 
 const hooks = vi.hoisted(() => ({ cursor: 0, slots: [] as unknown[] }))
 
@@ -40,8 +40,11 @@ function render() {
     const children = all.find(element => element.props.role === role)?.props.children
     return Array.isArray(children) ? children.join('') : children ?? ''
   }
+  const context = provider.props.value as { pcm: Int16Array | null; blocked: string; selection: number; setBusy: (busy: boolean) => void }
+  const guard = useAudioStartGuard(context)
   return {
-    context: provider.props.value as { pcm: Int16Array | null; blocked: string; setBusy: (busy: boolean) => void },
+    context,
+    guard,
     input: all.find(element => element.props.type === 'file')!.props,
     select: all.find(element => element.type === 'select')!.props,
     pick: (file: unknown) => {
@@ -136,5 +139,36 @@ describe('CommunityAudioProvider', () => {
     await settle()
     expect(render().context).toMatchObject({ pcm: new Int16Array([7]), blocked: '' })
     expect(render().status).toContain('fast.wav')
+  })
+
+  it('scopes Start-blocked notice to the selection where Start was attempted', async () => {
+    render().pick(broken)
+    await settle()
+    const first = render()
+    expect(first.guard.notice).toBe('')
+    expect(first.guard.checkStart()).toBe(false)
+    expect(render().guard.notice).toContain('b.wav')
+
+    const anotherBroken = { name: 'c.wav', size: 4, arrayBuffer: async () => new ArrayBuffer(4) }
+    render().pick(anotherBroken)
+    expect(render().guard.notice).toBe('')
+    await settle()
+    expect(render().context.blocked).toContain('c.wav')
+    expect(render().guard.notice).toBe('')
+
+    let finish: (buffer: ArrayBuffer) => void = () => undefined
+    render().pick({ name: 'd.wav', size: 4, arrayBuffer: () => new Promise<ArrayBuffer>(resolve => { finish = resolve }) })
+    const loading = render()
+    expect(loading.guard.checkStart()).toBe(false)
+    expect(render().guard.notice).toContain('正在读取')
+
+    finish(new ArrayBuffer(4))
+    await settle()
+    expect(render().guard.notice).toContain('不是 WAV 文件')
+
+    render().select.onChange!({})
+    const mic = render()
+    expect(mic.guard.notice).toBe('')
+    expect(mic.guard.checkStart()).toBe(true)
   })
 })

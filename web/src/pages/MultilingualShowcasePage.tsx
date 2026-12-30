@@ -2218,7 +2218,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     historySync.recordSession(entry, audio)
   }
   const communityAudio = useContext(CommunityAudioContext)
-  const audioStart = useAudioStartGuard(communityAudio.blocked)
+  const audioStart = useAudioStartGuard(communityAudio)
   const communityRecorder = useMemo(() => communityAudio.pcm ? createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}) : undefined,[communityAudio.pcm])
   const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)
   const session = useMultilingualRealtimeSession({

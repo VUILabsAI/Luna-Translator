@@ -50,7 +50,7 @@ async function checkRecovery(browser, url, conversation) {
   await expect(audio.getByRole('alert')).toContainText('broken.wav')
   await expectBlocked('broken.wav')
   await choose('rehearsal.wav', valid)
-  await expect(audio.getByRole('status')).toContainText('rehearsal.wav')
+  await expect(audio.getByRole('status')).toContainText(/Selected rehearsal\.wav|已选择 rehearsal\.wav/)
   await expect(notice.filter({ hasText: 'broken.wav' })).toHaveCount(0)
 
   await choose('broken.wav', invalid)
@@ -67,7 +67,7 @@ async function checkRecovery(browser, url, conversation) {
   await expect(audio.getByRole('status')).toContainText('current.wav')
   await page.evaluate(() => window.finishRead())
   await expect(notice.filter({ hasText: 'slow.wav' })).toHaveCount(0)
-  await expect(audio.getByRole('status')).toContainText('current.wav')
+  await expect(audio.getByRole('status')).toContainText(/Selected current\.wav|已选择 current\.wav/)
 
   // A session failure must survive subsequent source changes.
   await start.click()
@@ -82,7 +82,7 @@ async function checkRecovery(browser, url, conversation) {
   await expect(audio.getByRole('alert')).toBeVisible()
   if (conversation) await start.click()
   await choose('replacement.wav', valid)
-  await expect(audio.getByRole('status')).toContainText('replacement.wav')
+  await expect(audio.getByRole('status')).toContainText(/Selected replacement\.wav|已选择 replacement\.wav/)
   await expect(notice).toHaveText(failure)
   expect(attempts).toBe(1)
   await page.close()

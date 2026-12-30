@@ -129,7 +129,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     if (isCurrent()) setCompletedTurns(completedRef.current)
   }
   const communityAudio=useContext(CommunityAudioContext)
-  const audioStart = useAudioStartGuard(communityAudio.blocked)
+  const audioStart = useAudioStartGuard(communityAudio)
   const communityRecorder=useMemo(()=>communityAudio.pcm?createPCMReplayRecorderFactory({pcm:communityAudio.pcm,paceFactor:1,onDone:()=>window.dispatchEvent(new Event('community:audio-ended'))}):undefined,[communityAudio.pcm])
   const [ttsPlaybackRate, changeTtsPlaybackRate] = useLiveTtsPlaybackRate()
   const micSilenceEnergyRef = useRef<(rms: number) => void>(() => undefined)

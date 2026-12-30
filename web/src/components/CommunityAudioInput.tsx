@@ -11,21 +11,21 @@ type CommunityAudioSource =
  | { kind: 'invalid'; name: string; error: string }
 
 // `blocked` says why Start has to wait; it is empty when the source can be used.
-export const CommunityAudioContext = createContext<{pcm:Int16Array|null;blocked:string;busy:boolean;setBusy:(busy:boolean)=>void}>({pcm:null,blocked:'',busy:false,setBusy:()=>undefined})
+export const CommunityAudioContext = createContext<{pcm:Int16Array|null;blocked:string;selection:number;busy:boolean;setBusy:(busy:boolean)=>void}>({pcm:null,blocked:'',selection:0,busy:false,setBusy:()=>undefined})
 
-// Only remember a Start attempt for the current stretch of unusable input.
-// The selector owns the reason, which can change as a read finishes.
-export function useAudioStartGuard(blocked: string) {
- const [attempted, setAttempted] = useState(false)
- if (attempted && !blocked) setAttempted(false)
+// Only remember a Start attempt for the audio selection that blocked it.
+// Picking another file or the microphone clears the Start banner immediately,
+// while keeping the reason live if the same pending read finishes as invalid.
+export function useAudioStartGuard({ blocked, selection = 0 }: { blocked: string; selection?: number }) {
+ const [attemptedSelection, setAttemptedSelection] = useState<number | null>(null)
 
  function checkStart() {
   if (!blocked) return true
-  setAttempted(true)
+  setAttemptedSelection(selection)
   return false
  }
 
- return { checkStart, notice: attempted ? blocked : '' }
+ return { checkStart, notice: attemptedSelection === selection ? blocked : '' }
 }
 
 async function readSource(file: File): Promise<CommunityAudioSource> {
@@ -52,7 +52,8 @@ export function CommunityAudioProvider({children}:{children:ReactNode}){
  const pcm=source.kind==='file'?source.pcm:null
  const { translate } = useAppLanguage()
  const blocked=blockedReason(source, translate)
- const value=useMemo(()=>({pcm,blocked,busy,setBusy}),[pcm,blocked,busy])
+ const currentSelection=selection.current
+ const value=useMemo(()=>({pcm,blocked,selection:currentSelection,busy,setBusy}),[pcm,blocked,currentSelection,busy])
  const chooseMicrophone=()=>{selection.current+=1;setSource({kind:'microphone'})}
  const selectFile=async (file:File|undefined)=>{
   if(!file)return
