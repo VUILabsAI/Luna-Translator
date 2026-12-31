@@ -148,9 +148,35 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  windows:
+    name: Build Windows community client (x86_64)
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test workspace
+        run: cargo test --manifest-path windows/Cargo.toml --workspace
+      - name: Build release binaries and package ZIP
+        shell: pwsh
+        run: |
+          cargo build --manifest-path windows/Cargo.toml --release --workspace
+          pwsh -NoProfile -ExecutionPolicy Bypass -File windows/packaging/build-zip.ps1 -Tag "$env:TAG" -Arch x86_64 -OutDir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: dist/Luna-Translator-Community-Windows-*.zip
+          if-no-files-found: error
+
   publish:
     name: Upload assets to release
-    needs: [prepare, android, macos, linux]
+    needs: [prepare, android, macos, linux, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -166,6 +192,10 @@ jobs:
         with:
           name: linux-x86_64
           path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x86_64
+          path: assets
       - name: Generate checksums
         working-directory: assets
         run: |
@@ -173,9 +203,11 @@ jobs:
           ls -l
           mac_tgz="Luna-Translator-Community-macOS-${TAG}-universal.tar.gz"
           linux_tgz="Luna-Translator-Community-Linux-${TAG}-x86_64.tar.gz"
+          win_zip="Luna-Translator-Community-Windows-${TAG}-x86_64.zip"
           [[ -f "$mac_tgz" ]] || { echo "::error::Expected macOS archive is missing"; exit 1; }
           [[ -f "$linux_tgz" ]] || { echo "::error::Expected Linux archive is missing"; exit 1; }
-          sha256sum -- "$mac_tgz" "$linux_tgz" > CLIENT-SHA256SUMS.txt
+          [[ -f "$win_zip" ]] || { echo "::error::Expected Windows archive is missing"; exit 1; }
+          sha256sum -- "$mac_tgz" "$linux_tgz" "$win_zip" > CLIENT-SHA256SUMS.txt
           sha256sum --strict -c CLIENT-SHA256SUMS.txt
       - name: Upload to release
         env:
@@ -197,6 +229,7 @@ jobs:
           gh release upload "$TAG" \
             "Luna-Translator-Community-macOS-${TAG}-universal.tar.gz" \
             "Luna-Translator-Community-Linux-${TAG}-x86_64.tar.gz" \
+            "Luna-Translator-Community-Windows-${TAG}-x86_64.zip" \
             CLIENT-SHA256SUMS.txt "${args[@]}" --repo "$GITHUB_REPOSITORY"
       - name: Summary
         working-directory: assets
