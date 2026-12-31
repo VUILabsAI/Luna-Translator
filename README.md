@@ -526,3 +526,14 @@ If Luna Translator helps your meetings, lectures, or livestreams, consider givin
 ## License
 
 Application code is licensed under [Apache License 2.0](LICENSE); third-party components retain their own licenses. This repository does not distribute ASR, translation or Embedding alignment model weights, training code, training data or private inference implementations. Model services have their own usage terms.
+
+## Business Inquiries & Contact
+
+For enterprise partnerships, custom B2B API plans, private deployment, or commercial inquiries:
+
+- **Email**: [chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **WeChat** (scan QR code):
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="WeChat QR code for business inquiries" width="160" />
+</p>

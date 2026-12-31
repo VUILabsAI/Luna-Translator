@@ -152,3 +152,14 @@ Für Modell-Benchmarks und Praxisberichte nutze die [GitHub Discussions (Benchma
 </a>
 
 Der Anwendungscode steht unter der [Apache License 2.0](LICENSE). Für Abhängigkeiten gelten die Lizenzen in den [Drittanbieterhinweisen](THIRD_PARTY_NOTICES.md). Ausführlichere Anleitungen und Angaben zum Funktionsumfang enthält die [englische README](README.md).
+
+## Geschäftskontakt
+
+Für Unternehmenspartnerschaften, B2B-API-Lösungen, Private Deployment und geschäftliche Anfragen:
+
+- **E-Mail**: [chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **WeChat** (QR-Code scannen):
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="WeChat-QR-Code für geschäftliche Anfragen" width="160" />
+</p>

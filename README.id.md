@@ -526,3 +526,14 @@ Jika Luna Translator membantu Anda dalam rapat, kuliah, atau siaran langsung, be
 ## Lisensi
 
 Kode aplikasi menggunakan [Lisensi Apache 2.0](LICENSE). Komponen pihak ketiga tetap menggunakan lisensi masing-masing. Repositori ini tidak mendistribusikan bobot model ASR, penerjemahan, atau penyelarasan Embedding, kode pelatihan, data pelatihan, maupun implementasi inferensi privat. Setiap layanan model memiliki ketentuan penggunaan tersendiri.
+
+## Kontak Bisnis
+
+Untuk kemitraan perusahaan, paket API B2B khusus, penerapan privat, atau pertanyaan komersial:
+
+- **Email**: [chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **WeChat** (pindai kode QR):
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="Kode QR WeChat untuk kontak bisnis" width="160" />
+</p>

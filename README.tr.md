@@ -152,3 +152,14 @@ Model benchmarkları ve kullanım deneyimleri için [GitHub Discussions (Benchma
 </a>
 
 Uygulama kodu [Apache License 2.0](LICENSE) altında lisanslanmıştır. Bağımlılıklar için [üçüncü taraf bildirimlerindeki](THIRD_PARTY_NOTICES.md) lisanslar geçerlidir. Daha ayrıntılı kılavuzlar ve özellik bilgileri [İngilizce README](README.md) dosyasında yer alır.
+
+## Ticari İletişim
+
+Kurumsal iş birlikleri, özel B2B API çözümleri, özel kurulum ve ticari sorularınız için:
+
+- **E-posta**: [chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **WeChat** (QR kodu tarayın):
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="Ticari iletişim için WeChat QR kodu" width="160" />
+</p>

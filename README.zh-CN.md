@@ -528,3 +528,14 @@ GitHub Topics 各同声传译相关主题按累计 Star 排序的已核验历史
 ## 许可证
 
 应用代码采用 [Apache License 2.0](LICENSE)，第三方组件遵循各自许可。本仓库不分发 ASR、同传、Embedding 对齐等模型的权重、训练代码、训练数据或内部模型推理实现；模型服务的使用条件由提供方规定。
+
+## 商务联系
+
+企业合作、私有化部署、大客户 API 接入与商务咨询：
+
+- **商务邮箱**：[chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **微信联系**（扫码添加）：
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="商务联系微信二维码" width="160" />
+</p>

@@ -152,3 +152,14 @@ Trendshift および GitHub Trending の日間・週間ランキングで確認�
 </a>
 
 アプリケーションコードは [Apache License 2.0](LICENSE) で公開しています。依存関係のライセンスは [サードパーティー通知](THIRD_PARTY_NOTICES.md) を参照してください。詳しい手順と制約は [英語版 README](README.md) に記載しています。
+
+## ビジネス・法人のお問い合わせ
+
+法人連携、エンタープライズ API 導入、プライベート構築、その他のビジネスに関するお問い合わせ：
+
+- **メール**：[chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **WeChat**（QR コードをスキャン）：
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="ビジネスお問い合わせ用 WeChat QR コード" width="160" />
+</p>

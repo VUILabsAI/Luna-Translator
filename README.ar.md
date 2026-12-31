@@ -152,3 +152,14 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 </a>
 
 شيفرة التطبيق مرخّصة بموجب [Apache License 2.0](LICENSE)، وتخضع الاعتماديات (dependencies) للتراخيص المذكورة في [إشعارات الأطراف الثالثة](THIRD_PARTY_NOTICES.md). وتجد أدلة أكثر تفصيلًا ومعلومات عن الميزات في [ملف README الإنجليزي](README.md).
+
+## التواصل التجاري والأعمال
+
+للشراكات المؤسسية، وحلول واجهة API للأعمال (B2B)، والنشر الخاص، والاستفسارات التجارية:
+
+- **البريد الإلكتروني**: [chenwei@vuilabs.ai](mailto:chenwei@vuilabs.ai)
+- **WeChat** (امسح رمز QR):
+
+<p>
+  <img src="docs/assets/business-contact-wechat-qr.png" alt="رمز QR لتطبيق WeChat للتواصل التجاري" width="160" />
+</p>
