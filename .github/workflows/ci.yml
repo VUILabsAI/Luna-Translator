@@ -85,3 +85,20 @@ jobs:
             xvfb x11-utils dpkg-dev
       - name: Run full Linux community verification
         run: bash scripts/check-linux-community.sh
+
+  windows:
+    name: Build & test Windows community client
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: backend/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify headless compile-time decoupling (default-members)
+        run: cargo build --manifest-path windows/Cargo.toml --release
+      - name: Run full Windows community verification
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check-windows-community.ps1

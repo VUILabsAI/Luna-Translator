@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/luna-win-core",
+    "crates/luna-audio-helper",
+    "crates/luna-community-daemon",
+    "crates/luna-community-win",
+]
+default-members = [
+    "crates/luna-win-core",
+    "crates/luna-audio-helper",
+    "crates/luna-community-daemon",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+base64 = "0.22"
+clap = { version = "4", features = ["derive", "env"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+url = "2"
+windows = "0.58"
+windows-core = "0.58"
+zeroize = "1"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
