@@ -26,6 +26,7 @@ LUNA_HOTWORDS='[{"source":"西湖","target":"West Lake"}]'
 - `LUNA_ENABLE_VAD` 默认关闭，设为 `true` 开启推理侧 VAD。停顿后的输出时机由上游决定。连续 60 秒没有有效音频时，上游会自动收尾，WebSocket 心跳不算音频。发送的静音 PCM 仍按输入音频计量。详情见[官方 VAD 参数和用量说明](https://simultrans.lunalabs.cn/api-docs#parameters)。
 
 - `MAX_SEGMENT_SECONDS`（对所有提供方生效，默认 `45`）限制连续无静音音频（系统音频、背景音乐、会议室噪声）下单个原文字幕段保持未结束的最长输入音频秒数。`0` 关闭限制，`1`–`9` 会被提升为 `10`。实现细节见 `docs/engineering-streaming.md`。
+- `CAPTION_STABILIZER_ENABLED`（对所有提供方生效，默认 `false`）隐藏重复的实时字幕，以及短暂变短的预览字幕。
 
 `translation` 是增量文本，每条 `speech` / `speech_chunk` JSON 后是对应的 float32 小端二进制音频。适配器校验音频包长度、采样率和非有限样本，并转换为社区 Web 的 PCM16 事件。语音段编号独立于文本编号。`translation_complete` 后仍可能收到译音。如果 `completed` 标记 `partial`，社区版报告不完整输出。上游发送 `usage` 后结束，可通过[上游用量收据](https://simultrans.lunalabs.cn/api-docs#receipts)按 `session_id` 查询分项 token。
 

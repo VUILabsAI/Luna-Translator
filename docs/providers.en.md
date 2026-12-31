@@ -24,6 +24,7 @@ LUNA_HOTWORDS='[{"source":"West Lake","target":"西湖"}]'
 - **Direct Realtime Interpretation API (`X-API-Key`, `/v1/interpret/stream`)**: If you are integrating VUI Labs simultaneous interpreting directly into your own application rather than running the self-hosted Bearer relay above, use the **[Global / Overseas API Reference (`doc.vuilabs.ai`)](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)** (`wss://api.vuilabs.ai/v1/interpret/stream`) outside Mainland China, or the **[Mainland China API Reference (`doc.vuilabs.cn`)](https://doc.vuilabs.cn/api-reference/live-translate/)** (`wss://api.vuilabs.cn/v1/interpret/stream`) in Mainland China. See [`examples/quickstart/`](../examples/quickstart/README.en.md).
 
 - `MAX_SEGMENT_SECONDS` (all providers, default `45`) bounds how long one live source caption segment can stay open during continuous non-silent audio. `0` disables the cap; `1`–`9` are raised to `10`. See `docs/engineering-streaming.md`.
+- `CAPTION_STABILIZER_ENABLED` (all providers, default `false`) hides repeated live captions and previews that briefly get shorter.
 
 ---
 

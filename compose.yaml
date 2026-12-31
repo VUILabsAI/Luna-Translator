@@ -16,6 +16,7 @@ services:
       LUNA_API_KEY: ${LUNA_API_KEY:-}
       LUNA_WS_URL: ${LUNA_WS_URL:-wss://simultrans.lunalabs.cn/v1/realtime/translate}
       MAX_SEGMENT_SECONDS: ${MAX_SEGMENT_SECONDS:-45}
+      CAPTION_STABILIZER_ENABLED: ${CAPTION_STABILIZER_ENABLED:-false}
       LUNA_ENABLE_VAD: ${LUNA_ENABLE_VAD:-false}
       LUNA_HOTWORDS: ${LUNA_HOTWORDS:-[]}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
