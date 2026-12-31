@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **Just want to use Luna on Android without running a backend or configuring API keys?**  
-> Download the **official signed Luna Android app** instead: [**Global APK (Android 7.0+)**](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) ([Mainland China APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [Verify Signing Certificate SHA-256](../README.md#official-android-apk-verification)), or start immediately in your browser at [**vuilabs.ai**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github).  
+> Download the **official signed Luna Android app** instead: [**Google Play**](https://play.google.com/store/apps/details?id=ai.vuilabs.simultrans) · [**Global APK (Android 7.0+)**](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) ([Mainland China APK](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [Verify Signing Certificate SHA-256](../README.md#official-android-apk-verification)), or start immediately in your browser at [**vuilabs.ai**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github).  
 > The official apps connect to VUI Labs' hosted service and include proprietary components; they are not built from this open-source repository.
 
 Native Android (8.0+ / API 26+) self-hosted simultaneous interpreting client built with Kotlin 2.2, Jetpack Compose (Material 3), and native `AudioRecord` / `AudioTrack`. Reuses Luna's tested pure-Kotlin audio core (`Pcm16`, `FrameAssembler`, `LinearResampler`, `BoundedChunkQueue`, `RecoveringPcmWriter`, `AudioFocusPolicy`, `AudioStateMachine`, `PlaybackClock`, `PlaybackRate`, `MicrophoneServiceLifecycle`) with zero proprietary RTC, commercial login, or auto-updater dependencies.

@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **只想在 Android 手机上直接开箱用同声传译（免自建后端、免配 API Key）？**  
-> 请直接下载**官方正式签名版 Android APK**：[**中国大陆版**](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [**海外国际版（Android 7.0+）**](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest)（[查看官方签名证书 SHA-256 指纹](../README.zh-CN.md#官方-android-apk-签名校验)），或直接打开官方网页版。  
+> 请直接获取**官方正式版 Android 客户端**：[**Google Play**](https://play.google.com/store/apps/details?id=ai.vuilabs.simultrans) · **官方签名 APK**（[**中国大陆版**](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [**海外国际版（Android 7.0+）**](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) · [查看官方签名证书 SHA-256 指纹](../README.zh-CN.md#官方-android-apk-签名校验)），或直接打开官方网页版。  
 > 官方客户端连接 VUI Labs 托管服务并包含闭源商业组件，并非从本开源仓库构建。
 
 基于 Kotlin 2.2、Jetpack Compose (Material 3) 与原生 `AudioRecord` / `AudioTrack` 构建的 Android（8.0+ / API 26+）自托管同传客户端。复用产品 Android 端核心纯 Kotlin 音频引擎（`Pcm16`、`FrameAssembler`、`LinearResampler`、`BoundedChunkQueue`、`RecoveringPcmWriter`、`AudioFocusPolicy`、`AudioStateMachine`、`PlaybackClock`、`PlaybackRate`、`MicrophoneServiceLifecycle`），移除全部商业账号、RTC 与自动更新依赖。

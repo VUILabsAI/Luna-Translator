@@ -20,6 +20,7 @@
 <p align="center">
   <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-welcome-ko-dark.svg" /><img src="docs/assets/badges/cta-welcome-ko.svg" alt="공식 웹사이트 →" height="40" /></picture></a>&nbsp;
   <a href="https://apps.apple.com/us/app/lunalingo-live-translation/id6851758132"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-appstore-ko-dark.svg" /><img src="docs/assets/badges/cta-appstore-ko.svg" alt="App Store에서 iOS 앱 다운로드" height="40" /></picture></a>&nbsp;
+  <a href="https://play.google.com/store/apps/details?id=ai.vuilabs.simultrans"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-googleplay-ko-dark.svg" /><img src="docs/assets/badges/cta-googleplay-ko.svg" alt="Google Play에서 다운로드" height="40" /></picture></a>&nbsp;
   <a href="https://simultrans.lunalabs.cn/api/downloads/macos/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-macos-ko-dark.svg" /><img src="docs/assets/badges/cta-macos-ko.svg" alt="macOS DMG 다운로드" height="40" /></picture></a>&nbsp;
   <a href="https://simultrans.vuilabs.ai/api/downloads/android/intl/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-android-ko-dark.svg" /><img src="docs/assets/badges/cta-android-ko.svg" alt="Android APK 다운로드 (글로벌)" height="40" /></picture></a>&nbsp;
   <a href="#설치-및-빠른-시작"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/cta-docker-ko-dark.svg" /><img src="docs/assets/badges/cta-docker-ko.svg" alt="Docker 셀프 호스팅" height="40" /></picture></a>
@@ -40,7 +41,7 @@
 이 저장소에는 자체 호스팅할 수 있는 웹 프런트엔드와 Go 백엔드, SwiftUI 기반 iOS·macOS 커뮤니티 앱(macOS는 ScreenCaptureKit 시스템 오디오 캡처 및 플로팅 이중 언어 자막 지원), Jetpack Compose 기반 Android 커뮤니티 앱이 포함됩니다. 음성 인식과 번역은 설정한 외부 서비스(OpenAI Realtime API BYOK / Google Gemini Live API BYOK / Luna API / Model Studio)를 사용하므로 로컬 GPU가 필요하지 않습니다. 웹 커뮤니티 에디션의 인터페이스는 중국어 간체, 영어, 독일어를 지원합니다.
 
 > [!TIP]
-> **Docker나 API 키 설정 없이 바로 사용해 보고 싶다면** 공식 앱 — **iOS App Store** ([미국](https://apps.apple.com/us/app/lunalingo-live-translation/id6851758132) · [홍콩](https://apps.apple.com/hk/app/lunalingo-live-translation/id6851758132) · [중국 본토](https://apps.apple.com/cn/app/id6806330215)) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · [**Android APK (글로벌)**](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) ([중국 본토](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [서명 검증](README.md#official-android-apk-verification)) — 또는 [**공식 웹사이트(vuilabs.ai)**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github)에서 바로 시작해 보세요. 자체 호스팅은 아래 가이드를 참고하세요.
+> **Docker나 API 키 설정 없이 바로 사용해 보고 싶다면** 공식 앱 — **iOS App Store** ([미국](https://apps.apple.com/us/app/lunalingo-live-translation/id6851758132) · [홍콩](https://apps.apple.com/hk/app/lunalingo-live-translation/id6851758132) · [중국 본토](https://apps.apple.com/cn/app/id6806330215)) · [**macOS DMG**](https://simultrans.lunalabs.cn/api/downloads/macos/latest) · **Android** ([**Google Play**](https://play.google.com/store/apps/details?id=ai.vuilabs.simultrans) · [**APK (글로벌)**](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) · [중국 본토](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [서명 검증](README.md#official-android-apk-verification)) — 또는 [**공식 웹사이트(vuilabs.ai)**](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github)에서 바로 시작해 보세요. 자체 호스팅은 아래 가이드를 참고하세요.
 
 ## 설치 및 빠른 시작
 
@@ -67,7 +68,7 @@ Windows PowerShell에서는 저장소 루트에서 `./start.ps1`을 실행하세
 | 커뮤니티 에디션 | [웹 데모(MP4)](docs/assets/community-web-demo.mp4?raw=true) · [iOS 소스(영어)](ios/README.en.md) · [macOS 소스(영어)](macos/README.en.md) · [Android 소스(영어)](android/README.en.md) |
 | 실제 번역 예제 | [중국어 원본 음성](solutions/classroom/sample-zh.wav?raw=true) · [영어 번역 음성](solutions/classroom/translation-en.wav?raw=true) · [영어 번역문](solutions/classroom/translation-en.txt) |
 | 공식 서비스 | [글로벌 공식 사이트 (vuilabs.ai)](https://simultrans.vuilabs.ai/welcome/en/?utm_source=github) · [중국 공식 사이트 (lunalabs.cn)](https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&utm_source=github) · iOS App Store ([미국](https://apps.apple.com/us/app/lunalingo-live-translation/id6851758132) · [홍콩](https://apps.apple.com/hk/app/lunalingo-live-translation/id6851758132) · [중국 본토](https://apps.apple.com/cn/app/id6806330215)) · [iPhone 실기기 데모(MP4)](docs/assets/official-ios-live-demo.mp4?raw=true) |
-| 공식 데스크톱·Android 앱 | [Android APK (글로벌)](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) · [Android APK (중국 본토)](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
+| 공식 데스크톱·Android 앱 | [Google Play](https://play.google.com/store/apps/details?id=ai.vuilabs.simultrans) · [Android APK (글로벌)](https://simultrans.vuilabs.ai/api/downloads/android/intl/latest) · [Android APK (중국 본토)](https://simultrans.lunalabs.cn/api/downloads/android/latest) · [macOS DMG](https://simultrans.lunalabs.cn/api/downloads/macos/latest) |
 
 ## 로드맵
 

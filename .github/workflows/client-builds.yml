@@ -169,5 +169,5 @@ jobs:
             cat CLIENT-SHA256SUMS.txt
             echo '```'
             echo
-            echo "> Community Android debug APK is available as the \`android-apk\` workflow artifact (30-day retention). End users looking for the ready-to-use official signed Android app should use https://simultrans.vuilabs.ai/api/downloads/android/intl/latest."
+            echo "> Community Android debug APK is available as the \`android-apk\` workflow artifact (30-day retention). End users looking for the ready-to-use official signed Android app should install from Google Play (https://play.google.com/store/apps/details?id=ai.vuilabs.simultrans) or download https://simultrans.vuilabs.ai/api/downloads/android/intl/latest."
           } >> "$GITHUB_STEP_SUMMARY"
