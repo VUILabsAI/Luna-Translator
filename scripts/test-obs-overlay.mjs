@@ -115,6 +115,26 @@ try {
       send({ type: "translation_delta", sessionId: "m1", targetLanguage: "fr", text: " le monde" });
       await expect(lines).toHaveText(["Hello world", "Bonjour le monde"]);
 
+      // With several languages, a source line stays with the translation of the same sentence.
+      const rows = () => page.locator(".caption-item").evaluateAll((items) => items.map((item) => (
+        ["source-line", "translation-line"].map((name) => item.querySelector(`.${name}`)?.textContent || "").join(" | ")
+      )));
+      const say = (n, language) => send({ type: "translation_done", sessionId: "m2", targetLanguage: language, segmentId: `t${n}`, segmentText: `${language} ${n}` });
+      const hear = (n) => send({ type: "source_done", sessionId: "m2", targetLanguage: "en", segmentId: `s${n}`, segmentText: `source ${n}` });
+      for (const [languages, maxLines, expected] of [
+        [["en", "fr"], 2, ["source 2 | en 2", " | fr 2"]],
+        [["en", "fr"], 4, ["source 1 | en 1", " | fr 1", "source 2 | en 2", " | fr 2"]],
+        [["en", "fr", "de"], 2, ["source 2 | fr 2", " | de 2"]],
+      ]) {
+        await openOverlay(`&fadeSec=0&maxLines=${maxLines}`);
+        send({ type: "session_started", sessionId: "m2", targetLanguages: languages });
+        for (const n of [1, 2]) {
+          hear(n);
+          for (const language of languages) say(n, language);
+        }
+        await expect.poll(rows).toEqual(expected);
+      }
+
       // ?lang=fr and ?sessionId=s-pin strictly filter client-side events too.
       await openOverlay("&showSource=0&fadeSec=0&lang=fr&sessionId=s-pin");
       send({ type: "translation_delta", sessionId: "s-other", targetLanguage: "fr", text: "Wrong session" });
