@@ -208,6 +208,20 @@ try {
         send({ type: "state", sessionId: `dir-${language}`, state: "finished" });
       }
 
+      // So does the original text.
+      for (const [language, text, direction] of [
+        ["ar", "OpenAI أطلقت نموذج GPT-4.", "rtl"],
+        ["ur", "Zoom میٹنگ صبح دس بجے شروع ہوگی۔", "rtl"],
+        ["en", "The meeting starts at 10:30.", "ltr"],
+        ["auto", "أطلقت OpenAI نموذج GPT-4.", "rtl"],
+      ]) {
+        send({ type: "session_started", sessionId: `src-${language}`, sourceLanguage: language, targetLanguages: ["fr"] });
+        send({ type: "source_delta", sessionId: `src-${language}`, targetLanguage: "fr", text });
+        await expect(page.locator(".source-line")).toHaveText([text]);
+        await expect(page.locator(".source-line")).toHaveCSS("direction", direction);
+        send({ type: "state", sessionId: `src-${language}`, state: "finished" });
+      }
+
       console.log(`PASS: ${surface}`);
     } finally {
       await page.close();

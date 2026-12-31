@@ -254,6 +254,7 @@
       let activeSessionId = pinnedSessionId;
       let sessionActive = false;
       let sourceLangSelector = "";
+      let sourceLanguage = "";
       let entryOrder = 0;
       let fadeTimer = null;
 
@@ -482,7 +483,7 @@
           const draft = (row.tEntry && row.tEntry.draft) || (row.sEntry && row.sEntry.draft);
           const className = "caption-item" + (draft ? " draft" : "");
           if (item.className !== className) item.className = className;
-          setLine(item, "source-line", showSource && row.sEntry ? row.sEntry.text : "");
+          setLine(item, "source-line", showSource && row.sEntry ? row.sEntry.text : "", sourceLanguage);
           setLine(item, "translation-line", row.tEntry ? row.tEntry.text : "", row.tEntry ? row.tEntry.language : "");
         }
 
@@ -496,6 +497,7 @@
         activeSessionId = pinnedSessionId;
         sessionActive = false;
         sourceLangSelector = "";
+        sourceLanguage = "";
         resetStreams();
         render();
       }
@@ -536,6 +538,7 @@
             sourceLangSelector = Array.isArray(ev.targetLanguages) && ev.targetLanguages.length > 0
               ? normalizeLang(ev.targetLanguages[0])
               : "";
+            sourceLanguage = normalizeLang(ev.sourceLanguage);
             resetStreams();
             render();
             setStatus("live", liveStatusLabel(), demoMode);
