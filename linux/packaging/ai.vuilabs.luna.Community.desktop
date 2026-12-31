@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Luna Translator
+GenericName=Real-time Speech Translator
+Comment=Self-hosted real-time simultaneous interpretation with floating bilingual subtitles
+Exec=luna-community-linux
+Icon=luna-translator
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+Keywords=translation;interpreting;subtitles;captions;speech;
+StartupWMClass=ai.vuilabs.luna.Community
