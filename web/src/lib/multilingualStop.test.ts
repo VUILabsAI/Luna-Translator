@@ -387,3 +387,148 @@ describe('WebSocket turn completion', () => {
     expect(secondOutput?.translationText).toBe('Pay fifty')
   })
 })
+
+describe('subtitle times after a pause', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', { location: new URL('http://localhost'), setTimeout, clearTimeout, setInterval, clearInterval, addEventListener() {}, atob })
+    vi.stubGlobal('WebSocket', SocketFixture)
+  })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  // OpenAI sends no timeline of its own, so sentences are timed by arrival.
+  const startSpeaking = async () => {
+    // Resuming opens a new microphone.
+    let record: (pcm: ArrayBuffer) => void = () => undefined
+    const { session, socket, onSessionRecorded } = await start({
+      provider: 'openai',
+      recorderFactory: async (onPCM) => {
+        record = onPCM
+        return {
+          diagnostics: {
+            capturePipeline: 'audio-worklet', capturePurpose: 'websocket-input', inputProcessing: 'raw',
+            echoCancellation: null, noiseSuppression: null, autoGainControl: null, voiceIsolation: null,
+          },
+          stop: async () => undefined,
+        }
+      },
+    })
+    let source = ''
+    let translation = ''
+    return {
+      session,
+      wait: (ms: number) => vi.advanceTimersByTimeAsync(ms),
+      speak: async (ms: number) => {
+        for (let spoken = 0; spoken < ms; spoken += 100) {
+          await vi.advanceTimersByTimeAsync(100)
+          record(new Int16Array(1_600).fill(900).buffer)
+        }
+      },
+      pauseFor: async (ms: number) => {
+        expect(await session.pause()).toBe(true)
+        await vi.advanceTimersByTimeAsync(ms)
+        expect(await session.resume()).toBe(true)
+      },
+      sentence: (word: string, timeline: { startMs?: number; endMs?: number } = {}) => {
+        source = `${source} ${word}.`.trim()
+        translation = `${translation} ${word} es.`.trim()
+        socket.receive({ type: 'source_done', text: source, segmentId: `source-${word}`, segmentText: `${word}.`, ...timeline })
+        socket.receive({ type: 'translation_done', text: translation, segmentId: `target-${word}`, segmentText: `${word} es.`, targetLanguage: 'es' })
+      },
+      finish: async () => {
+        socket.receive({ type: 'state', state: 'finished', targetLanguage: 'es' })
+        await vi.advanceTimersByTimeAsync(0)
+        const [entry, audio] = onSessionRecorded.mock.calls[0]
+        const times = (segments: { text: string; startMs: number }[] = []) => segments.map(({ text, startMs }) => [text, Math.round(startMs)])
+        return {
+          source: times(entry.sourceSegments),
+          translation: times(entry.multilingualOutputs?.[0].translationSegments),
+          recordedMs: ((audio?.input?.size || 0) - 44) / 32,
+        }
+      },
+    }
+  }
+
+  // A pause archives 2.1 s of silence, so what follows it is that much later.
+  it('leaves out the time spent paused', async () => {
+    const { session, speak, pauseFor, sentence, finish } = await startSpeaking()
+    await speak(10_000)
+    sentence('One')
+    await pauseFor(300_000)
+    await speak(10_000)
+    sentence('Two')
+    await session.stop()
+    const saved = await finish()
+    expect(saved.source).toEqual([['One.', 10_000], ['Two.', 22_100]])
+    expect(saved.translation).toEqual([['One es.', 10_000], ['Two es.', 22_100]])
+    expect(saved.recordedMs).toBe(22_100)
+  })
+
+  it('leaves out every pause of a session', async () => {
+    const { session, speak, pauseFor, sentence, finish } = await startSpeaking()
+    await speak(5_000)
+    sentence('One')
+    await pauseFor(60_000)
+    await speak(5_000)
+    sentence('Two')
+    await pauseFor(120_000)
+    await speak(5_000)
+    sentence('Three')
+    await session.stop()
+    const saved = await finish()
+    expect(saved.source).toEqual([['One.', 5_000], ['Two.', 12_100], ['Three.', 19_200]])
+    expect(saved.translation).toEqual([['One es.', 5_000], ['Two es.', 12_100], ['Three es.', 19_200]])
+  })
+
+  it('keeps the order when the server times a sentence itself after a pause', async () => {
+    const { session, speak, pauseFor, sentence, finish } = await startSpeaking()
+    await speak(10_000)
+    sentence('One')
+    await pauseFor(300_000)
+    await speak(10_000)
+    sentence('Two')
+    await speak(10_000)
+    // The server counts the audio it was sent, which has no pause in it.
+    sentence('Three', { startMs: 22_100, endMs: 32_100 })
+    await session.stop()
+    expect((await finish()).source).toEqual([['One.', 10_000], ['Two.', 22_100], ['Three.', 22_100]])
+  })
+
+  it('keeps text that arrives during a pause ahead of the next speech', async () => {
+    const { session, speak, wait, sentence, finish } = await startSpeaking()
+    await speak(10_000)
+    expect(await session.pause()).toBe(true)
+    await wait(800)
+    sentence('One')
+    await wait(60_000)
+    sentence('Two')
+    expect(await session.resume()).toBe(true)
+    await speak(1_000)
+    sentence('Three')
+    await session.stop()
+    expect((await finish()).source).toEqual([['One.', 10_800], ['Two.', 12_100], ['Three.', 13_100]])
+  })
+
+  it('keeps the order of sentences that arrive together', async () => {
+    const { session, speak, sentence, finish } = await startSpeaking()
+    await speak(10_000)
+    sentence('One')
+    sentence('Two')
+    sentence('Three')
+    await session.stop()
+    expect((await finish()).source).toEqual([['One.', 10_000], ['Two.', 10_000], ['Three.', 10_000]])
+  })
+
+  it('gives sentences that arrive after stop separate times', async () => {
+    const { session, speak, wait, sentence, finish } = await startSpeaking()
+    await speak(10_000)
+    expect(await session.pause()).toBe(true)
+    await wait(300_000)
+    await session.stop()
+    await wait(500)
+    sentence('One')
+    await wait(500)
+    sentence('Two')
+    expect((await finish()).source).toEqual([['One.', 12_600], ['Two.', 13_100]])
+  })
+})

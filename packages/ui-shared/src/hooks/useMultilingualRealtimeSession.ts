@@ -130,6 +130,8 @@ export const QUOTA_EXHAUSTED_MESSAGE = '今日免费额度已用完，将于明�
 /** 同账号已有补译在跑（后端 409 backfill_busy）：结束页以 toast 提示，不排队。 */
 export const BACKFILL_BUSY_MESSAGE = '有任务正在翻译，请稍后再试'
 const PAUSE_VAD_DRAIN_MS = 2_100
+// 16 kHz mono PCM16, the format of the archived input recording.
+const INPUT_BYTES_PER_MS = 32
 const STOP_VAD_DRAIN_MS = 1_200
 const VAD_TAIL_CHUNK_MS = 100
 // Audio captured before the socket opens is held for the start frame. Cap it at
@@ -596,6 +598,9 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const inputBytesRef = useRef(0)
   const startedAtRef = useRef(0)
   const recordingStartedUnixMsRef = useRef(0)
+  // Where the recording stood when it was last paused or stopped.
+  const recordingHeldRef = useRef({ recordedMs: 0, at: 0 })
+  const transcriptPositionRef = useRef(0)
   const engineFirstTTSReadyUnixMsRef = useRef(new Map<string, number>())
   const parentSessionIDRef = useRef('')
   const traceRef = useRef(createApiTraceContext())
@@ -848,6 +853,8 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     inputBytesRef.current = 0
     startedAtRef.current = 0
     recordingStartedUnixMsRef.current = 0
+    recordingHeldRef.current = { recordedMs: 0, at: 0 }
+    transcriptPositionRef.current = 0
     sessionEndsAtMsRef.current = null
     setSessionEndsAtMs(null)
     engineFirstTTSReadyUnixMsRef.current = new Map()
@@ -935,6 +942,28 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         recorderFactory ? recorderFactory(onPCM, recorderOptions) : createRecorder(onPCM, nextInputDeviceId, { processing: inputProcessing, browserAudioProcessing, signal })
       ),
     }
+  }
+
+  const holdRecordingClock = () => {
+    recordingHeldRef.current = { recordedMs: inputBytesRef.current / INPUT_BYTES_PER_MS, at: performance.now() }
+  }
+
+  // The position in the input recording at which text arrives now. Subtitles
+  // are played against that recording, so time spent paused does not count.
+  const nextTranscriptPositionMs = () => {
+    if (startedAtRef.current <= 0) return undefined
+    const recordedMs = inputBytesRef.current / INPUT_BYTES_PER_MS
+    const held = recordingHeldRef.current
+    const sinceHeldMs = held.recordedMs + performance.now() - held.at
+    // Late text of a pause stays inside its archived silent tail, ahead of
+    // whatever is said next. After stop nothing follows, so the clock runs on
+    // and the last sentences keep separate times.
+    const positionMs = pausedRef.current ? Math.min(sinceHeldMs, recordedMs)
+      : statusRef.current === 'processing' ? sinceHeldMs : recordedMs
+    // Audio arrives in chunks. Sentences with equal times are sorted by id, so
+    // two that arrive within one chunk have to differ to keep their order.
+    transcriptPositionRef.current = Math.max(positionMs, transcriptPositionRef.current + 0.001)
+    return transcriptPositionRef.current
   }
 
   const recordHistory = () => {
@@ -1125,6 +1154,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       publishOutputs()
     }
     const receivedAtMs = startedAtRef.current > 0 ? Math.max(0, performance.now() - startedAtRef.current) : undefined
+    const transcriptAtMs = event.text ? nextTranscriptPositionMs() : undefined
     const sourceKey = event.utteranceId?.trim()
       || (typeof event.speechEpoch === 'number' && event.speechEpoch > 0 ? `vad-${event.speechEpoch}` : '')
     if (
@@ -1153,7 +1183,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       const nextSegments = upsertTimedSegment(
         sourceSegmentsRef.current,
         event,
-        receivedAtMs,
+        transcriptAtMs,
         provider,
         sourceKey ? sourceVadStartsRef.current.get(sourceKey) : undefined,
       )
@@ -1168,7 +1198,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       if (event.modelOutputAuthoritative) {
         output.translation = event.text
         output.segments = applyOutputAudioStarts(reconcileStreamingTranslationSegments(
-          output.segments, event.text, receivedAtMs,
+          output.segments, event.text, transcriptAtMs,
           `${parentSessionIDRef.current}:${targetLanguage}:translation`,
         ), outputAudioStartBySegmentRef.current.get(targetLanguage) || new Map(), outputAudioEndBySegmentRef.current.get(targetLanguage) || new Map())
       }
@@ -1192,7 +1222,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
       output.segments = applyOutputAudioStarts(reconcileStreamingTranslationSegments(
         output.segments,
         output.translation,
-        receivedAtMs,
+        transcriptAtMs,
         `${parentSessionIDRef.current}:${targetLanguage}:translation`,
         event.segmentId,
         event.segmentText,
@@ -1824,6 +1854,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     setError('')
     playbackSuppressedRef.current = true
     analyticsEvent('session_paused')
+    holdRecordingClock()
     setPausedState(true)
     skipQueuedPlayback()
     clearPlaybackHighlights()
@@ -1950,6 +1981,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         // The close handler or the fallback below completes the local session.
       }
     }
+    holdRecordingClock()
     setPausedState(false)
     setRuntimeStatus('processing')
     playbackSegmentsRef.current.clear()
