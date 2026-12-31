@@ -64,7 +64,7 @@ docker compose -f compose.yaml -f compose.images.yaml up -d
 # 或本地源码构建启动：./start.sh
 ```
 
-Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS、Linux、Windows 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。如需在自有应用中直接调用官方同传 API：中国大陆用户请看 **[国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/)**，海外用户请看 **[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)**（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret) · [Go 快速开始示例](examples/quickstart/README.md)）。
+Go 后端（`/ws/translate`）统一支持 **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)（专用同传，14 种输入 / 19 种输出语言，注册即送约 10 分钟同传额度）**、**OpenAI Realtime API（全球通用 BYOK）**、**Google Gemini Live API（全球通用 BYOK）** 与 **阿里云百炼**，Web、iOS、macOS、Linux、Windows 与 Android 社区版共用同一工作区。详见 [模型配置与协议](docs/providers.md)（[English](docs/providers.en.md)）和 [流式架构与延迟指南](docs/engineering-streaming.md)。如需在自有应用中直接调用官方同传 API：中国大陆用户请看 **[国内同传 API 文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/)**，海外用户请看 **[海外/国际同传 API 文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)**（[海外控制台 / 获取 API Key](https://www.vuilabs.ai?referralCode=gh_interpret) · [Go 快速开始示例](examples/quickstart/README.md)）。
 
 ### 核心能力与使用场景速查
 
@@ -203,6 +203,7 @@ node benchmarks/scripts/run-benchmark.mjs \
 
 ## 最新动态
 
+- **2026-12-31 · main** · **六端全面开源与官方商店上架**——品牌升级为 **LunaLingo: Live Translation（小月翻译）**，官方 App 上架 **iOS App Store**（大陆/香港/美区，[#248](https://github.com/VUILabsAI/Luna-Translator/pull/248)）与 **Google Play**（[#259](https://github.com/VUILabsAI/Luna-Translator/pull/259)）；正式开源 **Linux**（`Rust/GTK4` + 零图形依赖守护端/CLI + PipeWire/PulseAudio/WSLg 系统音隔离采集，[#261](https://github.com/VUILabsAI/Luna-Translator/pull/261)）与 **Windows**（`Rust/Win32+Direct2D` + 零图形依赖守护端/CLI + WASAPI Process Loopback，[#264](https://github.com/VUILabsAI/Luna-Translator/pull/264)）原生桌面社区版；合入 **字幕防闪烁稳定器与延迟埋点**（[#180](https://github.com/VUILabsAI/Luna-Translator/pull/180)）、**严格纯翻译护栏**（[#211](https://github.com/VUILabsAI/Luna-Translator/pull/211)）、**全端草稿/定稿区分与 `Jump to live`**（[#166](https://github.com/VUILabsAI/Luna-Translator/pull/166)、[#218](https://github.com/VUILabsAI/Luna-Translator/pull/218)、[#233](https://github.com/VUILabsAI/Luna-Translator/pull/233)–[#236](https://github.com/VUILabsAI/Luna-Translator/pull/236)）、**可撤销实时会话分享**（[#156](https://github.com/VUILabsAI/Luna-Translator/pull/156)）、**耳机断开自动暂停/恢复**（[#228](https://github.com/VUILabsAI/Luna-Translator/pull/228)、[#232](https://github.com/VUILabsAI/Luna-Translator/pull/232)、[#239](https://github.com/VUILabsAI/Luna-Translator/pull/239)）、**Web 5 语种界面 / 8 语种 README / 阿语与乌尔都语 RTL**（[#162](https://github.com/VUILabsAI/Luna-Translator/pull/162)、[#164](https://github.com/VUILabsAI/Luna-Translator/pull/164)、[#223](https://github.com/VUILabsAI/Luna-Translator/pull/223)、[#241](https://github.com/VUILabsAI/Luna-Translator/pull/241)、[#257](https://github.com/VUILabsAI/Luna-Translator/pull/257)）；新增 **离线 Docker Compose CPU/NVIDIA 语音同传参考栈与 Track A 四模型稳定性评测**（[#237](https://github.com/VUILabsAI/Luna-Translator/pull/237)、[#246](https://github.com/VUILabsAI/Luna-Translator/pull/246)）及 **Track 4 噪声鲁棒性与热词评测**（[#212](https://github.com/VUILabsAI/Luna-Translator/pull/212)）。
 - **2026-12-16 · [v0.3.4](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.4)** · 登顶 **Trendshift 全语言日榜 `#1`**（与 **TypeScript 日榜 `#1`** 双榜第一），并合入 **7 位社区开发者贡献的 14 项稳定性与体验修复**：**Go 中继与上游适配器生命周期加固**（上游报错后不再误发 `finished` [#116](https://github.com/VUILabsAI/Luna-Translator/pull/116)、阿里云取消断连/收尾超时/空音频过滤 [#119](https://github.com/VUILabsAI/Luna-Translator/pull/119)、OpenAI 中途断连报错/错误帧去重/迟到转写等待窗口 [#125](https://github.com/VUILabsAI/Luna-Translator/pull/125)、连续无静音 45 秒切段上限 `MAX_SEGMENT_SECONDS=45` [#100](https://github.com/VUILabsAI/Luna-Translator/pull/100) `@JuanMCanchala`）、**Web 与历史回放/字幕修复**（Solo 切后台暂停与社区版入口收敛 [#117](https://github.com/VUILabsAI/Luna-Translator/pull/117) `@RinZ27`、双轨独立 SRT/WebVTT 时间轴 [#108](https://github.com/VUILabsAI/Luna-Translator/pull/108) 与社区版 `input.wav` 归档回放/搜词跳播 [#107](https://github.com/VUILabsAI/Luna-Translator/pull/107) `@RiyanshJaiswal`）、**OBS 字幕源与 macOS 优化**（多语种源字幕去重 [#121](https://github.com/VUILabsAI/Luna-Translator/pull/121) 与流式空格保留 [#105](https://github.com/VUILabsAI/Luna-Translator/pull/105) `@codemaster844`、已提交字幕防重复草稿 [#118](https://github.com/VUILabsAI/Luna-Translator/pull/118) `@RiyanshJaiswal`、macOS 播放收尾有界等待与收尾阶段允许取消 [#123](https://github.com/VUILabsAI/Luna-Translator/pull/123) `@hexwander`）、**镜像与评测 CLI 完善**（后端发布镜像写入 `BUILD_SHA` [#122](https://github.com/VUILabsAI/Luna-Translator/pull/122) `@Bilal-Tech18`、流式 `TTFT`/快照修复 [#106](https://github.com/VUILabsAI/Luna-Translator/pull/106) 及分提供商 xCOMET 路径 [#120](https://github.com/VUILabsAI/Luna-Translator/pull/120) `@tikyayl`），并上线[全球同传 API 文档站](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)（[#114](https://github.com/VUILabsAI/Luna-Translator/pull/114)）。
 - **2026-12-12 · [v0.3.3](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.3)** · 合入 **5 项社区开发者贡献的 Web 实用升级**——一键导出 **SRT / WebVTT 字幕**（[#92](https://github.com/VUILabsAI/Luna-Translator/pull/92) `@Jaym-0`，关闭 [#42](https://github.com/VUILabsAI/Luna-Translator/issues/42)）、**历史会话关键词搜索与时间戳跳播**（[#89](https://github.com/VUILabsAI/Luna-Translator/pull/89) `@JuanMCanchala`，关闭 [#73](https://github.com/VUILabsAI/Luna-Translator/issues/73)）、**切后台 60 秒自动暂停对话采集**（[#83](https://github.com/VUILabsAI/Luna-Translator/pull/83) `@zy19940510`，关闭 [#67](https://github.com/VUILabsAI/Luna-Translator/issues/67)）、**开麦 5 秒静音非阻塞提示**（[#88](https://github.com/VUILabsAI/Luna-Translator/pull/88) `@TssHack`，关闭 [#71](https://github.com/VUILabsAI/Luna-Translator/issues/71)）及 **停止采集尾部补零防尾句截断**（[#82](https://github.com/VUILabsAI/Luna-Translator/pull/82) `@Gamttae`，关闭 [#68](https://github.com/VUILabsAI/Luna-Translator/issues/68)）；同步发布 **公开同传评测框架与一键自动化 CLI**（`FLEURS` · `RealSI` · `xCOMET` · `MetricX-24`，[#93](https://github.com/VUILabsAI/Luna-Translator/pull/93)、[#94](https://github.com/VUILabsAI/Luna-Translator/pull/94)、[#97](https://github.com/VUILabsAI/Luna-Translator/pull/97)、[Discussion #95](https://github.com/VUILabsAI/Luna-Translator/discussions/95)），并打通国内/国际双官网与美/港/大陆 iOS App Store 及 macOS/Android 官方直链。
 - **2026-12-11 · [v0.3.2](https://github.com/VUILabsAI/Luna-Translator/releases/tag/v0.3.2)** · 交付进程外 **OBS Browser Source 透明双语字幕源**（`/overlay` + `/ws/overlay`，[#75](https://github.com/VUILabsAI/Luna-Translator/pull/75)，关闭 [#45](https://github.com/VUILabsAI/Luna-Translator/issues/45)），加固 `/ws/translate` 鉴权前会话槽位安全（[GHSA-w7vj-vf9m-5r9j](https://github.com/VUILabsAI/Luna-Translator/security/advisories/GHSA-w7vj-vf9m-5r9j)，[#81](https://github.com/VUILabsAI/Luna-Translator/pull/81)），新增 Web 实时译音倍速调节（`0.75x–1.5x`，[#79](https://github.com/VUILabsAI/Luna-Translator/pull/79) `@JuanMCanchala`），同步 macOS 悬浮字幕与 Web 长会话性能修复（[#80](https://github.com/VUILabsAI/Luna-Translator/pull/80)），并在 Release 自动附带 Android APK 与 macOS Universal 客户端包（[#76](https://github.com/VUILabsAI/Luna-Translator/pull/76)）。
@@ -232,23 +233,23 @@ node benchmarks/scripts/run-benchmark.mjs \
 | 单人同传 | 选择输入和目标语言，查看原译文并播放译音；一次最多选择 3 种目标语言。 |
 | 面对面对话 | 中英双方轮流发言，切换当前发言方，上下两侧分别查看对应语言字幕。 |
 | 会后回听 | 打开历史，查看已保存文字，播放或下载原音与译音 WAV。 |
-| 分享记录 | 为历史生成限时快照链接，接收者无需工作区密码即可查看；可随时撤销。 |
+| 分享记录 | 为**进行中的实时会话**或已保存历史生成可撤销快照链接（历史最长 30 天），接收者无需工作区密码即可查看。 |
 | 开发与联调 | 无模型密钥时走模拟流程，也可用 PCM16 WAV 按实时速度复现同传链路。 |
 
 ### 核心能力
 
-- **实时字幕与译音**：支持中文 / 英文输入；目标语言由 Luna 公共 API 提供，最多同时输出 3 种。
-- **单人和双向交互**：快速开始或中英轮流对话，保留双方的文字与音轨。
-- **完整会话记录**：本地数据卷持久保存历史与音频，支持浏览、回放、下载和删除。
-- **可撤销分享**：生成最长 30 天的分享快照；撤销链接或删除原记录后，链接失效。
-- **可扩展服务接入**：通过应用层适配器调用 Luna 同传、百炼 ASR 与 Embedding。
-- **独立部署**：两个容器、一个数据卷、自动生成工作区密码，无需外部数据库或短信平台。
+- **多语种实时字幕与译音**：Luna 公共 API 支持 14 种输入 / 19 种输出语言（单次最多 3 种目标语言，含粤语音轨与术语热词）；同时支持 OpenAI Realtime（18 种语言）、Google Gemini Live（16 kHz 直推）与百炼 LiveTranslate 欧洲语种输入。
+- **六端原生客户端与 OBS 字幕源**：覆盖 Web（5 种界面语言 + 阿语/乌尔都语 RTL）、iOS、macOS / Linux / Windows（免外置虚拟声卡系统音隔离直采、置顶双语悬浮字幕及 Linux/Windows 无头守护端）、Android，以及进程外防崩溃 OBS `/overlay`。
+- **单人与双向对话模式**：单人同传支持实时译音倍速（`0.75x–1.5x`）、草稿/定稿区分与 `Jump to live`；对话模式支持中英轮流发言，完整保留双方文本与音轨。
+- **会话归档、检索与字幕导出**：本地数据卷持久保存历史及 `input.wav` / 译音 WAV，支持关键词搜索、时间戳跳播与双轨 SRT / WebVTT 一键导出。
+- **可撤销实时与历史分享**：支持分享进行中的实时会话或最长 30 天的历史快照，无需暴露工作区密码；撤销链接或删除原会话后立即失效。
+- **多模型可插拔与零 GPU 部署**：统一 Go 适配器接入 Luna、OpenAI Realtime、Gemini Live、百炼及离线 Docker Compose 参考栈；仅需两个容器与一个数据卷，无需外部数据库或短信平台。
 
 ## 参考架构
 
-![Luna Translator 社区版架构：浏览器、Go 后端、外部模型 API 与持久化数据卷](docs/assets/architecture.svg)
+![Luna Translator 社区版全平台架构：Web、桌面与移动原生五端及 OBS 字幕源经同源网关接入 Go 流式中继，连接持久化数据卷与外部模型 API](docs/assets/architecture.svg)
 
-模型凭据保留在后端。浏览器负责采集和播放，后端负责服务编排与数据保存。完整接口和数据生命周期见 [架构说明](docs/architecture.md) 与 [服务协议](docs/providers.md)。
+模型凭据保留在后端。Web、桌面与移动原生客户端（iOS / macOS / Linux / Windows / Android）以及 OBS `/overlay` 统一接入 Go 流式中继，由后端编排 Luna 公共 API、OpenAI Realtime、Google Gemini Live 或可选百炼服务并持久化会话。完整接口与数据生命周期见 [架构说明](docs/architecture.md) 与 [服务协议](docs/providers.md)。
 
 ## 安装与快速开始
 
@@ -303,7 +304,7 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 
 | 能力 | 推荐服务 | 接入准备 | 在社区版中的用途 |
 |---|---|---|---|
-| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api)** | `LUNA_API_KEY`（注册即送约 10 分钟额度） | 支持 **14 种输入语言、19 种输出语言**（见 [API 文档](https://simultrans.lunalabs.cn/api)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。 |
+| **专用同传（首选）** | **[Luna 公共 API](https://simultrans.lunalabs.cn/api-docs)** | `LUNA_API_KEY`（注册即送约 10 分钟额度） | 支持 **14 种输入语言、19 种输出语言**（见 [社区版 Bearer 文档](https://simultrans.lunalabs.cn/api-docs)）；实时译文与合成语音（含粤语音轨）、术语热词与可选 VAD。直连 B 端 v3 `X-API-Key` 接口见 [国内文档（`doc.vuilabs.cn`）](https://doc.vuilabs.cn/api-reference/live-translate/) / [海外文档（`doc.vuilabs.ai`）](https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret)（[获取海外 API Key](https://www.vuilabs.ai?referralCode=gh_interpret)）。 |
 | 全球通用 BYOK 同传 | [OpenAI Realtime API](docs/providers.md#openai-realtime-api全球通用-byok) | `OPENAI_API_KEY` | 18 种输入/输出语言实时语音同传，服务端自动完成 `16 kHz → 24 kHz` 重采样与并行原文转写。 |
 | 全球通用 BYOK 同传 | [Google Gemini Live API](docs/providers.md#google-gemini-live-api全球通用-byok) | `GEMINI_API_KEY` | 直接推流 `16 kHz` PCM16（`gemini-4-live-translate`），输出 24 kHz 译音，支持源语种自动识别与可选预设音色。 |
 | 原文识别 | [百炼 `qwen3-asr-flash-realtime`](https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide) | API Key、工作空间与地域 | 为 Luna 链路补充原文字幕。 |
@@ -314,7 +315,8 @@ Docker 部署无需本机安装 Node.js 或 Go。需要自定义端口、远程 
 
 ```dotenv
 # 方案 1（首选，专用同传）：Luna 公共 API — 支持 14 种输入、19 种输出语言，含粤语音轨、术语热词与可选 VAD（注册即送约 10 分钟同传额度）。
-# API 文档与密钥申请：https://simultrans.lunalabs.cn/api
+# 社区版 Bearer 文档与密钥申请：https://simultrans.lunalabs.cn/api-docs
+# 直连 B 端 v3 X-API-Key 文档：https://doc.vuilabs.cn/api-reference/live-translate/（国内） | https://doc.vuilabs.ai/api-reference/live-translate/?referralCode=gh_interpret（海外：https://www.vuilabs.ai?referralCode=gh_interpret）
 DEMO_MODE=false
 LUNA_API_KEY=your-luna-api-key
 # 可选热词与推理侧 VAD：
@@ -394,7 +396,7 @@ python3 scripts/check-public-content.py
 
 社区版面向**单工作区部署**。使用同一部署密码的人共享历史与模型额度。不同用户需要独立部署，远程浏览器麦克风需要有效 HTTPS。
 
-已完成真实合成语音的中译英 / 英译中、浏览器历史与分享、容器启动和公开 CI 验证。真人麦克风、耳机 / 回声、Safari / Edge、Windows 实机及长会话负载尚未完成验收，具体记录见 [验证说明](docs/validation.md) 与 [全场景同声传译路线图](docs/roadmap.zh-CN.md)。
+已完成合成语音与 WAV 实时流、Web 历史与实时/历史分享、Docker 启动、六端 CI 以及 macOS / Linux（Ubuntu 24.04）/ Windows 11 桌面端系统音回环与自检管线验证；跨设备真机声学矩阵、Safari / Edge 兼容性与多小时长稳压测仍在持续扩展中，具体记录见 [验证说明](docs/validation.md) 与 [全场景同声传译路线图](docs/roadmap.zh-CN.md)。
 
 ## 官方网页版与产品介绍
 
