@@ -15,6 +15,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       LUNA_API_KEY: ${LUNA_API_KEY:-}
       LUNA_WS_URL: ${LUNA_WS_URL:-wss://simultrans.lunalabs.cn/v1/realtime/translate}
+      LUNA_BILINGUAL_WS_URL: ${LUNA_BILINGUAL_WS_URL:-wss://simultrans.lunalabs.cn/v1/realtime/translate/bilingual}
+      LUNA_BILINGUAL_MOD: ${LUNA_BILINGUAL_MOD:-fast}
       MAX_SEGMENT_SECONDS: ${MAX_SEGMENT_SECONDS:-45}
       CAPTION_STABILIZER_ENABLED: ${CAPTION_STABILIZER_ENABLED:-false}
       LUNA_ENABLE_VAD: ${LUNA_ENABLE_VAD:-false}

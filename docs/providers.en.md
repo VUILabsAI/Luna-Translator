@@ -26,6 +26,18 @@ LUNA_HOTWORDS='[{"source":"West Lake","target":"西湖"}]'
 - `MAX_SEGMENT_SECONDS` (all providers, default `45`) bounds how long one live source caption segment can stay open during continuous non-silent audio. `0` disables the cap; `1`–`9` are raised to `10`. See `docs/engineering-streaming.md`.
 - `CAPTION_STABILIZER_ENABLED` (all providers, default `false`) hides repeated live captions and previews that briefly get shorter.
 
+### ZH↔EN Free Conversation (Bilingual) API
+
+Alongside single-direction `/v1/realtime/translate`, the Luna Public API exposes a **single-connection ZH↔EN auto-detection** endpoint using the same `LUNA_API_KEY` (`Authorization: Bearer`). It streams native source transcripts, bidirectional translations, and voice-cloned speech without requiring a separate Bailian ASR sidecar:
+
+- API Docs: [Bilingual API Docs (`simultrans.lunalabs.cn/api-docs?doc=bilingual`)](https://simultrans.lunalabs.cn/api-docs?doc=bilingual)
+- Standalone Python example & offline tests: [`examples/bilingual/`](../examples/bilingual/README.en.md)
+- Environment variables: `LUNA_BILINGUAL_WS_URL=wss://simultrans.lunalabs.cn/v1/realtime/translate/bilingual`, `LUNA_BILINGUAL_MOD=fast` (`fast` low-latency or `slow` robust mode)
+- Hotwords: The community backend accepts both `[{"source","target"}]` and `[{"zh","en"}]` entries in `LUNA_HOTWORDS` (up to 20 deduplicated pairs)
+- Billing: **2×** single-direction token metering (input audio `7 tokens/s × 2`, combined translation text tokens `× 2`, combined translated speech `12.5 tokens/s × 2`; source ASR is free; `fast` and `slow` share the same rate)
+
+When `DEMO_MODE=true` or `LUNA_API_KEY` is configured, `GET /api/config` advertises `conversationAuto` and the Web **Conversation** mode enables hands-free ZH↔EN **Auto-detect speaker** with mid-session manual lock/resume, tap-to-interrupt playback, and dual-direction archived audio replay. Other providers (OpenAI / Gemini / Bailian) and separate-microphone setups stay on manual turn-taking.
+
 ---
 
 ## Option 2: OpenAI Realtime API (Global BYOK)

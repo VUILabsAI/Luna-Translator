@@ -11,7 +11,7 @@ This directory covers four core scenarios — classrooms, meetings, livestreams,
 | **Classrooms & Lectures** | Single-presenter mic/WAV live captions & speech; planned 1-to-N QR broadcast rooms ([#57](https://github.com/VUILabsAI/Luna-Translator/issues/57)) | Server ingests the presenter audio track and fans out multilingual text/audio to student apps or venue screens (includes verified `13.81 s` audio & logs) | [classroom/](classroom/README.en.md) |
 | **Meetings** | Web solo mic/WAV interpreting, or macOS ScreenCaptureKit desktop meeting capture | Server isolates each speaker track to prevent echo feedback and routes translations by listener language | [meeting/](meeting/README.en.md) |
 | **Livestreaming (OBS)** | Crash-free out-of-process OBS Browser Source bilingual overlay (`/overlay` + `/ws/overlay`) | Separate virtual audio / multi-track routing for original presenter audio + translated speech track | [livestream/](livestream/README.en.md) |
-| **Voice Calls** | Face-to-face CH↔EN turn-taking and dual-track replay on one device | Dual-direction track injection into third-party WebRTC or telephony / SIP media gateways with hangup drain | [calls/](calls/README.en.md) |
+| **Voice Calls** | Single-device ZH↔EN free conversation (auto-detect speaker / manual lock) and dual-track replay | Dual-direction track injection into third-party WebRTC / SIP gateways, or direct [Bilingual API](https://simultrans.lunalabs.cn/api-docs?doc=bilingual) ([`examples/bilingual/`](../examples/bilingual/README.en.md)) | [calls/](calls/README.en.md) |
 
 ## Two Integration Paths & Protocol Boundaries
 

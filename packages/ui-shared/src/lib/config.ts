@@ -61,6 +61,7 @@ export type PublicConfig = {
   // 账号资料一期（backend/server/server.go）：只在 Canary 候选下发 name=true；avatar 是二期上传头像，目前恒为 false。
   // 老服务端 / prod 不带这个字段，按全关处理（web/src/lib/profile.ts profileNamesEnabled）。
   profile?: { name?: boolean; avatar?: boolean }
+  conversationAuto?: unknown
   providers: PublicProvider[]
 }
 

@@ -46,6 +46,17 @@ import type { HistoryEntry, ServerEvent, TimedTranscriptSegment } from '../types
 import { CONNECTION_TIMEOUT_MS, PROCESSING_TIMEOUT_MS, appendPCMArchiveChunk, type Status } from './useSessionRuntime'
 import { createMultilingualMonitor } from './multilingualMonitor'
 import { watchBackgroundCapture, type BackgroundCapture } from '../lib/backgroundCapture'
+import {
+  buildSetConversationTurnMessage,
+  parseConversationAutoState,
+  parseUtteranceSideEvent,
+  type ConversationAutoSide,
+  type ConversationAutoStartConfig,
+  type ConversationAutoState,
+  type ConversationAutoTurnMode,
+  type ConversationAutoVerdictSide,
+  type UtteranceSideVerdict,
+} from '@simultrans/core/conversationAuto'
 
 // ---------------------------------------------------------------------------
 // Consumer 认证通道（竖屏 showcase 生产链路）。
@@ -247,6 +258,7 @@ export type MultilingualStartFrameOptions = {
   ticket?: string
   eventSchemaVersion?: number
   transport?: 'websocket' | 'webrtc'
+  conversationAuto?: ConversationAutoStartConfig
 }
 
 // TODO(protocol-03/n2)：本函数已下沉到 `@simultrans/core/startFrame`（移动端
@@ -279,6 +291,7 @@ export function buildMultilingualStartFrame(options: MultilingualStartFrameOptio
     asrContext: options.asrContext,
     asrContextOverride: options.asrContextOverride,
     asrUseFilteredAudio: true,
+    ...(options.conversationAuto ? { conversation: options.conversationAuto } : {}),
   }
 }
 
@@ -396,6 +409,7 @@ export type MultilingualRealtimeOptions = {
   sourceLanguage: string
   targetLanguages: string[]
   priorityLanguage?: string
+  conversationAuto?: ConversationAutoStartConfig
   effectiveVoiceClone: boolean
   selectedVoice: string
   deepFilterNet: boolean
@@ -552,6 +566,14 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
   const [outputDeviceSwitching, setOutputDeviceSwitching] = useState(false)
   const [monitorError, setMonitorError] = useState('')
   const [monitorDeviceSwitching, setMonitorDeviceSwitching] = useState(false)
+  const [conversationAutoState, setConversationAutoState] = useState<ConversationAutoState | null>(null)
+  const conversationAutoStateRef = useRef<ConversationAutoState | null>(null)
+  const [conversationDetectedSide, setConversationDetectedSide] = useState<Exclude<ConversationAutoVerdictSide, 'unknown'> | null>(null)
+  const [conversationUtteranceVerdicts, setConversationUtteranceVerdicts] = useState<Record<string, UtteranceSideVerdict>>({})
+  const conversationUtteranceVerdictsRef = useRef<Record<string, UtteranceSideVerdict>>({})
+  const conversationTurnInFlightRef = useRef<{ requestId: string; mode: ConversationAutoTurnMode; side?: ConversationAutoSide; retried: boolean } | null>(null)
+  const conversationTurnQueuedRef = useRef<{ mode: ConversationAutoTurnMode; side?: ConversationAutoSide } | null>(null)
+  const conversationTurnReqSeqRef = useRef(0)
 
   const statusRef = useRef<Status>('idle')
   const onInputAudioEnergyRef = useRef(options.onInputAudioEnergy)
@@ -865,6 +887,13 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     terminalLanguagesRef.current.clear()
     playbackSuppressedRef.current = false
     setPausedState(false)
+    conversationAutoStateRef.current = null
+    setConversationAutoState(null)
+    setConversationDetectedSide(null)
+    conversationUtteranceVerdictsRef.current = {}
+    setConversationUtteranceVerdicts({})
+    conversationTurnInFlightRef.current = null
+    conversationTurnQueuedRef.current = null
     for (const player of drainingPlayersRef.current) void player.close().catch(() => undefined)
     drainingPlayersRef.current.clear()
   }
@@ -1134,6 +1163,69 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         typeof event.startedAtMs === 'number' && event.startedAtMs > 0 ? event.startedAtMs : Date.now(),
         event.timeLimitMs,
       )
+      const convState = parseConversationAutoState((event as { conversation?: unknown }).conversation)
+      if (convState) {
+        conversationAutoStateRef.current = convState
+        setConversationAutoState(convState)
+      }
+      return
+    }
+    if (event.type === 'conversation_turn_state') {
+      const incoming = event as { conversation?: unknown; requestId?: unknown; code?: unknown }
+      const convState = parseConversationAutoState(incoming.conversation)
+      const ackRequestId = typeof incoming.requestId === 'string' ? incoming.requestId : ''
+      const ackCode = typeof incoming.code === 'string' ? incoming.code : ''
+      if (convState) {
+        conversationAutoStateRef.current = convState
+        setConversationAutoState(convState)
+        if (convState.turnMode === 'manual' && convState.lockedSide) {
+          setConversationDetectedSide(convState.lockedSide)
+        } else if (convState.turnMode === 'auto') {
+          setConversationDetectedSide(null)
+        }
+      }
+      const inFlight = conversationTurnInFlightRef.current
+      if (inFlight && (!ackRequestId || ackRequestId === inFlight.requestId)) {
+        conversationTurnInFlightRef.current = null
+        const sock = socketRef.current
+        const latestRev = convState?.revision ?? conversationAutoStateRef.current?.revision ?? 0
+        const queued = conversationTurnQueuedRef.current
+        if (sock && sock.readyState === WebSocket.OPEN && latestRev > 0) {
+          if (queued) {
+            conversationTurnQueuedRef.current = null
+            const requestId = `wct-${++conversationTurnReqSeqRef.current}`
+            conversationTurnInFlightRef.current = { requestId, mode: queued.mode, side: queued.side, retried: false }
+            try {
+              sock.send(JSON.stringify(buildSetConversationTurnMessage({ mode: queued.mode, side: queued.side, revision: latestRev, requestId })))
+            } catch {
+              conversationTurnInFlightRef.current = null
+            }
+          } else if (ackCode === 'stale_revision' && !inFlight.retried) {
+            const requestId = `wct-${++conversationTurnReqSeqRef.current}`
+            conversationTurnInFlightRef.current = { requestId, mode: inFlight.mode, side: inFlight.side, retried: true }
+            try {
+              sock.send(JSON.stringify(buildSetConversationTurnMessage({ mode: inFlight.mode, side: inFlight.side, revision: latestRev, requestId })))
+            } catch {
+              conversationTurnInFlightRef.current = null
+            }
+          }
+        }
+      }
+      return
+    }
+    if (event.type === 'utterance_side') {
+      const verdict = parseUtteranceSideEvent(event)
+      if (verdict) {
+        const currentRev = conversationAutoStateRef.current?.revision ?? 0
+        if (verdict.revision > 0 && currentRev > 0 && verdict.revision < currentRev) {
+          return
+        }
+        conversationUtteranceVerdictsRef.current = { ...conversationUtteranceVerdictsRef.current, [verdict.utteranceId]: verdict }
+        setConversationUtteranceVerdicts((current) => ({ ...current, [verdict.utteranceId]: verdict }))
+        if (verdict.side !== 'unknown') {
+          setConversationDetectedSide(verdict.side)
+        }
+      }
       return
     }
     if (event.type === 'session_ending' && event.reason === 'session_time_limit') {
@@ -1675,6 +1767,7 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
         ticket: consumerSession?.ticket,
         eventSchemaVersion: consumerSession?.eventSchemaVersion ?? 1,
         transport,
+        ...(options.conversationAuto ? { conversationAuto: options.conversationAuto } : {}),
       }), analytics: productAnalyticsMetadata(analyticsScopeRef.current) }))
       audioReady = true
       for (const chunk of pendingPCM) {
@@ -2110,5 +2203,61 @@ export function useMultilingualRealtimeSession(options: MultilingualRealtimeOpti
     voiceMode,
     /** 本场会话的预期结束时刻（Unix ms）；未开始 / 已收尾时为 null。 */
     sessionEndsAtMs,
+    conversationAutoState,
+    conversationDetectedSide,
+    conversationUtteranceVerdicts,
+    getConversationUtteranceVerdicts: () => conversationUtteranceVerdictsRef.current,
+    interruptPlayback: () => {
+      for (const player of playersRef.current.values()) {
+        try { player.clearBuffer?.() } catch { /* Best-effort barge-in. */ }
+      }
+      let changed = false
+      for (const [lang, active] of activePlaybackRef.current.entries()) {
+        if (active.segmentId) settleTranslationSegment(lang, active.segmentId, 'skipped')
+        const output = outputsRef.current[lang]
+        if (output?.playingTranslationSegmentId) {
+          output.playingTranslationSegmentId = null
+          changed = true
+        }
+      }
+      activePlaybackRef.current.clear()
+      playbackSegmentsRef.current.clear()
+      if (changed) publishOutputs()
+    },
+    setConversationTurn: (turnMode: ConversationAutoTurnMode, side?: ConversationAutoSide) => {
+      const sock = socketRef.current
+      const current = conversationAutoStateRef.current
+      if (!sock || sock.readyState !== WebSocket.OPEN || !current) return false
+      if (turnMode === 'manual') {
+        for (const player of playersRef.current.values()) {
+          try { player.clearBuffer?.() } catch { /* Best-effort barge-in. */ }
+        }
+        let changed = false
+        for (const [lang, active] of activePlaybackRef.current.entries()) {
+          if (active.segmentId) settleTranslationSegment(lang, active.segmentId, 'skipped')
+          const output = outputsRef.current[lang]
+          if (output?.playingTranslationSegmentId) {
+            output.playingTranslationSegmentId = null
+            changed = true
+          }
+        }
+        activePlaybackRef.current.clear()
+        playbackSegmentsRef.current.clear()
+        if (changed) publishOutputs()
+      }
+      if (conversationTurnInFlightRef.current) {
+        conversationTurnQueuedRef.current = { mode: turnMode, side }
+        return true
+      }
+      const requestId = `wct-${++conversationTurnReqSeqRef.current}`
+      conversationTurnInFlightRef.current = { requestId, mode: turnMode, side, retried: false }
+      try {
+        sock.send(JSON.stringify(buildSetConversationTurnMessage({ mode: turnMode, side, revision: current.revision, requestId })))
+        return true
+      } catch {
+        conversationTurnInFlightRef.current = null
+        return false
+      }
+    },
   }
 }

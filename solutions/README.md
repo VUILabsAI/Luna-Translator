@@ -11,7 +11,7 @@
 | **听课与讲座** | 单讲师开麦或 WAV 获取双语字幕与译音；规划扫码免安装 1 对 N 广播房间（[#57](https://github.com/VUILabsAI/Luna-Translator/issues/57)） | 服务端接入讲师单路音轨，向多语种学生端或会场屏幕分发译文与合成译音（含 `13.81 s` 实测音频与验收记录） | [classroom/](classroom/README.md) |
 | **会议同传** | Web 单路麦克风/WAV 字幕译音，或 macOS ScreenCaptureKit 捕获桌面会议音频 | 服务端隔离每位发言人的独立音轨推流，按听众语言分发结果并防止译音回注 | [meeting/](meeting/README.md) |
 | **直播同传（OBS）** | 进程外 OBS Browser Source 透明双语字幕源（`/overlay` + `/ws/overlay`，不崩 OBS） | 搭配虚拟声卡 / 多轨混音向直播平台输出独立翻译音轨 | [livestream/](livestream/README.md) |
-| **通话同传** | 同一设备上中英面对面轮流对话与双轨回放 | 接入第三方 WebRTC 或电话 / SIP 媒体网关，实现双向音轨注入与挂断收尾 | [calls/](calls/README.md) |
+| **通话同传** | 同一设备上中英自由对话（自动识别说话语言 / 手动锁定）与双轨回放 | 接入第三方 WebRTC 或电话 / SIP 媒体网关，或直连[中英互译 API](https://simultrans.lunalabs.cn/api-docs?doc=bilingual)（[`examples/bilingual/`](../examples/bilingual/README.md)）实现双向音轨与挂断收尾 | [calls/](calls/README.md) |
 
 ## 两条接入路径与协议边界
 

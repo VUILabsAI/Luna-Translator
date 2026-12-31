@@ -27,3 +27,6 @@ playwright-report/
 *.xcuserstate
 *.mobileprovision
 *.p12
+
+__pycache__/
+*.py[cod]

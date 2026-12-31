@@ -70,6 +70,15 @@ export function ConversationLanguageControls({
   )
 }
 
+export type HomeConversationAutoMode = {
+  active: boolean
+  turnMode: 'auto' | 'manual'
+  detectedSide: 'top' | 'bottom' | 'other' | null
+  playing?: boolean
+  onResumeAuto?: () => void
+  onInterruptPlayback?: () => void
+}
+
 export function ConversationTranscript({
   languages: selected,
   rowsByLanguage,
@@ -78,6 +87,7 @@ export function ConversationTranscript({
   displayModes,
   speakingControls = false,
   disabled = false,
+  autoMode,
 }: {
   languages: ConversationLanguages
   rowsByLanguage: Record<string, MultilingualShowcaseRow[]>
@@ -86,32 +96,74 @@ export function ConversationTranscript({
   displayModes?: Record<ConversationSide, TranscriptDisplayMode>
   speakingControls?: boolean
   disabled?: boolean
+  autoMode?: HomeConversationAutoMode
 }) {
   const { translate } = useAppLanguage()
+  const autoActive = Boolean(autoMode?.active)
+  const autoManualLocked = autoActive && autoMode?.turnMode === 'manual'
+  const autoStatusText = !autoActive
+    ? ''
+    : autoManualLocked
+      ? translate('已手动锁定')
+      : autoMode?.playing
+        ? translate('正在播报译音 · 点按可打断')
+        : autoMode?.detectedSide === 'other'
+          ? translate('检测到其他语言 · 双向翻译中')
+          : autoMode?.detectedSide === 'top' || autoMode?.detectedSide === 'bottom'
+            ? translate('自由对话 · 自动识别中')
+            : translate('自由对话 · 直接开口说话')
   return (
-    <div className="home-conversation-transcript" aria-label={translate('双语对话字幕')}>
-      {(['top', 'bottom'] as const).map((side, index) => (
-        <ConversationPanel
-          key={side}
-          side={side}
-          language={selected[index]}
-          rows={rowsByLanguage[selected[index]] ?? []}
-          active={activeSide === side}
-          onActivate={() => onActiveSideChange(side)}
-          displayMode={displayModes?.[side]}
-          speakingControls={speakingControls}
-          disabled={disabled}
-        />
-      ))}
+    <div className={`home-conversation-transcript${autoStatusText ? ' has-auto-bar' : ''}`} aria-label={translate('双语对话字幕')}>
+      {autoStatusText && (
+        <div className="home-conversation-auto-bar" role="status" data-testid="conversation-auto-bar">
+          {autoMode?.playing && !autoManualLocked && autoMode.onInterruptPlayback ? (
+            <button type="button" className="home-conversation-auto-status home-conversation-auto-status-btn" data-testid="conversation-auto-status" onClick={autoMode.onInterruptPlayback}>
+              {autoStatusText}
+            </button>
+          ) : (
+            <span className="home-conversation-auto-status" data-testid="conversation-auto-status">{autoStatusText}</span>
+          )}
+          {autoManualLocked && autoMode?.onResumeAuto && (
+            <button type="button" className="home-conversation-auto-resume" data-testid="conversation-auto-resume" onClick={autoMode.onResumeAuto}>
+              {translate('恢复自动')}
+            </button>
+          )}
+        </div>
+      )}
+      {(['top', 'bottom'] as const).map((side, index) => {
+        const panelActive = autoActive && autoMode?.turnMode === 'auto'
+          ? autoMode.detectedSide === side
+          : activeSide === side
+        const sublabel = autoActive
+          ? (autoMode?.turnMode === 'auto'
+            ? (panelActive ? translate('正在说 · 自动识别') : translate('点按手动锁定'))
+            : (panelActive ? translate('已手动锁定') : translate('点按手动锁定')))
+          : undefined
+        return (
+          <ConversationPanel
+            key={side}
+            side={side}
+            language={selected[index]}
+            rows={rowsByLanguage[selected[index]] ?? []}
+            active={panelActive}
+            sublabel={sublabel}
+            onActivate={() => onActiveSideChange(side)}
+            displayMode={displayModes?.[side]}
+            speakingControls={speakingControls}
+            disabled={disabled}
+          />
+        )
+      })}
     </div>
   )
 }
 
-function ConversationPanel({ side, language, rows, active, onActivate, displayMode = 'bilingual', speakingControls = false, disabled = false }: {
+function ConversationPanel({ side, language, rows, active, sublabel, onActivate, displayMode = 'bilingual', speakingControls = false, disabled = false }: {
   side: ConversationSide
   language: string
   rows: MultilingualShowcaseRow[]
   active: boolean
+  sublabel?: string
   onActivate: () => void
   displayMode?: TranscriptDisplayMode
   speakingControls?: boolean
@@ -144,7 +196,7 @@ function ConversationPanel({ side, language, rows, active, onActivate, displayMo
         <header className="home-conversation-panel-header">
           <button type="button" onClick={onActivate} disabled={disabled} aria-pressed={active} aria-label={speakingControls ? translate(side === 'top' ? '切换到上方屏幕发言' : '切换到下方屏幕发言') : named('选择{language}语言提示')}>
             <span lang={language}>{label.native}</span>
-            <small>{translate(speakingControls ? active ? '当前发言方' : '点击切换发言' : active ? '当前语言提示' : '点击选择语言提示')}</small>
+            <small>{sublabel ?? translate(speakingControls ? active ? '当前发言方' : '点击切换发言' : active ? '当前语言提示' : '点击选择语言提示')}</small>
           </button>
         </header>
         <div

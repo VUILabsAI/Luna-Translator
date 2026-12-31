@@ -15,13 +15,15 @@ import { DeviceCombobox, ShowcaseFrame, type ShowcaseFontSize } from '../pages/M
 import { ConversationTranscript } from './HomeConversation'
 import { HomeModeSwitch } from './HomeModeSwitch'
 import { FinishedSessionView } from './FinishedSessionView'
-import { type MultilingualShowcaseRow } from '../lib/multilingualShowcase'
+import { buildMultilingualShowcaseRows, type MultilingualShowcaseRow } from '../lib/multilingualShowcase'
 import { buildConsumerHistoryInput, checkpointConsumerHistory, clearConsumerHistoryCheckpoint, saveConsumerHistory, type ConsumerHistoryInput } from '../lib/consumerHistory'
 import { finishedSessionDataFromRecord } from '../lib/finishedSessionData'
 import { buildSessionSettings } from '../lib/sessionSettings'
 import { quickNoiseThreshold } from '../lib/quickAudio'
 import { TRANSCRIPT_DISPLAY_OPTIONS } from '../lib/transcriptDisplay'
 import { CONVERSATION_LANGUAGE_OPTIONS, conversationDeviceOptions, conversationHistoryRowId, conversationTurnRoute, oppositeConversationSide, readConversationPreferences, saveConversationPreferences, type ConversationPreferences, type ConversationSide } from '../lib/conversationAudio'
+import { buildWebConversationAutoTurns, deduplicateConversationHistoryRows, readWebConversationAutoPreference, resolveWebConversationAutoConfig, saveWebConversationAutoPreference } from '../lib/conversationAutoConfig'
+import { isConversationAutoPairSupported, parseConversationAutoCapability, type ConversationAutoStartConfig } from '@simultrans/core/conversationAuto'
 import type { WebHomeMode } from '../lib/homeModes'
 import { canaryGuestFetch } from '../lib/canaryGuest'
 import { useConsumerIdentity } from '../hooks/useConsumerIdentity'
@@ -32,7 +34,7 @@ import { useAppLanguage } from '../lib/AppLanguageProvider'
 import { MIC_SILENCE_WARNING_KEY, useMicSilenceWarning } from '../lib/micSilenceWarning'
 
 type AudioDevices = ReturnType<typeof useAudioDevices>
-type Turn = { side: ConversationSide; sides: ConversationPreferences; revision: number }
+type Turn = { side: ConversationSide; sides: ConversationPreferences; autoConfig: ConversationAutoStartConfig | null; revision: number }
 type TurnRows = { sessionId: string; sourceLanguage: string; targetLanguage: string; subtitleStartMs: number; rows: MultilingualShowcaseRow[] }
 const labels = { top: '上方屏幕', bottom: '下方屏幕' }
 const noiseLabels = { weak: '弱', medium_weak: '较弱', default: '默认', medium_strong: '较强', strong: '强' }
@@ -74,7 +76,9 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const sidesRef = useRef(sides); sidesRef.current = sides
   const [languageOpen, setLanguageOpen] = useState<ConversationSide | null>(null)
   const [speaker, setSpeaker] = useState<ConversationSide>('bottom')
-  const [turn, setTurn] = useState<Turn>({ side: 'bottom', sides: initial.sides, revision: 0 })
+  const [autoRecognize, setAutoRecognizeState] = useState(readWebConversationAutoPreference)
+  const autoRecognizeRef = useRef(autoRecognize); autoRecognizeRef.current = autoRecognize
+  const [turn, setTurn] = useState<Turn>({ side: 'bottom', sides: initial.sides, autoConfig: null, revision: 0 })
   const turnRef = useRef(turn); turnRef.current = turn
   const [started, setStarted] = useState(false)
   const startedRef = useRef(false)
@@ -122,14 +126,71 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     || config?.providers.find(item => item.ready && /qwen3simul/.test(item.id) && !item.id.endsWith('-volc-rtc'))
     || config?.providers.find(item => item.ready && !item.id.endsWith('-volc-rtc'))
   const health = useS2STHealth(Boolean(provider))
+  const autoCapability = useMemo(() => parseConversationAutoCapability(config?.conversationAuto), [config?.conversationAuto])
+  const autoPairSupported = Boolean(autoCapability?.enabled && isConversationAutoPairSupported(autoCapability, sides.top.language, sides.bottom.language, provider?.id))
+  const autoSeparateMics = sides.top.inputDeviceId !== sides.bottom.inputDeviceId
+  const autoEligible = Boolean(autoCapability?.enabled && autoPairSupported && !autoSeparateMics)
+  const resolveTurnAutoConfig = (nextSides: ConversationPreferences, primarySide: ConversationSide, wantAuto = autoRecognizeRef.current, lockedSide?: ConversationSide): ConversationAutoStartConfig | null => (
+    resolveWebConversationAutoConfig({
+      configPayload: config,
+      providerId: provider?.id,
+      topLanguage: nextSides.top.language,
+      bottomLanguage: nextSides.bottom.language,
+      dualMicEnabled: nextSides.top.inputDeviceId !== nextSides.bottom.inputDeviceId,
+      primarySide,
+      userTurnMode: lockedSide ? 'manual' : (wantAuto ? 'auto' : 'manual'),
+      ...(lockedSide ? { lockedSide } : {}),
+    }).startConfig
+  )
   const route = conversationTurnRoute(turn.sides, turn.side, audioDevices.streamOutputSelectionSupported)
   const receiver = route.receiver
   const liveVolume = sides[receiver].volume / 100
-  const targetLanguages = useMemo(() => [route.targetLanguage], [route.targetLanguage])
+  const autoTurnActive = Boolean(turn.autoConfig)
+  const targetLanguages = useMemo(() => (
+    autoTurnActive ? [turn.sides.top.language, turn.sides.bottom.language] : [route.targetLanguage]
+  ), [autoTurnActive, turn.sides.top.language, turn.sides.bottom.language, route.targetLanguage])
   const mutedLanguages = useMemo(() => new Set(muted ? targetLanguages : []), [muted, targetLanguages])
   const runtimeRef = useRef<ReturnType<typeof useMultilingualRealtimeSession> | null>(null)
+  const rememberedAutoSidesRef = useRef(new Map<string, ConversationSide>())
   const recordTurn = (entry: HistoryEntry, audio: HistoryAudioArchive) => {
     if (!isCurrent()) return
+    const snapshot = turnRef.current
+    if (snapshot.autoConfig) {
+      const autoTargets = [snapshot.sides.top.language, snapshot.sides.bottom.language]
+      const autoOutputs: Record<string, NonNullable<ReturnType<typeof useMultilingualRealtimeSession>['outputs'][string]>> = {}
+      for (const lang of autoTargets) {
+        const currentOutput = runtimeRef.current?.outputs[lang]
+        const recordedOutput = entry.multilingualOutputs?.find(output => output.targetLanguage === lang)
+        const merged = currentOutput && recordedOutput
+          ? { ...currentOutput, translation: recordedOutput.translationText, segments: recordedOutput.translationSegments || [] }
+          : currentOutput
+        if (merged) autoOutputs[lang] = merged
+      }
+      const rawRows = buildMultilingualShowcaseRows(entry.sourceText || '', entry.sourceSegments || [], autoTargets, autoOutputs)
+      const built = buildWebConversationAutoTurns({
+        sessionId: entry.id,
+        rawRows,
+        verdicts: runtimeRef.current?.getConversationUtteranceVerdicts?.() ?? runtimeRef.current?.conversationUtteranceVerdicts ?? {},
+        topLanguage: snapshot.sides.top.language,
+        bottomLanguage: snapshot.sides.bottom.language,
+        turnMode: runtimeRef.current?.conversationAutoState?.turnMode ?? 'auto',
+        fallbackSide: snapshot.side,
+        rememberedSides: rememberedAutoSidesRef.current,
+      })
+      const offset = turnOffsets.current.get(entry.id) ?? 0
+      const values: TurnRows[] = built.turns.map(item => ({
+        sessionId: item.sessionId,
+        sourceLanguage: item.sourceLanguage,
+        targetLanguage: item.targetLanguage,
+        subtitleStartMs: offset,
+        rows: item.rows,
+      }))
+      completedRef.current = [...completedRef.current.filter(turn => turn.sessionId !== entry.id), ...values]
+      archives.current[entry.id] = audio
+      void saveHistoryAudio(entry.id, audio).catch(() => undefined)
+      if (isCurrent()) setCompletedTurns(completedRef.current)
+      return
+    }
     const target = entry.targetLanguage
     const recordedOutput = entry.multilingualOutputs?.find(output => output.targetLanguage === target)
     const rows = wholeTurnRows(entry.id, entry.sourceLanguage, target, entry.sourceText || '', recordedOutput?.translationText || '')
@@ -153,7 +214,8 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     mode: sessionMode, guestFetcher: sessionMode === 'guest' ? canaryGuestFetch : undefined,
     onQuota: sessionMode === 'guest' ? receiveGuestQuota : undefined,
     provider: provider?.id || '', baseProviderId: provider?.id || '', model: provider?.model || '', service: 'websocket', transport: 'websocket', sessionLayout: 'solo',
-    sourceLanguage: route.sourceLanguage, targetLanguages, priorityLanguage: route.targetLanguage,
+    sourceLanguage: autoTurnActive ? 'auto' : route.sourceLanguage, targetLanguages, priorityLanguage: route.targetLanguage,
+    ...(turn.autoConfig ? { conversationAuto: turn.autoConfig } : {}),
     inputDeviceId: route.inputDeviceId, outputDeviceId: route.outputDeviceId, playbackVolume: liveVolume,
     effectiveVoiceClone: provider?.voiceClone === true, selectedVoice: '', deepFilterNet: false, qwen3ModelIntervalMs: 2000,
     vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: quickNoiseThreshold(turn.sides[turn.side].noiseReduction), inputProcessing: 'system', webRTCEchoCancellation: true,
@@ -200,12 +262,12 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     if (input !== 'default' && !audioDevices.inputDevices.some(device => device.deviceId === input)) throw new Error(sideText(side, '{side}的输入设备已断开，请重新选择。'))
     if (audioDevices.streamOutputSelectionSupported && output !== 'default' && !audioDevices.outputDevices.some(device => device.deviceId === output)) throw new Error(sideText(oppositeConversationSide(side), '{side}的输出设备已断开，请重新选择。'))
   }
-  const commitTurn = async (side: ConversationSide, next: ConversationPreferences) => {
+  const commitTurn = async (side: ConversationSide, next: ConversationPreferences, autoConfig: ConversationAutoStartConfig | null) => {
     const committed = new Promise<void>(resolve => { commit.current = resolve })
-    setTurn(previous => ({ side, sides: next, revision: previous.revision + 1 }))
+    setTurn(previous => ({ side, sides: next, autoConfig, revision: previous.revision + 1 }))
     await committed
   }
-  const switchTurn = async (side: ConversationSide, next = sidesRef.current) => {
+  const switchTurn = async (side: ConversationSide, next = sidesRef.current, forceAuto?: boolean, lockedSide?: ConversationSide) => {
     if (!isCurrent() || document.visibilityState === 'hidden' || lock.current || finished || pageEnded.current) return
     if (!audioStart.checkStart()) return
     const current = operationLease()
@@ -217,7 +279,8 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
       setLiveServerId('')
       sidesRef.current = next; setSides(next)
       setSpeaker(side)
-      await commitTurn(side, next)
+      const nextAutoConfig = resolveTurnAutoConfig(next, side, forceAuto ?? autoRecognizeRef.current, lockedSide)
+      await commitTurn(side, next, nextAutoConfig)
       if (!current()) return
       const serverId = await runtimeRef.current!.start({}, current)
       if (!current()) return
@@ -236,7 +299,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     const next = { ...sidesRef.current, [side]: { ...sidesRef.current[side], ...patch } }
     if (patch.language && next.top.language === next.bottom.language) return
     setNotice('')
-    if (startedRef.current && (patch.language || (patch.noiseReduction && side === turnRef.current.side)) && !paused) { await switchTurn(speaker, next); return }
+    if (startedRef.current && (patch.language || (patch.noiseReduction && side === turnRef.current.side) || (Boolean(turnRef.current.autoConfig) && Boolean(patch.inputDeviceId) && next.top.inputDeviceId !== next.bottom.inputDeviceId)) && !paused) { await switchTurn(speaker, next); return }
     if (startedRef.current && paused) {
       sidesRef.current = next; setSides(next)
       setNotice('恢复收音后应用所选设置。')
@@ -254,7 +317,8 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
       if (!current()) return
       sidesRef.current = next; setSides(next)
       // Resume/capture and subsequent players must also receive the acknowledged selection.
-      await commitTurn(turnRef.current.side, next)
+      const nextAutoConfig = startedRef.current ? resolveTurnAutoConfig(next, turnRef.current.side, Boolean(turnRef.current.autoConfig)) : null
+      await commitTurn(turnRef.current.side, next, nextAutoConfig)
     } catch (error) { if (current()) setNotice(error instanceof Error ? error.message : '设备切换失败。') }
     finally { if (current()) { lock.current = false; setChanging(false) } }
   }
@@ -266,7 +330,13 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const pauseOrResume = async () => {
     if (!isCurrent() || lock.current) return
     const current = operationLease()
-    if (paused) { await switchTurn(speaker); return }
+    if (paused) {
+      const preservedLock = turnRef.current.autoConfig && session.conversationAutoState?.turnMode === 'manual'
+        ? (session.conversationAutoState.lockedSide ?? speaker)
+        : undefined
+      await switchTurn(speaker, sidesRef.current, turnRef.current.autoConfig ? true : undefined, preservedLock)
+      return
+    }
     lock.current = true; setChanging(true)
     try {
       const ok = await runtimeRef.current!.pause()
@@ -276,10 +346,78 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     } catch (error) { if (current()) setNotice(error instanceof Error ? error.message : '暂停未完成，请重试。') }
     finally { if (current()) { lock.current = false; setChanging(false) } }
   }
-  const currentRows = liveServerId && session.parentSessionID === liveServerId
-    ? wholeTurnRows(liveServerId, route.sourceLanguage, route.targetLanguage, session.sourceText, session.outputs[route.targetLanguage]?.translation || '') : []
-  const allTurns = [...completedTurns.filter(turn => turn.sessionId !== liveServerId || currentRows.length === 0), ...(liveServerId && currentRows.length > 0 ? [{ sessionId: liveServerId, sourceLanguage: route.sourceLanguage, targetLanguage: route.targetLanguage, subtitleStartMs: turnOffsets.current.get(liveServerId) ?? 0, rows: currentRows }] : [])]
-  const allRows = allTurns.flatMap(turn => turn.rows.map(row => ({ ...row, sourceLanguage: turn.sourceLanguage })))
+  const autoSessionActive = Boolean(started && (turn.autoConfig || session.conversationAutoState))
+  const autoTurnMode = session.conversationAutoState?.turnMode ?? 'auto'
+  const autoLockedSide = session.conversationAutoState?.lockedSide ?? null
+  useEffect(() => {
+    if (autoSessionActive && autoTurnMode === 'manual' && (autoLockedSide === 'top' || autoLockedSide === 'bottom')) {
+      setSpeaker(autoLockedSide)
+    }
+  }, [autoSessionActive, autoTurnMode, autoLockedSide])
+  const autoDetectedSide = session.conversationDetectedSide ?? autoLockedSide
+  const autoPlaying = Object.values(session.outputs).some(output => Boolean(output.playingTranslationSegmentId))
+  const effectiveActiveSide: ConversationSide = autoSessionActive && autoTurnMode === 'auto' && (autoDetectedSide === 'top' || autoDetectedSide === 'bottom')
+    ? autoDetectedSide
+    : speaker
+  const interveneSide = (side: ConversationSide) => {
+    setSpeaker(side)
+    session.setConversationTurn('manual', side)
+  }
+  const resumeAuto = () => {
+    session.setConversationTurn('auto')
+  }
+  const toggleAutoRecognize = (enabled: boolean) => {
+    autoRecognizeRef.current = enabled
+    setAutoRecognizeState(enabled)
+    saveWebConversationAutoPreference(enabled)
+    if (autoSessionActive && !paused) {
+      if (enabled) resumeAuto()
+      else interveneSide(effectiveActiveSide)
+      return
+    }
+    if (startedRef.current && !paused && enabled && autoEligible) {
+      void switchTurn(speaker, sidesRef.current, true)
+    }
+  }
+  const autoModeProp = autoSessionActive ? {
+    active: true,
+    turnMode: autoTurnMode,
+    detectedSide: autoDetectedSide,
+    playing: autoPlaying,
+    onResumeAuto: resumeAuto,
+    onInterruptPlayback: session.interruptPlayback,
+  } : undefined
+  const currentRawRows = liveServerId && session.parentSessionID === liveServerId
+    ? (autoTurnActive
+      ? buildMultilingualShowcaseRows(session.sourceText, session.sourceSegments, targetLanguages, session.outputs)
+      : wholeTurnRows(liveServerId, route.sourceLanguage, route.targetLanguage, session.sourceText, session.outputs[route.targetLanguage]?.translation || ''))
+    : []
+  const currentAutoBuilt = autoTurnActive && liveServerId && currentRawRows.length > 0
+    ? buildWebConversationAutoTurns({
+      sessionId: liveServerId,
+      rawRows: currentRawRows,
+      verdicts: session.conversationUtteranceVerdicts,
+      topLanguage: turn.sides.top.language,
+      bottomLanguage: turn.sides.bottom.language,
+      turnMode: autoTurnMode,
+      fallbackSide: speaker,
+      rememberedSides: rememberedAutoSidesRef.current,
+    })
+    : null
+  const currentRows = currentAutoBuilt ? currentAutoBuilt.unifiedRows : currentRawRows
+  const liveTurns: TurnRows[] = currentAutoBuilt
+    ? currentAutoBuilt.turns.map(item => ({
+      sessionId: item.sessionId,
+      sourceLanguage: item.sourceLanguage,
+      targetLanguage: item.targetLanguage,
+      subtitleStartMs: turnOffsets.current.get(liveServerId) ?? 0,
+      rows: item.rows,
+    }))
+    : (liveServerId && currentRows.length > 0 ? [{ sessionId: liveServerId, sourceLanguage: route.sourceLanguage, targetLanguage: route.targetLanguage, subtitleStartMs: turnOffsets.current.get(liveServerId) ?? 0, rows: currentRows }] : [])
+  const allTurns = [...completedTurns.filter(turn => turn.sessionId !== liveServerId || currentRows.length === 0), ...liveTurns]
+  const allRows = currentAutoBuilt
+    ? [...completedTurns.filter(turn => turn.sessionId !== liveServerId).flatMap(turn => turn.rows.map(row => ({ ...row, sourceLanguage: row.sourceLanguage || turn.sourceLanguage }))), ...currentAutoBuilt.unifiedRows]
+    : allTurns.flatMap(turn => turn.rows.map(row => ({ ...row, sourceLanguage: turn.sourceLanguage })))
   const micSilence = useMicSilenceWarning({
     active: session.status === 'recording',
     paused: paused || session.paused,
@@ -289,10 +427,10 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const settings = buildSessionSettings({ mode: 'solo', scene: 'conversation', provider: provider?.id, sourceLanguage: 'auto', targetLanguages: [...new Set(allTurns.flatMap(turn => [turn.sourceLanguage, turn.targetLanguage]))], service: 'websocket', voiceClone: provider?.voiceClone, echoCancellation: true, vadLoudnessMode: 'frame_rms', vadLoudnessThresholdDbfs: quickNoiseThreshold(sides[speaker].noiseReduction), fontSize })
   const historyInput = (turns: TurnRows[]): ConsumerHistoryInput => buildConsumerHistoryInput({
     sessionId: [...new Set(turns.map(turn => turn.sessionId))].join(':'), provider: provider?.id || '', sourceLanguage: 'auto', targetLanguages: [...new Set(turns.flatMap(turn => [turn.targetLanguage, turn.sourceLanguage]))], durationMs: startedAt.current ? (finishedAt.current || Date.now()) - startedAt.current : 0,
-    rows: turns.flatMap(turn => turn.rows.map(row => ({
+    rows: deduplicateConversationHistoryRows(turns.flatMap(turn => turn.rows.map(row => ({
       ...row, subtitleStartMs: turn.subtitleStartMs,
       translations: { [turn.targetLanguage]: row.translations[turn.targetLanguage] || '' },
-    }))), settings, startedAt: startedAt.current,
+    })))), settings, startedAt: startedAt.current,
     devices: {
       inputs: (['top', 'bottom'] as const).map(side => ({ side: side === 'top' ? 'a' : 'b', label: conversationDeviceOptions(audioDevices.inputDevices, sidesRef.current[side].inputDeviceId, 'input', audioDevices.defaultInputDeviceLabel).find(option => option.value === sidesRef.current[side].inputDeviceId)?.label || '跟随系统麦克风' })),
       outputs: (['top', 'bottom'] as const).map(side => ({ side: side === 'top' ? 'a' : 'b', label: conversationDeviceOptions(audioDevices.outputDevices, sidesRef.current[side].outputDeviceId, 'output', audioDevices.defaultOutputDeviceLabel).find(option => option.value === sidesRef.current[side].outputDeviceId)?.label || '跟随系统输出' })),
@@ -364,8 +502,23 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   }
   const ready = Boolean(provider?.ready && health.available === true)
   const remaining = startedAt.current ? SESSION_TIME_LIMIT_MS - (now - startedAt.current) : SESSION_TIME_LIMIT_MS
+  const autoSwitchChecked = autoSessionActive ? autoTurnMode === 'auto' : (autoEligible && autoRecognize)
+  const autoSwitchDisabled = changing || (!autoEligible && !autoSwitchChecked)
+  const autoSwitchNote = !autoPairSupported
+    ? '当前模型或语言组合暂不支持自动识别'
+    : autoSeparateMics
+      ? '分侧收音设备下暂不支持自动识别'
+      : '开启后自动识别说话语言，自由对话免手动切换'
   const drawer = <div className="conversation-settings" aria-label={translate('对话模式设置')}>
     <h2>{translate('对话模式设置')}</h2>
+    {autoCapability?.enabled && <>
+      <div className="realtime-showcase-setting-row showcase-panel-toggle">
+        <span><strong>{translate('自动识别')}</strong></span>
+        <button type="button" role="switch" data-testid="conversation-drawer-auto-recognize" className={`realtime-showcase-switch${autoSwitchChecked ? ' is-on' : ''}`}
+          aria-label={translate(autoSwitchChecked ? '关闭自动识别' : '开启自动识别')} aria-checked={autoSwitchChecked} disabled={autoSwitchDisabled} onClick={() => toggleAutoRecognize(!autoSwitchChecked)}><span aria-hidden="true" /></button>
+      </div>
+      <p className="conversation-settings-note" data-testid="conversation-drawer-auto-recognize-note">{translate(autoSwitchNote)}</p>
+    </>}
     {(['top', 'bottom'] as const).map(side => <fieldset key={side} className="conversation-settings-side" aria-label={sideText(side, '{side}设置')}>
       <legend>{sideText(side, side === 'top' ? '{side}（对方）' : '{side}（自己）')}</legend>
       <div className="conversation-settings-row"><span>{translate('语言')}</span><ShowcaseLanguagePicker ariaLabel={sideText(side, '{side}语言')} value={[sides[side].language]} options={CONVERSATION_LANGUAGE_OPTIONS.map(option => ({ ...languageOption(option.value), disabled: option.value === sides[oppositeConversationSide(side)].language }))} open={languageOpen === side} disabled={changing} onOpenChange={value => setLanguageOpen(value ? side : null)} onSelect={language => { void update(side, { language }) }} /></div>
@@ -400,6 +553,10 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
     onModeChange={() => undefined} onControl={() => switchTurn(speaker)} onMute={() => setMuted(value => !value)} startLabel="开始对话"
     onPause={() => { void pauseOrResume() }}
     onComplete={() => { void finish().catch(() => undefined) }} onLeave={finish} leaveReady={!started || finished}>
-    <ConversationTranscript languages={[sides.top.language, sides.bottom.language]} rowsByLanguage={{ [sides.top.language]: allRows, [sides.bottom.language]: allRows }} activeSide={speaker} onActiveSideChange={side => { if (side !== speaker && !changing) void switchTurn(side) }} displayModes={{ top: sides.top.displayMode, bottom: sides.bottom.displayMode }} speakingControls disabled={changing} />
+    <ConversationTranscript languages={[sides.top.language, sides.bottom.language]} rowsByLanguage={{ [sides.top.language]: allRows, [sides.bottom.language]: allRows }} activeSide={effectiveActiveSide} onActiveSideChange={side => {
+      if (changing) return
+      if (started && !paused && autoSessionActive) { interveneSide(side); return }
+      if (side !== speaker) void switchTurn(side)
+    }} displayModes={{ top: sides.top.displayMode, bottom: sides.bottom.displayMode }} speakingControls disabled={changing || (autoSessionActive && paused)} autoMode={autoModeProp} />
   </ShowcaseFrame>
 }

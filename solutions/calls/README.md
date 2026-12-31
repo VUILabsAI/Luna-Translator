@@ -4,7 +4,7 @@
 
 ## 开箱方案（C 端与开源自托管可用范围）
 
-公开社区版提供单设备上的**中英面对面轮流对话**，用于验证两个翻译方向和同一设备上的双轨回放；站内远程多人语音可参考官方产品能力。[历史立项归档](../../docs/archive/open-source-plan.md) · [会议同传](../meeting/README.md)
+公开社区版 Web 端已支持单设备上的**中英自由对话（自动识别说话语言，免手动切换）**：接入 **Luna 公共中英互译 API**（[接口文档](https://simultrans.lunalabs.cn/api-docs?doc=bilingual) · [`examples/bilingual/`](../../examples/bilingual/README.md)）或零密钥模拟模式，支持会中点按锁定发言方、恢复自动、播报打断与双轨回放；其他服务商保持手动轮流对话。站内远程多人语音可参考官方产品能力。[历史立项归档](../../docs/archive/open-source-plan.md) · [会议同传](../meeting/README.md)
 
 ## B 端企业集成架构（WebRTC 通话 / 电话 SIP 网关接入 v3 API）
 

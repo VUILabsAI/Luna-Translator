@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"simultrans/core"
 	"simultrans/providers/local"
+	"simultrans/providers/lunapublic"
 	"slices"
 	"strings"
 	"sync"
@@ -70,6 +71,7 @@ type startFrame struct {
 	Type, SessionID, Ticket, Provider, SourceLanguage, Voice string
 	TargetLanguages                                          []string
 	VoiceClone                                               bool
+	Conversation                                             *conversationStartFrame `json:"conversation,omitempty"`
 }
 type packet struct {
 	kind int
@@ -191,18 +193,40 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Local mode requires one target and no voice cloning."})
 		return
 	}
-	if !slices.Contains(sourceLanguagesForProvider(frame.Provider), frame.SourceLanguage) || len(frame.TargetLanguages) == 0 || len(frame.TargetLanguages) > 3 {
-		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid language selection"})
-		return
-	}
-	seen := map[string]bool{}
-	supportedTargets := targetLanguagesForProvider(frame.Provider)
-	for _, lang := range frame.TargetLanguages {
-		if !slices.Contains(supportedTargets, lang) || seen[lang] {
-			_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid target language"})
+	var convCtrl *conversationTurnState
+	if frame.Conversation != nil {
+		if frame.Provider == "luna" {
+			if !a.lunaBilingual.Ready() {
+				_ = ws.WriteJSON(core.Event{Type: "error", Error: "Bilingual conversation API is not configured"})
+				return
+			}
+		} else if !(frame.Provider == "demo" && a.cfg.Demo) {
+			_ = ws.WriteJSON(core.Event{Type: "error", Error: "Auto-detect conversation is only supported with Luna or demo"})
 			return
 		}
-		seen[lang] = true
+		if !isValidBilingualPair(frame.Conversation.Top, frame.Conversation.Bottom) ||
+			len(frame.TargetLanguages) != 2 ||
+			!slices.Contains(frame.TargetLanguages, "zh") ||
+			!slices.Contains(frame.TargetLanguages, "en") ||
+			!slices.Contains([]string{"auto", "zh", "en"}, frame.SourceLanguage) {
+			_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid bilingual conversation language selection"})
+			return
+		}
+		convCtrl = newConversationTurnState(frame.Conversation)
+	} else {
+		if !slices.Contains(sourceLanguagesForProvider(frame.Provider), frame.SourceLanguage) || len(frame.TargetLanguages) == 0 || len(frame.TargetLanguages) > 3 {
+			_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid language selection"})
+			return
+		}
+		seen := map[string]bool{}
+		supportedTargets := targetLanguagesForProvider(frame.Provider)
+		for _, lang := range frame.TargetLanguages {
+			if !slices.Contains(supportedTargets, lang) || seen[lang] {
+				_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid target language"})
+				return
+			}
+			seen[lang] = true
+		}
 	}
 	select {
 	case a.slots <- struct{}{}:
@@ -248,6 +272,7 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	type relayEvent struct {
 		event  core.Event
 		origin string
+		raw    map[string]any
 	}
 	events := make(chan relayEvent, 128)
 	done := make(chan struct{})
@@ -339,11 +364,94 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 		}()
 	}
-	for _, lang := range frame.TargetLanguages {
-		run(provider, lang, false)
-	}
-	if frame.Provider == "luna" && a.asr.Ready() {
-		run(a.asr, frame.TargetLanguages[0], true)
+	if convCtrl != nil {
+		input := providerInput{audio: make(chan []byte, 64), done: make(chan struct{})}
+		inputs = append(inputs, input)
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			defer close(input.done)
+			suppressed := map[string]bool{}
+			emit := func(ev lunapublic.BilingualEvent) bool {
+				if ev.Event.Type == "utterance_side" {
+					detectedSide := convCtrl.sideForLanguage(ev.SourceLanguage)
+					mode, locked, rev := convCtrl.current()
+					if mode == "manual" && locked != "" && locked != detectedSide {
+						suppressed[ev.Event.UtteranceID] = true
+						return true
+					}
+					method := "audio"
+					if mode == "manual" {
+						method = "manual"
+					}
+					select {
+					case events <- relayEvent{
+						origin: "primary",
+						raw: map[string]any{
+							"type":           "utterance_side",
+							"utteranceId":    ev.Event.UtteranceID,
+							"side":           detectedSide,
+							"sourceLanguage": ev.SourceLanguage,
+							"method":         method,
+							"confidence":     1,
+							"revision":       rev,
+							"final":          true,
+						},
+					}:
+						return true
+					case <-ctx.Done():
+						return false
+					}
+				}
+				if !ev.Broadcast && suppressed[ev.Event.UtteranceID] {
+					return true
+				}
+				if ev.Broadcast {
+					for _, lang := range frame.TargetLanguages {
+						copyEvent := ev.Event
+						copyEvent.TargetLanguage = lang
+						select {
+						case events <- relayEvent{event: copyEvent, origin: "primary"}:
+						case <-ctx.Done():
+							return false
+						}
+					}
+					return true
+				}
+				select {
+				case events <- relayEvent{event: ev.Event, origin: "primary"}:
+					return true
+				case <-ctx.Done():
+					return false
+				}
+			}
+			var err error
+			if frame.Provider == "demo" {
+				err = runDemoBilingual(ctx, input.audio, emit)
+			} else {
+				err = a.lunaBilingual.Run(ctx, true, input.audio, emit)
+			}
+			if err != nil && ctx.Err() == nil {
+				log.Printf("community bilingual %s failed (%T)", frame.Provider, err)
+				errEvent := providerError(err)
+				for _, lang := range frame.TargetLanguages {
+					copyEvent := errEvent
+					copyEvent.TargetLanguage = lang
+					select {
+					case events <- relayEvent{event: copyEvent, origin: "primary"}:
+					case <-ctx.Done():
+						return
+					}
+				}
+			}
+		}()
+	} else {
+		for _, lang := range frame.TargetLanguages {
+			run(provider, lang, false)
+		}
+		if frame.Provider == "luna" && a.asr.Ready() {
+			run(a.asr, frame.TargetLanguages[0], true)
+		}
 	}
 	asrStopped := core.Event{Type: "asr_error", TargetLanguage: frame.TargetLanguages[0]}
 	stopping := make(chan struct{})
@@ -374,10 +482,14 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
-	_ = ws.WriteJSON(map[string]any{
+	sessionStarted := map[string]any{
 		"type": "session_started", "sessionId": frame.SessionID, "eventSchemaVersion": 1,
 		"timeLimitMs": sessionTimeout.Milliseconds(), "startedAtMs": startedAt.UnixMilli(),
-	})
+	}
+	if convCtrl != nil {
+		sessionStarted["conversation"] = convCtrl.snapshot()
+	}
+	_ = ws.WriteJSON(sessionStarted)
 	a.overlay.publish(overlayEvent{
 		Type:            "session_started",
 		SessionID:       frame.SessionID,
@@ -443,6 +555,9 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 		log.Print(telemetry.Finish(overlayTerminal, capStats).LogLine())
 	}()
 	handle := func(re relayEvent) bool {
+		if re.raw != nil {
+			return send(re.raw)
+		}
 		e := re.event
 		// A translation provider can finish before ASR and audio drain. The Web
 		// client closes on translation_complete; only the aggregate final state
@@ -585,10 +700,31 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if p.kind == websocket.TextMessage {
-				var action struct{ Type string }
+				var action struct {
+					Type      string `json:"type"`
+					Mode      string `json:"mode"`
+					Side      string `json:"side"`
+					RequestID string `json:"requestId"`
+					Revision  int    `json:"revision"`
+				}
 				if json.Unmarshal(p.data, &action) != nil {
 					publishOverlayTerminal("error")
 					return
+				}
+				if action.Type == "set_conversation_turn" && convCtrl != nil {
+					code, snapshot := convCtrl.setTurn(action.Mode, action.Side, action.Revision)
+					reply := map[string]any{
+						"type":         "conversation_turn_state",
+						"requestId":    action.RequestID,
+						"conversation": snapshot,
+					}
+					if code != "" {
+						reply["code"] = code
+					}
+					if !send(reply) {
+						return
+					}
+					continue
 				}
 				if action.Type == "cancel" {
 					discard = true

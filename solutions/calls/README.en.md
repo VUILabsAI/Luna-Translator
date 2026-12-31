@@ -4,7 +4,7 @@
 
 ## Out-of-the-Box (Consumer & Self-Hosted Scope)
 
-The public community edition provides **Chinese–English face-to-face turn-taking** on one device to verify two translation directions and dual-track playback. Official hosted products serve as a reference for remote multi-party voice. [Historical open-source scope](../../docs/archive/open-source-plan.md) · [Meeting interpretation](../meeting/README.en.md)
+The public community Web client now supports single-device **ZH↔EN free conversation (auto-detect speaker)** powered by the **Luna Public Bilingual API** ([API docs](https://simultrans.lunalabs.cn/api-docs?doc=bilingual) · [`examples/bilingual/`](../../examples/bilingual/README.en.md)) or zero-key Demo mode, with mid-session manual lock/resume, tap-to-interrupt playback, and dual-track replay. Other providers remain on manual turn-taking. Official hosted products serve as a reference for remote multi-party voice. [Historical open-source scope](../../docs/archive/open-source-plan.md) · [Meeting interpretation](../meeting/README.en.md)
 
 ## Enterprise Integration Architecture (WebRTC / Telephony SIP Gateway + v3 API)
 

@@ -30,6 +30,18 @@ LUNA_HOTWORDS='[{"source":"西湖","target":"West Lake"}]'
 
 `translation` 是增量文本，每条 `speech` / `speech_chunk` JSON 后是对应的 float32 小端二进制音频。适配器校验音频包长度、采样率和非有限样本，并转换为社区 Web 的 PCM16 事件。语音段编号独立于文本编号。`translation_complete` 后仍可能收到译音。如果 `completed` 标记 `partial`，社区版报告不完整输出。上游发送 `usage` 后结束，可通过[上游用量收据](https://simultrans.lunalabs.cn/api-docs#receipts)按 `session_id` 查询分项 token。
 
+### 中英自由对话（Bilingual Free Conversation）API
+
+除了单向同传 `/v1/realtime/translate` 外，Luna 公共 API 还提供了**单连接中英双向自动识别**接口（复用同一 `LUNA_API_KEY` 与 `Authorization: Bearer` 鉴权，无需额外部署百炼 ASR 即可获得双向原文、译文与音色克隆译音）：
+
+- 文档：[中英互译 API 使用说明（`simultrans.lunalabs.cn/api-docs?doc=bilingual`）](https://simultrans.lunalabs.cn/api-docs?doc=bilingual)
+- 独立 Python 示例与无 Key 单元测试：[`examples/bilingual/`](../examples/bilingual/README.md)
+- 默认端点与环境变量：`LUNA_BILINGUAL_WS_URL=wss://simultrans.lunalabs.cn/v1/realtime/translate/bilingual`，`LUNA_BILINGUAL_MOD=fast`（可选 `fast` 低延迟 / `slow` 稳健模式）
+- 热词兼容：社区版同时接受 `LUNA_HOTWORDS` 中的 `[{"source":"...","target":"..."}]` 与双语格式 `[{"zh":"...","en":"..."}]`（最多 20 对，自动去重映射为双语词表）
+- 计量规则：按单向同传的 **2 倍**扣除账户 Token（输入音频每秒 7 Token × 2、双方向译文 Token 相加 × 2、双方向译音每秒 12.5 Token × 2，识别原文不计费，`fast` 与 `slow` 费率相同）
+
+Web 端「对话」模式在 `DEMO_MODE=true` 或配置 `LUNA_API_KEY` 时自动启用「自动识别」开关（`GET /api/config` 下发 `conversationAuto` 能力声明）；支持说话语言自动归属、会中点按手动锁定与恢复自动、译音播报中点按打断，以及双方向独立音轨持久化回放。其他服务商（OpenAI / Gemini / 百炼）及分侧双麦克风场景保持手动轮流切换。
+
 ### 双段协议检查
 
 `go -C backend test ./providers/lunapublic -run TestBearerTwoSegments -v -count=1` 使用本地模拟服务。在 VAD 开和关两组中分别通过同一条连接发送两段输入，校验两段译文、合成语音帧、独立语音段编号及模拟用量。真实复测时建议使用两句易区分且有权提交的录音，中间插入约 2 秒静音，两段发完才 `finish`。记录第二段的文本和对应 PCM、`usage`、`completed`，按同一 `session_id` 核对上游收据。

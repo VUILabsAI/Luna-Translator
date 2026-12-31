@@ -32,12 +32,12 @@ import (
 )
 
 type Config struct {
-	Local                                                                                          *local.Adapter
-	DataDir, Password, LunaKey, LunaURL, AliyunKey, Workspace, Region, ASRURL, EmbeddingURL, Build string
-	OpenAIKey, OpenAIURL, OpenAIModel, OpenAIVoice, OpenAITranscribeModel                          string
-	GeminiKey, GeminiURL, GeminiModel, GeminiVoice                                                 string
-	LunaHotwords                                                                                   string
-	Demo, LunaEnableVAD, CaptionStabilizerEnabled, TranslationGuardrailEnabled                     bool
+	Local                                                                                                                              *local.Adapter
+	DataDir, Password, LunaKey, LunaURL, LunaBilingualURL, LunaBilingualMod, AliyunKey, Workspace, Region, ASRURL, EmbeddingURL, Build string
+	OpenAIKey, OpenAIURL, OpenAIModel, OpenAIVoice, OpenAITranscribeModel                                                              string
+	GeminiKey, GeminiURL, GeminiModel, GeminiVoice                                                                                     string
+	LunaHotwords                                                                                                                       string
+	Demo, LunaEnableVAD, CaptionStabilizerEnabled, TranslationGuardrailEnabled                                                         bool
 	// MaxSegmentSeconds caps an unfinalized source segment; 0 disables.
 	MaxSegmentSeconds int
 }
@@ -47,7 +47,9 @@ func FromEnv() Config {
 		Local:   local.FromEnv(),
 		DataDir: env("DATA_DIR", "/data"), Password: os.Getenv("ADMIN_PASSWORD"),
 		LunaKey: os.Getenv("LUNA_API_KEY"), LunaURL: env("LUNA_WS_URL", "wss://simultrans.lunalabs.cn/v1/realtime/translate"),
-		LunaHotwords: os.Getenv("LUNA_HOTWORDS"), LunaEnableVAD: os.Getenv("LUNA_ENABLE_VAD") == "true",
+		LunaBilingualURL: env("LUNA_BILINGUAL_WS_URL", lunapublic.DefaultBilingualEndpoint),
+		LunaBilingualMod: env("LUNA_BILINGUAL_MOD", "fast"),
+		LunaHotwords:     os.Getenv("LUNA_HOTWORDS"), LunaEnableVAD: os.Getenv("LUNA_ENABLE_VAD") == "true",
 		OpenAIKey: os.Getenv("OPENAI_API_KEY"), OpenAIURL: env("OPENAI_REALTIME_URL", openai.DefaultEndpoint),
 		OpenAIModel: env("OPENAI_REALTIME_MODEL", openai.DefaultModel), OpenAIVoice: env("OPENAI_REALTIME_VOICE", openai.DefaultVoice),
 		OpenAITranscribeModel: env("OPENAI_TRANSCRIBE_MODEL", openai.DefaultTranscribeModel),
@@ -92,6 +94,7 @@ type App struct {
 	preAuthByIP      map[string]int
 	secret, password []byte
 	providers        map[string]core.Provider
+	lunaBilingual    lunapublic.BilingualAdapter
 	asr              core.Provider
 	slots            chan struct{}
 	overlay          *overlayHub
@@ -159,12 +162,37 @@ func New(cfg Config) (*App, error) {
 		return app, nil
 	}
 	if !cfg.Demo {
-		hotwords, err := lunapublic.ParseHotwords(cfg.LunaHotwords)
-		if err != nil {
-			return nil, fmt.Errorf("invalid LUNA_HOTWORDS: %w", err)
+		bilingualMod := strings.ToLower(strings.TrimSpace(cfg.LunaBilingualMod))
+		if bilingualMod == "" {
+			bilingualMod = "fast"
+		}
+		if bilingualMod != "fast" && bilingualMod != "slow" {
+			return nil, fmt.Errorf("invalid LUNA_BILINGUAL_MOD %q: expected fast or slow", cfg.LunaBilingualMod)
+		}
+		var hotwords []lunapublic.Hotword
+		var bilingualHotwords []lunapublic.BilingualHotword
+		if strings.TrimSpace(cfg.LunaHotwords) != "" {
+			if hw, err := lunapublic.ParseHotwords(cfg.LunaHotwords); err == nil {
+				hotwords = hw
+				bilingualHotwords = lunapublic.ToBilingualHotwords(hw)
+			} else if bhw, berr := lunapublic.ParseBilingualHotwords(cfg.LunaHotwords); berr == nil {
+				bilingualHotwords = bhw
+				for _, pair := range bhw {
+					hotwords = append(hotwords, lunapublic.Hotword{Source: pair.ZH, Target: pair.EN})
+				}
+			} else {
+				return nil, fmt.Errorf("invalid LUNA_HOTWORDS: %w", err)
+			}
 		}
 		app.providers["luna"] = lunapublic.Adapter{
 			APIKey: cfg.LunaKey, Endpoint: cfg.LunaURL, Hotwords: hotwords, EnableVAD: cfg.LunaEnableVAD,
+		}
+		bilingualEndpoint := strings.TrimSpace(cfg.LunaBilingualURL)
+		if bilingualEndpoint == "" {
+			bilingualEndpoint = lunapublic.DefaultBilingualEndpoint
+		}
+		app.lunaBilingual = lunapublic.BilingualAdapter{
+			APIKey: cfg.LunaKey, Endpoint: bilingualEndpoint, Mod: bilingualMod, Hotwords: bilingualHotwords,
 		}
 		if strings.TrimSpace(cfg.OpenAIKey) != "" {
 			app.providers["openai"] = openai.Adapter{
@@ -401,7 +429,22 @@ func (a *App) publicConfig(w http.ResponseWriter, r *http.Request) {
 			providers = append(providers, entry)
 		}
 	}
-	respond(w, 200, map[string]any{"defaultProvider": defaultID, "providers": providers, "configured": true, "voiceClone": anyVoiceClone, "consumerVoiceCloneRequired": false, "historySharing": false, "annotationStorage": false, "annotationV2Storage": false, "buildSha": a.cfg.Build, "eventSchemaVersion": 1, "community": true, "demo": a.cfg.Demo, "sourceAsrConfigured": a.asr.Ready(), "consumerSourceLanguages": []string{"zh", "en"}, "consumerTargetLanguages": commonTargetLanguages})
+	bilingualReady := a.cfg.Demo || a.lunaBilingual.Ready()
+	respond(w, 200, map[string]any{
+		"defaultProvider": defaultID, "providers": providers, "configured": true, "voiceClone": anyVoiceClone,
+		"consumerVoiceCloneRequired": false, "historySharing": false, "annotationStorage": false, "annotationV2Storage": false,
+		"buildSha": a.cfg.Build, "eventSchemaVersion": 1, "community": true, "demo": a.cfg.Demo,
+		"sourceAsrConfigured": a.asr.Ready(), "consumerSourceLanguages": []string{"zh", "en"},
+		"consumerTargetLanguages": commonTargetLanguages,
+		"conversationAuto": map[string]any{
+			"version":            1,
+			"enabled":            bilingualReady,
+			"supportedProviders": []string{"demo", "luna"},
+			"supportedLanguages": []string{"zh", "en"},
+			"excludedPairs":      [][]string{},
+			"speakerphonePolicy": "turn_end_play",
+		},
+	})
 }
 func (a *App) preflight(w http.ResponseWriter, r *http.Request) {
 	var b struct{ Provider string }
