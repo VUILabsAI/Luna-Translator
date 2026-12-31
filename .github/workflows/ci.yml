@@ -62,3 +62,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug
+
+  linux:
+    name: Build & test Linux community client
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: backend/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify headless compile-time decoupling (no GTK installed)
+        run: cargo build --manifest-path linux/Cargo.toml --release -p luna-audio-helper -p luna-community-daemon
+      - name: Install audio, GTK4, and Xvfb packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpulse-dev pulseaudio pulseaudio-utils \
+            libgtk-4-dev libgtk-layer-shell-dev \
+            xvfb x11-utils dpkg-dev
+      - name: Run full Linux community verification
+        run: bash scripts/check-linux-community.sh

@@ -1,0 +1,17 @@
+[package]
+name = "luna-audio-helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Headless native Linux audio capture, self-excluded system audio routing, TTS playback, and PROTOCOL.md Unix socket IPC engine."
+
+[[bin]]
+name = "luna-audio-helper"
+path = "src/main.rs"
+
+[dependencies]
+libc.workspace = true
+luna-linux-core = { path = "../luna-linux-core" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

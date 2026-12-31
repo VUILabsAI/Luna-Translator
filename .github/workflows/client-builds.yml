@@ -115,9 +115,42 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  linux:
+    name: Build Linux community client (x86_64)
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install audio and GTK4 packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpulse-dev pulseaudio-utils \
+            libgtk-4-dev libgtk-layer-shell-dev \
+            dpkg-dev
+      - name: Test workspace
+        run: cargo test --manifest-path linux/Cargo.toml --workspace
+      - name: Build release binaries and package tarball
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path linux/Cargo.toml --release --workspace
+          OUT_DIR=dist bash linux/packaging/build-tarball.sh "${TAG}" x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   publish:
     name: Upload assets to release
-    needs: [prepare, android, macos]
+    needs: [prepare, android, macos, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -129,15 +162,20 @@ jobs:
         with:
           name: macos-universal
           path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-x86_64
+          path: assets
       - name: Generate checksums
         working-directory: assets
         run: |
           set -euo pipefail
           ls -l
-          tgz="Luna-Translator-Community-macOS-${TAG}-universal.tar.gz"
-          [[ -f "$tgz" ]] || { echo "::error::Expected macOS archive is missing"; exit 1; }
-          [[ "$(find . -maxdepth 1 -type f -name 'Luna-Translator-Community-macOS-*-universal.tar.gz' | wc -l)" -eq 1 ]] || { echo "::error::Expected exactly one macOS archive"; exit 1; }
-          sha256sum -- "$tgz" > CLIENT-SHA256SUMS.txt
+          mac_tgz="Luna-Translator-Community-macOS-${TAG}-universal.tar.gz"
+          linux_tgz="Luna-Translator-Community-Linux-${TAG}-x86_64.tar.gz"
+          [[ -f "$mac_tgz" ]] || { echo "::error::Expected macOS archive is missing"; exit 1; }
+          [[ -f "$linux_tgz" ]] || { echo "::error::Expected Linux archive is missing"; exit 1; }
+          sha256sum -- "$mac_tgz" "$linux_tgz" > CLIENT-SHA256SUMS.txt
           sha256sum --strict -c CLIENT-SHA256SUMS.txt
       - name: Upload to release
         env:
@@ -158,6 +196,7 @@ jobs:
           # for developers rather than being attached to public Releases alongside end-user links.
           gh release upload "$TAG" \
             "Luna-Translator-Community-macOS-${TAG}-universal.tar.gz" \
+            "Luna-Translator-Community-Linux-${TAG}-x86_64.tar.gz" \
             CLIENT-SHA256SUMS.txt "${args[@]}" --repo "$GITHUB_REPOSITORY"
       - name: Summary
         working-directory: assets
