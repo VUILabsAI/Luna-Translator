@@ -107,6 +107,41 @@ ENABLE_BAILIAN_TRANSLATE=true
 
 ---
 
+## Option 5: Local interpreting (experimental)
+
+Try one speaker, one target and captions first. With demo mode off, setting any local stage URL selects the local provider exclusively. Both transcription and streaming translation are required. Invalid configuration stops startup. A failed request names the stage and never switches to a cloud model. The relay trusts the services you configure. Download weights first, review the model and voice licenses, and disconnect from the internet to verify that your servers also run offline.
+
+**On one machine.** Start an OpenAI-compatible transcription server, for example [FunASR with SenseVoice](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration.md#http-server) on CPU. The initial run downloads models.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+Start Ollama and pull `qwen2.5:3b` or use another installed model that streams chat completions over SSE. From the repository root, start the relay in a second terminal. Reserve port 8080 for the relay. Use a trusted machine and restrict access to this port.
+
+```bash
+export DEMO_MODE=false DATA_DIR="$HOME/.luna-local"
+export LOCAL_STT_URL=http://127.0.0.1:8000/v1/audio/transcriptions
+export LOCAL_STT_MODEL=sensevoice
+export LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions
+export LOCAL_LLM_MODEL=qwen2.5:3b
+go -C backend run .
+```
+
+In a third terminal run `npm ci` then `npm run dev --workspace web -- --host 127.0.0.1`. Open `http://127.0.0.1:5173` and sign in using the generated password in `$HOME/.luna-local/admin-password`. Use Quick Start, select Chinese to English, speak a short sentence and pause. Expect the source caption followed by incremental translations. Stop flushes the final phrase. The source menu offers `zh`, `en`, `ja`, `ko` and `yue`. Check the installed models for language support. Voice cloning and multiple targets are unsupported.
+
+- **Speech output.** Before starting the relay, optionally set `LOCAL_TTS_URL` to the full `/v1/audio/speech` endpoint plus `LOCAL_TTS_MODEL` and `LOCAL_TTS_VOICE`. It must return raw 24 kHz mono signed 16-bit little-endian PCM for `response_format=pcm`. Set `LOCAL_TTS_LANGUAGE=en` for an English-only voice. Other targets keep captions. Leave the language unset only for a multilingual voice.
+- **Timing.** The relay sends one WAV per pause (`LOCAL_SILENCE_MS` defaults to 500, range 400–700) or split (`LOCAL_MAX_SECONDS` defaults to 12, range 2–30). Speech synthesis runs in order on completed translations. For each stage (`STT`, `LLM`, `TTS`), `LOCAL_<stage>_API_KEY` is optional and `LOCAL_<stage>_TIMEOUT_MS` defaults to 30000 (1–300000).
+- **Networking.** Use full HTTP(S) URLs on localhost, loopback or literal private IPs. Redirects and proxy environment variables are disabled. The [standalone recipes](local-offline-stacks.md) are separate servers. In Docker, loopback belongs to the backend container. Put reachable private IP URLs and model names in the root `.env`, then run the overlay and open `http://127.0.0.1:8088`.
+
+```bash
+docker compose -f compose.yaml -f solutions/local/compose.relay.yaml up -d --build
+```
+
 ## Browser / iOS to Backend Protocol (`/ws/translate`)
 
 1. `POST /api/community/login` exchanges the workspace password for a 12-hour HMAC-signed Bearer token.

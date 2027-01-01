@@ -5,6 +5,7 @@ export type ProviderNames = {
 }
 
 export const PROVIDERS: Record<string, ProviderNames> = {
+  local: { fullName: 'Local · 本地同传', label: 'Local · 本地同传', shortName: 'Local' },
   demo: { fullName: '模拟体验（非真实翻译）', label: '模拟体验', shortName: '模拟' },
   aliyun: { fullName: '阿里云 · 千问 LiveTranslate', label: '阿里云 · 千问', shortName: '千问' },
   volcengine: { fullName: '火山引擎 · 豆包同声传译 2.0', label: '火山引擎 · 豆包', shortName: '豆包' },

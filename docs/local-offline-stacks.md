@@ -6,9 +6,9 @@ This is the research note for running Luna Translator fully offline. It covers c
 
 ## 1. Scope and Integration Boundary
 
-The Go provider adapter that connects Luna's relay to local endpoints (`LOCAL_STT_URL`, `LOCAL_LLM_URL`, `LOCAL_TTS_URL`) is tracked separately in [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46). This issue only evaluates model choices, serving runtimes, hardware recipes, and measurement methodology.
+See the [local provider guide](providers.en.md#option-5-local-interpreting-experimental) for the Go relay setup from [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46). This page covers model choices, hardware recipes and measurement methodology.
 
-The reference recipes under [`solutions/local/`](../solutions/local/) start **standalone local model servers** on loopback (`127.0.0.1`). They deliberately do **not** pass any unsupported variables to the Luna backend, and they do not pretend to complete the #46 adapter. Until #46 lands, they can be smoke-tested directly with the OpenAI-compatible endpoints listed below.
+The CPU and NVIDIA recipes under [`solutions/local/`](../solutions/local/) start standalone model servers on loopback. Smoke-test them separately. Keep port 8080 free for the Go relay by changing the LLM host port if necessary.
 
 ## 2. Why Simultaneous Interpreting Is Harder Than Turn-Based Voice Chat
 
@@ -172,10 +172,10 @@ All stacks should use the existing benchmark framework in [`benchmarks/`](../ben
 3. **Metrics:** TTFT (P50/P90), TTFA (P50/P90), `StreamLAAL`, `xCOMET`, `MetricX-24`, hotword hit rate, peak RAM/VRAM, and sustained 15-minute stability.
 4. **Artifacts:** store `config.json` (runtime versions, model IDs, quantization, image digests, chunking/VAD settings), `dataset-manifest.jsonl`, `raw-events.jsonl`, `predictions.jsonl`, raw `xCOMET` / `MetricX-24` outputs with digests, and `summary.json`.
 5. **Resource sampling:** log peak VRAM/RSS during the 15-minute soak and record any thermal throttling or OOM restarts.
-6. **Integration:** after #46 merges, run the same clips through the Luna relay with `benchmarks/scripts/run-benchmark.mjs` and submit bundles under `benchmarks/results/YYYY-MM-DD-<track>-<tag>/`.
+6. **Integration.** Run the same clips through the Luna relay with `benchmarks/scripts/run-benchmark.mjs` and submit bundles under `benchmarks/results/YYYY-MM-DD-<track>-<tag>/`.
 
 ## 7. Validation Status and Open Items
 
 - Standalone compose files and endpoint contracts in this repository have been syntax-checked and reviewed for scope, but this run did not execute model inference on target hardware.
-- The #46 adapter does not exist on this branch, so end-to-end Luna relay latency for these local stacks remains unmeasured here.
+- End-to-end latency for these particular hardware recipes remains unmeasured here.
 - Community contributors with Apple Silicon, consumer NVIDIA, or CPU-only hardware can help by running the reference recipes and submitting the artifact bundle described in [`benchmarks/README.md`](../benchmarks/README.md#6-mandatory-artifact-bundle--directory-convention).

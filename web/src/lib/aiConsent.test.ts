@@ -6,8 +6,8 @@ import { AppLanguageProvider } from './AppLanguageProvider'
 import type { AppLanguage } from './i18n'
 import { aiConsentStorageKey, hasAIConsent } from './aiConsent'
 
-const dialogText = (initialLanguage: AppLanguage) =>
-  renderToStaticMarkup(createElement(AppLanguageProvider, { initialLanguage, children: createElement(AIConsentHost) }))
+const dialogText = (initialLanguage: AppLanguage, local = false) =>
+  renderToStaticMarkup(createElement(AppLanguageProvider, { initialLanguage, children: createElement(AIConsentHost, { local }) }))
 
 describe('AI consent disclosure', () => {
   beforeEach(() => {
@@ -22,6 +22,12 @@ describe('AI consent disclosure', () => {
   it('asks again when consent was saved under the text that did not disclose voice replication', () => {
     localStorage.setItem(aiConsentStorageKey(), JSON.stringify({ version: '2026-09-21', timestamp: 1 }))
     expect(hasAIConsent()).toBe(false)
+  })
+
+  it.each(['zh-CN', 'en', 'de', 'id', 'tr'] as const)('describes only local processing in %s', (language) => {
+    const text = dialogText(language, true)
+    expect(text).toContain(language === 'zh-CN' ? '局域网' : 'LAN')
+    expect(text).not.toMatch(/Gemini|OpenAI|百炼/)
   })
 
   it('names every processor and discloses Gemini voice replication', () => {

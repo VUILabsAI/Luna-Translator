@@ -20,6 +20,7 @@ import (
 	"simultrans/core"
 	"simultrans/providers/aliyun"
 	"simultrans/providers/gemini"
+	"simultrans/providers/local"
 	"simultrans/providers/lunapublic"
 	"simultrans/providers/openai"
 	"simultrans/providers/qwenasr"
@@ -31,6 +32,7 @@ import (
 )
 
 type Config struct {
+	Local                                                                                          *local.Adapter
 	DataDir, Password, LunaKey, LunaURL, AliyunKey, Workspace, Region, ASRURL, EmbeddingURL, Build string
 	OpenAIKey, OpenAIURL, OpenAIModel, OpenAIVoice, OpenAITranscribeModel                          string
 	GeminiKey, GeminiURL, GeminiModel, GeminiVoice                                                 string
@@ -42,6 +44,7 @@ type Config struct {
 
 func FromEnv() Config {
 	return Config{
+		Local:   local.FromEnv(),
 		DataDir: env("DATA_DIR", "/data"), Password: os.Getenv("ADMIN_PASSWORD"),
 		LunaKey: os.Getenv("LUNA_API_KEY"), LunaURL: env("LUNA_WS_URL", "wss://simultrans.lunalabs.cn/v1/realtime/translate"),
 		LunaHotwords: os.Getenv("LUNA_HOTWORDS"), LunaEnableVAD: os.Getenv("LUNA_ENABLE_VAD") == "true",
@@ -142,6 +145,18 @@ func New(cfg Config) (*App, error) {
 		if err := app.save(); err != nil {
 			return nil, err
 		}
+	}
+	if cfg.Local != nil && !cfg.Demo {
+		if !cfg.Local.Ready() || (cfg.Local.VoiceLanguage != "" && !slices.Contains(commonTargetLanguages, cfg.Local.VoiceLanguage)) {
+			return nil, errors.New("check LOCAL_STT_* and LOCAL_LLM_* URLs, models, limits and optional LOCAL_TTS_* settings")
+		}
+		// Local deployments must not invoke a cloud fallback, sidecar or
+		// embedding service, even when old cloud credentials are still set.
+		app.providers["local"] = *cfg.Local
+		app.asr = qwenasr.Adapter{}
+		app.cfg.AliyunKey = ""
+		app.routes()
+		return app, nil
 	}
 	if !cfg.Demo {
 		hotwords, err := lunapublic.ParseHotwords(cfg.LunaHotwords)
@@ -291,7 +306,7 @@ func (a *App) routes() {
 	})
 	a.mux.HandleFunc("GET /legal/{page}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>社区版数据与许可说明</title><body><main><h1>社区版数据与许可说明</h1><p>此实例由部署者独立运营。应用源码采用 Apache-2.0；模型服务由部署者自行配置。</p><p>开始真实同传会发送所选音频到所配置的 Luna / OpenAI / Gemini / 百炼服务。历史及输入、译音保存在本实例数据卷。生成分享链接会向链接持有者公开所选快照与音频。请只提交您有权处理的音频。</p><p>同一部署密码的使用者共享此工作区。隐私或数据删除请求请联系本实例部署者。删除历史会撤销分享并清理无其他记录引用的归档音频。</p><p>本页为软件数据流程说明；远程公开运营所需的联系信息、隐私政策及其他安排由部署者维护。</p><a href="https://github.com/VUILabsAI/Luna-Translator/blob/main/LICENSE">查看开源许可证</a> · <a href="/">返回工作区</a></main></body></html>`))
+		_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>社区版数据与许可说明</title><body><main><h1>社区版数据与许可说明</h1><p>此实例由部署者独立运营。应用源码采用 Apache-2.0；模型服务由部署者自行配置。</p><p>本地模式只向部署者指定的本机或局域网服务发送音频与字幕。云端同传会发送所选音频到所配置的 Luna / OpenAI / Gemini / 百炼服务。历史及输入、译音保存在本实例数据卷。生成分享链接会向链接持有者公开所选快照与音频。请只提交您有权处理的音频。</p><p>同一部署密码的使用者共享此工作区。隐私或数据删除请求请联系本实例部署者。删除历史会撤销分享并清理无其他记录引用的归档音频。</p><p>本页为软件数据流程说明；远程公开运营所需的联系信息、隐私政策及其他安排由部署者维护。</p><a href="https://github.com/VUILabsAI/Luna-Translator/blob/main/LICENSE">查看开源许可证</a> · <a href="/">返回工作区</a></main></body></html>`))
 	})
 
 	a.mux.HandleFunc("GET /api/consumer/meetings/capabilities", func(w http.ResponseWriter, r *http.Request) {
@@ -353,7 +368,7 @@ func (a *App) publicConfig(w http.ResponseWriter, r *http.Request) {
 	providers := []map[string]any{}
 	defaultID := ""
 	anyVoiceClone := false
-	for _, id := range []string{"demo", "luna", "openai", "gemini", "aliyun"} {
+	for _, id := range []string{"demo", "local", "luna", "openai", "gemini", "aliyun"} {
 		if p := a.providers[id]; p != nil {
 			ready := p.Ready()
 			if ready && defaultID == "" {
@@ -372,7 +387,7 @@ func (a *App) publicConfig(w http.ResponseWriter, r *http.Request) {
 			anyVoiceClone = anyVoiceClone || voiceClone
 			entry := map[string]any{
 				"id": id, "ready": ready, "configured": ready, "voiceClone": voiceClone,
-				"model":  map[string]string{"demo": "模拟体验（非真实翻译）", "luna": "LunaLT Flash v3", "openai": openaiLabel, "gemini": geminiLabel, "aliyun": "Qwen LiveTranslate"}[id],
+				"model":  map[string]string{"demo": "模拟体验（非真实翻译）", "local": "Local STT + translation", "luna": "LunaLT Flash v3", "openai": openaiLabel, "gemini": geminiLabel, "aliyun": "Qwen LiveTranslate"}[id],
 				"reason": "Configure provider credentials in the backend .env",
 			}
 			if ready {
@@ -380,7 +395,7 @@ func (a *App) publicConfig(w http.ResponseWriter, r *http.Request) {
 				targets := targetLanguagesForProvider(id)
 				entry["targetLanguages"] = targets
 				entry["audioTargetLanguages"] = slices.DeleteFunc(slices.Clone(targets), func(language string) bool {
-					return !targetSupportsAudio(id, language)
+					return !targetSupportsAudio(id, language) || (id == "local" && !a.cfg.Local.SupportsAudio(language))
 				})
 			}
 			providers = append(providers, entry)

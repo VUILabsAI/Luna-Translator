@@ -77,6 +77,41 @@ GEMINI_LIVE_URL=wss://generativelanguage.googleapis.com/ws/google.ai.generativel
 
 若需使用百炼 LiveTranslate 翻译，在 `.env` 设置 `DEMO_MODE=false`、`ENABLE_BAILIAN_TRANSLATE=true`，填写上述 API Key、工作空间和地域，再用启动脚本重建容器。Web 单人同传的「翻译服务」设置可在已配置的 Luna 与 **Qwen LiveTranslate** 间切换。只有百炼就绪时，Web 会自动选用百炼。选中百炼后，从原文语言菜单选择中文、英语、德语、西班牙语、意大利语、瑞典语、法语、荷兰语或丹麦语。切换到其他服务后会回到该服务支持的输入语言。模型权限与地区需在百炼工作空间中确认。[百炼官方语言说明](https://help.aliyun.com/en/model-studio/qwen3-5-livetranslate-flash-realtime#supported-languages)
 
+## 本地同传（实验性）
+
+先用一个人、一种目标语言试通字幕。关闭模拟模式后，填入任意一个本地服务地址即只启用本地模型。必须同时配置识别和流式翻译。配置无效时后端拒绝启动，请求失败时提示出错的环节，不会切到云端。请先下载模型并核对模型及音色许可。各服务的联网行为由部署者负责，建议断开外网验收。
+
+**单机运行。** 先启动兼容 OpenAI 转写接口的服务。下面用 CPU 版 [FunASR 和 SenseVoice](https://github.com/modelscope/FunASR/blob/main/docs/agent_integration.md#http-server)，首次运行会下载模型。
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+启动 Ollama 并拉取 `qwen2.5:3b`，也可以换成已安装且支持 SSE 流式对话的翻译模型。另开终端，在仓库根目录启动后端。请留出 8080 端口，在可信机器上运行并限制端口访问。
+
+```bash
+export DEMO_MODE=false DATA_DIR="$HOME/.luna-local"
+export LOCAL_STT_URL=http://127.0.0.1:8000/v1/audio/transcriptions
+export LOCAL_STT_MODEL=sensevoice
+export LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions
+export LOCAL_LLM_MODEL=qwen2.5:3b
+go -C backend run .
+```
+
+在第三个终端依次运行 `npm ci` 和 `npm run dev --workspace web -- --host 127.0.0.1`。打开 `http://127.0.0.1:5173`，使用 `$HOME/.luna-local/admin-password` 中自动生成的密码登录。选择中译英并点击「快速开始」，说一句短句后停顿。应先看到原文，再看到逐步更新的译文。停止时会处理最后一句。输入可选 `zh`、`en`、`ja`、`ko`、`yue`，实际语种能力取决于模型。暂不支持声音克隆和多个目标语言。
+
+- **译音。** 如需播报，在启动前将 `LOCAL_TTS_URL` 设为完整的 `/v1/audio/speech` 地址，同时设置 `LOCAL_TTS_MODEL` 和 `LOCAL_TTS_VOICE`。服务需按 `response_format=pcm` 返回 24 kHz 单声道有符号 16 位小端裸 PCM。英语音色设置 `LOCAL_TTS_LANGUAGE=en` 后，其他语言只显示字幕。仅多语音色可留空该项。
+- **时延。** 后端遇到停顿（`LOCAL_SILENCE_MS` 默认 500，范围 400–700）或达到时长上限（`LOCAL_MAX_SECONDS` 默认 12，范围 2–30）时提交一段 WAV，译文定稿后依次合成。每个阶段（`STT`、`LLM`、`TTS`）均可配置 `LOCAL_<stage>_API_KEY` 和 `LOCAL_<stage>_TIMEOUT_MS`，超时默认 30000 毫秒，范围 1–300000。
+- **网络。** 完整 HTTP(S) 地址只接受 localhost、回环地址或私网 IP，禁用跳转和环境代理。[独立部署示例](local-offline-stacks.md) 单独启动模型服务。容器中的回环地址指向容器自己。用 Docker 时，在仓库根目录 `.env` 填入后端容器可访问的私网 IP 地址和模型名，运行以下命令并打开 `http://127.0.0.1:8088`。
+
+```bash
+docker compose -f compose.yaml -f solutions/local/compose.relay.yaml up -d --build
+```
+
 ## 浏览器到社区后端
 
 1. `POST /api/community/login` 换取工作区 access token。

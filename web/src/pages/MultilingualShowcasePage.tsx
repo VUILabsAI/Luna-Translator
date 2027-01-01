@@ -1099,7 +1099,7 @@ function LegacyConsumerSessionShare({ historyId, sessionId, saving, onResolved }
   )
 }
 
-const availableShowcaseProviders = (providers: PublicProvider[]) => providers.filter(provider => ['demo', 'luna', 'openai', 'gemini', 'aliyun'].includes(provider.id))
+const availableShowcaseProviders = (providers: PublicProvider[]) => providers.filter(provider => ['demo', 'local', 'luna', 'openai', 'gemini', 'aliyun'].includes(provider.id))
 
 export function DeviceCombobox({
   ariaLabel,
@@ -2088,7 +2088,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
   )
   const sourceLanguage = returnView?.sourceLanguage || (sourceOptions.includes(sourcePreference)
     ? sourcePreference : sourceOptions.includes('auto') ? 'auto' : sourceOptions[0] || '')
-  const maxSoloTargets = scene === 'conversation' ? 2 : Math.min(3, soloTargetLanguageLimit(settingsCatalog))
+  const maxSoloTargets = provider === 'local' ? 1 : scene === 'conversation' ? 2 : Math.min(3, soloTargetLanguageLimit(settingsCatalog))
   const [selectedTargets, setTargetLanguages] = useState<string[]>(returnView?.targetLanguages || scenePreferences?.targetLanguages || storedPreferences.solo?.targetLanguages || ['en'])
   const [primaryLanguage, setPrimaryLanguage] = useState(returnView?.primaryLanguage || scenePreferences?.primaryLanguage || storedPreferences.solo?.primaryLanguage || 'en')
   const supportedTargets = useMemo(() => showcaseTargetOptions(selectedProvider, config?.consumerTargetLanguages),

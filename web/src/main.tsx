@@ -36,6 +36,7 @@ function App() {
   const share = path.match(/^\/s\/([a-f0-9]+)$/)
   const history = path.match(/^\/history\/([a-f0-9]+)$/)
   const mode = config as typeof config & { demo?: boolean; sourceAsrConfigured?: boolean }
+  const local = config.defaultProvider === 'local'
   const route = path === '/history' || history ? <ConsumerHistoryPage id={history?.[1]} />
     : path === '/settings' ? <ConsumerSettingsPage />
       : path === '/' ? <CommunityAudioProvider><MultilingualShowcasePage /></CommunityAudioProvider>
@@ -45,15 +46,15 @@ function App() {
     <div className="community-banner">
       <LanguageControl />
       <span>
-        {translate('Luna 同传')} {translate('社区版')} · {translate(mode.demo ? '模拟体验：固定示例字幕与提示音，不识别或翻译实际语音' : '模型由此部署配置的外部服务提供')}
-        {!mode.demo && !mode.sourceAsrConfigured && ` · ${translate('未配置独立 ASR 时，Luna 原文字幕不可用')}`}
+        {translate('Luna 同传')} {translate('社区版')} · {translate(local ? '语音和字幕由本机或局域网模型处理' : mode.demo ? '模拟体验：固定示例字幕与提示音，不识别或翻译实际语音' : '模型由此部署配置的外部服务提供')}
+        {!mode.demo && !local && !mode.sourceAsrConfigured && ` · ${translate('未配置独立 ASR 时，Luna 原文字幕不可用')}`}
       </span>
     </div>
     <div className="global-shell is-showcase">
       <main className="global-main global-main--without-subnav">
         {share ? <SharedSessionPage token={share[1]} /> : <ConsumerGate>{route}</ConsumerGate>}
       </main>
-      <AIConsentHost />
+      <AIConsentHost local={local} />
     </div>
   </div>
 }

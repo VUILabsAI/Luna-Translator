@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"simultrans/core"
+	"simultrans/providers/local"
 	"slices"
 	"strings"
 	"sync"
@@ -41,6 +42,8 @@ func sourceLanguagesForProvider(provider string) []string {
 		return []string{"zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it", "ar", "id", "vi", "th", "ms", "ur", "tr", "sw", "nl", "sv", "da"}
 	case "luna":
 		return []string{"zh", "en", "ja", "ko", "pt", "de", "fr", "ru", "es", "it", "ms", "yue", "id", "th"}
+	case "local":
+		return []string{"zh", "en", "ja", "ko", "yue"}
 	case "demo":
 		return []string{"zh", "en"}
 	default:
@@ -52,7 +55,7 @@ func targetLanguagesForProvider(provider string) []string {
 	switch provider {
 	case "luna":
 		return append(slices.Clone(commonTargetLanguages), "yue")
-	case "aliyun", "openai", "gemini", "demo":
+	case "aliyun", "openai", "gemini", "demo", "local":
 		return commonTargetLanguages
 	default:
 		return nil
@@ -80,6 +83,10 @@ type providerInput struct {
 }
 
 func providerError(err error) core.Event {
+	switch err {
+	case local.ErrSTT, local.ErrLLM, local.ErrTTS:
+		return core.Event{Type: "error", Code: "local_endpoint_error", Error: err.Error()}
+	}
 	var networkError *net.OpError
 	if errors.As(err, &networkError) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
 		websocket.IsCloseError(err, websocket.CloseAbnormalClosure, websocket.CloseGoingAway) {
@@ -178,6 +185,10 @@ func (a *App) translate(w http.ResponseWriter, r *http.Request) {
 	releasePreAuth()
 	if !ok || time.Now().After(t.Expires) || t.Session != frame.SessionID || t.Provider != frame.Provider {
 		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Invalid or expired session ticket"})
+		return
+	}
+	if frame.Provider == "local" && (len(frame.TargetLanguages) != 1 || frame.VoiceClone) {
+		_ = ws.WriteJSON(core.Event{Type: "error", Error: "Local mode requires one target and no voice cloning."})
 		return
 	}
 	if !slices.Contains(sourceLanguagesForProvider(frame.Provider), frame.SourceLanguage) || len(frame.TargetLanguages) == 0 || len(frame.TargetLanguages) > 3 {
@@ -716,22 +727,8 @@ var (
 // example while it connects: about 10 s of the browser's 20 ms chunks.
 const asrInputChunks = 512
 
-func wav(pcm []byte, rate int) []byte {
-	if rate == 0 {
-		rate = 24000
-	}
-	var b bytes.Buffer
-	b.WriteString("RIFF")
-	_ = binary.Write(&b, binary.LittleEndian, uint32(36+len(pcm)))
-	b.WriteString("WAVEfmt ")
-	for _, v := range []any{uint32(16), uint16(1), uint16(1), uint32(rate), uint32(rate * 2), uint16(2), uint16(16)} {
-		_ = binary.Write(&b, binary.LittleEndian, v)
-	}
-	b.WriteString("data")
-	_ = binary.Write(&b, binary.LittleEndian, uint32(len(pcm)))
-	b.Write(pcm)
-	return b.Bytes()
-}
+func wav(pcm []byte, rate int) []byte { return core.PCM16WAV(pcm, rate) }
+
 func (a *App) audio(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	rec := publicRecord(a.state.Records[r.PathValue("id")])

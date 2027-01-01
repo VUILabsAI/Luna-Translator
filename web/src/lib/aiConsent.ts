@@ -5,6 +5,8 @@ export const AI_CONSENT_VERSION = '2026-12-23'
 export const AI_PROCESSOR = '此部署管理员配置的模型服务商（Luna / 阿里云百炼 / OpenAI / Google Gemini）'
 const PREFIX = 'simultrans.ai-consent.v1:'
 const CHANNEL = 'simultrans.ai-consent.v1'
+// A receipt for local processing cannot authorize a later cloud deployment.
+let receiptVersion = AI_CONSENT_VERSION
 type Receipt = { version: string; timestamp: number }
 export type AIConsentSnapshot = { kind: 'request' | 'settings'; owner: string; id: number } | null
 let guestId = ''
@@ -38,7 +40,7 @@ export function hasAIConsent(): boolean {
   let receipt: Receipt | null = null
   if (fallback.has(owner)) receipt = fallback.get(owner) || null
   else try { receipt = JSON.parse(localStorage.getItem(aiConsentStorageKey(owner)) || 'null') } catch { /* No persisted receipt. */ }
-  return receipt?.version === AI_CONSENT_VERSION && Number.isFinite(receipt.timestamp) && receipt.timestamp > 0
+  return receipt?.version === receiptVersion && Number.isFinite(receipt.timestamp) && receipt.timestamp > 0
 }
 export const getAIConsentSnapshot = () => snapshot
 export function subscribeAIConsent(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } }
@@ -68,7 +70,7 @@ export function answerAIConsent(accepted: boolean): void {
   const request = pending
   if (!request || request.identity !== identity() || request.owner !== aiConsentOwner()) { denyPending(); emit(); return }
   if (accepted) {
-    const receipt = { version: AI_CONSENT_VERSION, timestamp: Date.now() }
+    const receipt = { version: receiptVersion, timestamp: Date.now() }
     try { localStorage.setItem(aiConsentStorageKey(request.owner), JSON.stringify(receipt)); fallback.delete(request.owner) } catch { fallback.set(request.owner, receipt) }
   }
   pending = null; snapshot = null
@@ -113,7 +115,8 @@ export const canaryAIPrivacyGate = {
 }
 
 /** A missing prompt host fails closed. Also observe other tabs and replacement logins. */
-export function mountAIConsentHost(): () => void {
+export function mountAIConsentHost(local = false): () => void {
+  receiptVersion = local ? `${AI_CONSENT_VERSION}:local` : AI_CONSENT_VERSION
   hosts++
   if (!broadcast && typeof BroadcastChannel === 'function') {
     try {
