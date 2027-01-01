@@ -18,6 +18,7 @@ use crate::fake_backend::FakePcmSource;
 use crate::pulse_ffi::{self, IsolatedCaptureBus, PulseSimpleStream};
 
 const PLAYBACK_RATE: u32 = 48_000;
+const PLAYBACK_PIECE_BYTES: usize = PLAYBACK_RATE as usize / 50 * 2; // 20 ms
 
 struct CaptureHandle {
     stop_flag: Arc<AtomicBool>,
@@ -35,11 +36,10 @@ impl CaptureHandle {
 }
 
 enum PlaybackCmd {
-    Configure { sample_rate: u32, volume: Option<f32> },
+    Configure { sample_rate: u32 },
     Pcm { data: Vec<u8>, gen: u64 },
     Clear { gen: u64 },
     SetOutput(Option<String>),
-    SetVolume(f32),
     Shutdown,
 }
 
@@ -75,6 +75,26 @@ impl SharedPlaybackState {
     }
 }
 
+/// Writes `pcm` in short pieces, each at the volume set by then: one chunk can hold a whole sentence,
+/// and mute must not wait for its end.
+fn write_at_volume(
+    pcm: &[u8],
+    shared: &SharedPlaybackState,
+    mut write: impl FnMut(&[u8]) -> Result<(), String>,
+) -> Result<(), String> {
+    for piece in pcm.chunks(PLAYBACK_PIECE_BYTES) {
+        let vol = shared.volume();
+        let mut samples = dsp::int16_samples(piece);
+        if (vol - 1.0).abs() > 1e-3 {
+            for s in &mut samples {
+                *s = ((*s as f32) * vol).round().clamp(-32768.0, 32767.0) as i16;
+            }
+        }
+        write(&dsp::pcm16_data(&samples))?;
+    }
+    Ok(())
+}
+
 fn spawn_playback_thread(
     shared: Arc<SharedPlaybackState>,
     fake_mode: bool,
@@ -97,22 +117,16 @@ fn spawn_playback_thread(
             };
             match cmd {
                 PlaybackCmd::Shutdown => break,
-                PlaybackCmd::SetVolume(v) => {
-                    shared.set_volume(v);
-                }
                 PlaybackCmd::SetOutput(dev) => {
                     if out_device != dev {
                         out_device = dev;
                         stream = None; // reopen lazily on next chunk
                     }
                 }
-                PlaybackCmd::Configure { sample_rate, volume } => {
+                PlaybackCmd::Configure { sample_rate } => {
                     in_rate = sample_rate;
                     shared.sample_rate.store(sample_rate, Ordering::Relaxed);
                     resampler = luna_linux_core::StreamingResampler::new(in_rate, PLAYBACK_RATE);
-                    if let Some(v) = volume {
-                        shared.set_volume(v);
-                    }
                 }
                 PlaybackCmd::Clear { gen } => {
                     // Only discard PCM chunks queued BEFORE `gen` (strict `<`); preserve chunks queued AFTER clearPlayback!
@@ -136,18 +150,10 @@ fn spawn_playback_thread(
                         shared.queued_bytes.store(cur.saturating_sub(raw_len), Ordering::Relaxed);
                         continue;
                     }
-                    let vol = shared.volume();
-                    let mut samples = dsp::int16_samples(&pcm);
-                    if (vol - 1.0).abs() > 1e-3 {
-                        for s in &mut samples {
-                            *s = ((*s as f32) * vol).round().clamp(-32768.0, 32767.0) as i16;
-                        }
-                    }
-                    let scaled = dsp::pcm16_data(&samples);
                     let resampled = if in_rate == PLAYBACK_RATE {
-                        scaled
+                        pcm
                     } else {
-                        resampler.process_pcm16le(&scaled)
+                        resampler.process_pcm16le(&pcm)
                     };
 
                     if fake_mode || !pulse_ffi::is_library_available() {
@@ -171,7 +177,7 @@ fn spawn_playback_thread(
                             }
                         }
                         if let Some(ref mut s) = stream {
-                            if let Err(err) = s.write(&resampled) {
+                            if let Err(err) = write_at_volume(&resampled, &shared, |piece| s.write(piece)) {
                                 eprintln!("[luna-audio-helper] playback write failed: {err}");
                                 stream = None;
                             }
@@ -455,7 +461,10 @@ pub async fn run_socket_mode(
                             }
                         }
                         ControlCommand::Play { sample_rate, volume } => {
-                            let _ = playback_tx.send(PlaybackCmd::Configure { sample_rate, volume });
+                            if let Some(v) = volume {
+                                playback_state.set_volume(v);
+                            }
+                            let _ = playback_tx.send(PlaybackCmd::Configure { sample_rate });
                             reply_ok(json!({ "sampleRate": sample_rate }));
                         }
                         ControlCommand::ClearPlayback => {
@@ -482,7 +491,7 @@ pub async fn run_socket_mode(
                             reply_ok(json!({}));
                         }
                         ControlCommand::SetVolume(vol) => {
-                            let _ = playback_tx.send(PlaybackCmd::SetVolume(vol));
+                            playback_state.set_volume(vol);
                             reply_ok(json!({ "volume": vol.clamp(0.0, 1.0) }));
                         }
                         ControlCommand::Stop => {

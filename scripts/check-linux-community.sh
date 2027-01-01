@@ -207,6 +207,33 @@ r_440 = goertzel_ratio(samples, sr, 440.0)
 assert r_1k > 0.4, f"default-sink 1kHz app audio not captured (r_1k={r_1k:.4f}, r_440={r_440:.4f}, bytes={len(captured)})"
 assert r_440 < 0.05, f"self 440Hz TTS leaked into capture (r_440={r_440:.4f}, r_1k={r_1k:.4f})"
 print(f"default-sink capture PASS: r_1k={r_1k:.4f} r_440={r_440:.4f} restored={restored}")
+
+# Mute must also act on queued speech: two sentences, each in one chunk, the second at another rate.
+sp = os.path.join(workdir, "mute.sock")
+srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+srv.bind(sp)
+srv.listen(1)
+rec = subprocess.Popen(["timeout", "20", "parec", f"--device={orig_sink}.monitor", "--format=s16le", f"--rate={sr}", "--channels=1", "--latency-msec=20"], stdout=subprocess.PIPE)
+proc = subprocess.Popen([helper_bin, "--socket", sp])
+try:
+    conn, _ = srv.accept()
+    for rate in (sr, 24000):
+        conn.sendall(enc(0x01, json.dumps({"cmd": "play", "sampleRate": rate, "volume": 1.0}).encode()))
+        conn.sendall(enc(0x03, tts_pcm))
+    while max(struct.unpack("<160h", rec.stdout.read(320))) < 3000:
+        pass  # not heard yet
+    conn.sendall(enc(0x01, json.dumps({"cmd": "setVolume", "volume": 0.0}).encode()))
+    conn.shutdown(socket.SHUT_WR)  # the helper plays what is queued and exits
+    proc.wait(timeout=10)
+finally:
+    proc.kill()
+    rec.terminate()
+    recorded = rec.communicate()[0]
+    srv.close()
+samples = struct.unpack(f"<{len(recorded) // 2}h", recorded[:len(recorded) // 2 * 2])
+heard = sum(max(samples[i:i + 160]) > 3000 for i in range(0, len(samples), 160)) / 100
+assert heard < 1.0, f"{heard:.2f} of 3.33 s of speech heard after mute"
+print(f"mute of queued speech PASS: {heard:.2f} of 3.33 s heard after mute")
 PY
 
 echo "=== [5/7] Start Go community backend (DEMO_MODE=true) on 127.0.0.1:${PORT} and run --smoke + daemon CLI ==="

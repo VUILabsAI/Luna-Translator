@@ -17,6 +17,7 @@ use crate::fake_backend::FakePcmSource;
 use crate::wasapi_ffi::{self, WasapiPlayer};
 
 const MAX_PLAYBACK_QUEUE_BYTES: u64 = 48_000 * 2 * 10; // cap 10 seconds at 48 kHz mono
+const PLAYBACK_PIECE_BYTES: usize = 24_000 / 50 * 2; // 20 ms at 24 kHz mono
 
 struct CaptureHandle {
     stop_flag: Arc<AtomicBool>,
@@ -33,11 +34,10 @@ impl CaptureHandle {
 }
 
 enum PlaybackCmd {
-    Configure { sample_rate: u32, volume: Option<f32> },
+    Configure { sample_rate: u32 },
     Pcm { data: Vec<u8>, gen: u64 },
     Clear { gen: u64, ack: std_mpsc::SyncSender<()> },
     SetOutput(Option<String>),
-    SetVolume(f32),
     Shutdown,
 }
 
@@ -84,6 +84,26 @@ impl SharedPlaybackState {
     }
 }
 
+/// Writes `pcm` in short pieces, each at the volume set by then: one chunk can hold a whole sentence,
+/// and mute must not wait for its end.
+fn write_at_volume(
+    pcm: &[u8],
+    shared: &SharedPlaybackState,
+    mut write: impl FnMut(&[u8]) -> Result<(), String>,
+) -> Result<(), String> {
+    for piece in pcm.chunks(PLAYBACK_PIECE_BYTES) {
+        let vol = shared.volume();
+        let mut samples = dsp::int16_samples(piece);
+        if (vol - 1.0).abs() > 1e-3 {
+            for s in &mut samples {
+                *s = ((*s as f32) * vol).round().clamp(-32768.0, 32767.0) as i16;
+            }
+        }
+        write(&dsp::pcm16_data(&samples))?;
+    }
+    Ok(())
+}
+
 fn spawn_playback_thread(
     shared: Arc<SharedPlaybackState>,
     fake_mode: bool,
@@ -105,24 +125,18 @@ fn spawn_playback_thread(
             };
             match cmd {
                 PlaybackCmd::Shutdown => break,
-                PlaybackCmd::SetVolume(v) => {
-                    shared.set_volume(v);
-                }
                 PlaybackCmd::SetOutput(dev) => {
                     if out_device != dev {
                         out_device = dev;
                         player = None;
                     }
                 }
-                PlaybackCmd::Configure { sample_rate, volume } => {
+                PlaybackCmd::Configure { sample_rate } => {
                     in_rate = sample_rate;
                     if let Some(ref mut p) = player {
                         p.set_input_rate(in_rate);
                     }
                     shared.sample_rate.store(sample_rate, Ordering::Relaxed);
-                    if let Some(v) = volume {
-                        shared.set_volume(v);
-                    }
                 }
                 PlaybackCmd::Clear { gen, ack } => {
                     // Drain BOTH `backlog` and `rx` for chunks queued strictly BEFORE `gen` (`cgen < gen`).
@@ -155,15 +169,6 @@ fn spawn_playback_thread(
                         shared.sub_queued(raw_len);
                         continue;
                     }
-                    let vol = shared.volume();
-                    let mut samples = dsp::int16_samples(&pcm);
-                    if (vol - 1.0).abs() > 1e-3 {
-                        for s in &mut samples {
-                            *s = ((*s as f32) * vol).round().clamp(-32768.0, 32767.0) as i16;
-                        }
-                    }
-                    let scaled = dsp::pcm16_data(&samples);
-
                     if fake_mode || !wasapi_ffi::has_render_endpoint() {
                         let ms = (raw_len * 1000) / ((in_rate.max(1) as u64) * 2);
                         let mut slept = 0u64;
@@ -182,7 +187,10 @@ fn spawn_playback_thread(
                             }
                         }
                         if let Some(ref mut p) = player {
-                            if let Err(err) = p.write_pcm16le_checked(&scaled, &shared.clear_gen, gen) {
+                            let written = write_at_volume(&pcm, &shared, |piece| {
+                                p.write_pcm16le_checked(piece, &shared.clear_gen, gen)
+                            });
+                            if let Err(err) = written {
                                 eprintln!("[luna-audio-helper] playback write failed: {err}");
                                 player = None;
                             }
@@ -504,7 +512,10 @@ pub async fn run_pipe_mode(
                                     odd_playback_byte = None;
                                     current_play_rate = sample_rate;
                                 }
-                                let _ = playback_tx.send(PlaybackCmd::Configure { sample_rate, volume });
+                                if let Some(v) = volume {
+                                    playback_state.set_volume(v);
+                                }
+                                let _ = playback_tx.send(PlaybackCmd::Configure { sample_rate });
                                 reply_ok(json!({ "sampleRate": sample_rate }));
                             }
                             ControlCommand::ClearPlayback => {
@@ -538,7 +549,7 @@ pub async fn run_pipe_mode(
                                 reply_ok(json!({}));
                             }
                             ControlCommand::SetVolume(vol) => {
-                                let _ = playback_tx.send(PlaybackCmd::SetVolume(vol));
+                                playback_state.set_volume(vol);
                                 reply_ok(json!({ "volume": vol.clamp(0.0, 1.0) }));
                             }
                             ControlCommand::Stop => {
@@ -706,5 +717,28 @@ pub async fn run_pipe_mode(
         drop(out_tx);
         let _ = writer_task.await;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mute_acts_within_a_chunk() {
+        let shared = SharedPlaybackState::new();
+        let sentence = dsp::pcm16_data(&[1000; 5 * 24_000]);
+        let mut played = Vec::new();
+        write_at_volume(&sentence, &shared, |piece| {
+            played.extend(dsp::int16_samples(piece));
+            if played.len() == 24_000 {
+                shared.set_volume(0.0);
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(played.len(), 5 * 24_000);
+        assert!(played[..24_000].iter().all(|&s| s == 1000));
+        assert!(played[24_000..].iter().all(|&s| s == 0));
     }
 }
