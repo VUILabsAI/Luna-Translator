@@ -34,10 +34,11 @@
 
 ## Demo langsung
 
-https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
 
-**Demo penjurubahasaan langsung dari bahasa Mandarin ke bahasa Inggris selama 29 detik tanpa simulasi** ([unduh MP4](docs/assets/official-ios-live-demo.mp4?raw=true)).<br />
-**Contoh audio asli Luna v3** — [Keluaran bahasa Inggris (WAV)](solutions/classroom/translation-en.wav?raw=true) · [Masukan bahasa Mandarin (WAV)](solutions/classroom/sample-zh.wav?raw=true) · [Transkrip](solutions/classroom/translation-en.txt) · [Validasi (13,81 detik → 15,03 detik)](solutions/classroom/validation.md#live-v3-validation)
+**Demo nyata 3 menit 24 detik dalam 5 bagian untuk penjurubahasaan langsung & perbandingan lintas model:** ① `00:00` Kata pertama cepat & stabil (`EN→JA 1,28 dtk`, `ZH→EN 1,93 dtk`) · ② `00:35` Akurasi konteks laporan keuangan `KO→ZH` · ③ `00:55` Percakapan bebas dua arah (`ZH↔JA`, `JA↔KO`) · ④ `01:53` Panggilan 3 pihak `ZH·JA·KO` & takarir rapat `EN→ZH` · ⑤ `02:45` Pengujian API kata kunci khusus kuliah fusi nuklir `EN→ZH` ([klip iPhone 29 dtk MP4](docs/assets/official-ios-live-demo.mp4?raw=true)).<br />
+**Contoh audio asli Luna v3** — [Keluaran bahasa Inggris (WAV)](solutions/classroom/translation-en.wav?raw=true) · [Masukan bahasa Mandarin (WAV)](solutions/classroom/sample-zh.wav?raw=true) · [Transkrip](solutions/classroom/translation-en.txt) · [Validasi (13,81 detik → 15,03 detik)](solutions/classroom/validation.md#live-v3-validation)<br />
+<sub>Cuplikan audio kuliah fusi 02:45–03:22 berasal dari <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em> oleh Aleksander Dubas (<a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>; dicuplik dengan takarir yang disunting dan terjemahan langsung).</sub>
 
 ### Pilih sesuai kebutuhan Anda · Aplikasi pengguna · Solusi B2B dan API · Tolok ukur terbuka
 

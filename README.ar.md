@@ -32,6 +32,13 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.tr.md">Türkçe</a> · العربية
 </p>
 
+## عرض مباشر
+
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
+
+**عرض حي لمدة 3 دقائق و24 ثانية من 5 أجزاء للترجمة الفورية والمقارنة بين النماذج:** ① `00:00` سرعة وثبات الكلمة الأولى (`EN→JA 1.28 ث`، `ZH→EN 1.93 ث`) · ② `00:35` دقة السياق المالي `KO→ZH` · ③ `00:55` محادثة حرة ثنائية اللغة (`ZH↔JA`، `JA↔KO`) · ④ `01:53` مكالمة ثلاثية `ZH·JA·KO` وترجمة عروض `EN→ZH` · ⑤ `02:45` مقارنة المصطلحات والكلمات المفتاحية عبر API لمحاضرة الاندماج النووي `EN→ZH`  
+<sub>المقطع الصوتي لمحاضرة الاندماج (02:45–03:22) مقتبس من عرض Aleksander Dubas في <a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a> بعنوان <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>؛ مقتبس مع ترجمة نصية معدّلة وترجمة فورية).</sub>
+
 ## تحدّث، ترجم، استمع
 
 *In Real-time, one voice, every language.*

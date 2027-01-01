@@ -32,6 +32,13 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · 日本語 · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ar.md">العربية</a>
 </p>
 
+## ライブデモ
+
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
+
+**3分24秒の実機5パート同時通訳＆複数モデル比較デモ：** ① `00:00` 初語表示の速さと安定性（`EN→JA 1.28秒`・`ZH→EN 1.93秒`） · ② `00:35` `KO→ZH` 決算ニュアンス精度 · ③ `00:55` ハンズフリー対話（`ZH↔JA`・`JA↔KO`） · ④ `01:53` `ZH·JA·KO` 3者通話＆`EN→ZH` 会議字幕 · ⑤ `02:45` 用語ホットワード API 比較（核融合講義 `EN→ZH`）  
+<sub>注：02:45–03:22 の核融合講義音声は Aleksander Dubas による <a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a> 講演 <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>）からの抜粋（編集字幕・リアルタイム翻訳を追加）。</sub>
+
 ## 話す、訳す、聴く
 
 *In Real-time, one voice, every language.*

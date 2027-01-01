@@ -32,6 +32,13 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · Türkçe · <a href="README.ar.md">العربية</a>
 </p>
 
+## Canlı demo
+
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
+
+**3 dk 24 sn gerçek zamanlı 5 bölümlü simultane çeviri ve model karşılaştırması:** ① `00:00` Hızlı ve kararlı ilk kelime (`EN→JA 1,28 sn`, `ZH→EN 1,93 sn`) · ② `00:35` `KO→ZH` finansal rapor doğruluk karşılaştırması · ③ `00:55` Eller serbest çift dilli sohbet (`ZH↔JA`, `JA↔KO`) · ④ `01:53` `ZH·JA·KO` 3'lü görüşme ve `EN→ZH` sunum altyazısı · ⑤ `02:45` Özel terim / anahtar kelime API testi (`EN→ZH` füzyon dersi)  
+<sub>02:45–03:22 arasındaki füzyon dersi ses kesiti, Aleksander Dubas'ın <a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a> sunumu <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>) kaydından alınmış ve altyazı ile canlı çeviri eklenmiştir.</sub>
+
 ## Konuş, çevir, dinle
 
 *In Real-time, one voice, every language.*

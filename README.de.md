@@ -32,6 +32,13 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · Deutsch · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ar.md">العربية</a>
 </p>
 
+## Live-Demo
+
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
+
+**3 Min. 24 Sek. unsimulierte 5-teilige Echtzeit-Demo & Modellvergleich:** ① `00:00` Schnelles, stabiles erstes Wort (`EN→JA 1,28 s`, `ZH→EN 1,93 s`) · ② `00:35` `KO→ZH`-Genauigkeit bei Quartalszahlen · ③ `00:55` Freihändiges zweisprachiges Gespräch (`ZH↔JA`, `JA↔KO`) · ④ `01:53` 3-Wege-Anruf `ZH·JA·KO` & `EN→ZH`-Vortragsuntertitel · ⑤ `02:45` Fachbegriff-Hotword-API-Vergleich (`EN→ZH`-Fusionsvortrag)  
+<sub>Der Audioausschnitt zum Fusionsvortrag (02:45–03:22) stammt aus <em>„A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems“</em> von Aleksander Dubas (<a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>; Ausschnitt mit bearbeiteten Untertiteln und Live-Übersetzung).</sub>
+
 ## Sprechen, übersetzen, zuhören
 
 *In Real-time, one voice, every language.*

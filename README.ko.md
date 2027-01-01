@@ -32,6 +32,13 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · 한국어 · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ar.md">العربية</a>
 </p>
 
+## 라이브 데모
+
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
+
+**3분 24초 실기기 5파트 동시통역 및 다중 모델 비교 데모:** ① `00:00` 빠르고 안정적인 첫 단어 출력 (`EN→JA 1.28초`, `ZH→EN 1.93초`) · ② `00:35` `KO→ZH` 실적 발표 맥락 정확도 · ③ `00:55` 핸즈프리 양방향 대화 (`ZH↔JA`, `JA↔KO`) · ④ `01:53` `ZH·JA·KO` 3자 통화 및 `EN→ZH` 발표 자막 · ⑤ `02:45` 전문 용어 핫워드 API 비교 (`EN→ZH` 핵융합 강연)  
+<sub>참고: 02:45–03:22 핵융합 강연 오디오는 Aleksander Dubas의 <a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a> 발표 <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>)에서 발췌하여 편집 자막 및 실시간 번역을 추가했습니다.</sub>
+
 ## 말하고, 번역하고, 듣기
 
 *In Real-time, one voice, every language.*

@@ -37,10 +37,11 @@
 
 ## 真实同传演示
 
-https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
 
-**29 秒非模拟实机中译英实时同传演示**（[下载 MP4](docs/assets/official-ios-live-demo.mp4?raw=true)）。  
-**Luna v3 真实译音样例：** [英文译音（WAV）](solutions/classroom/translation-en.wav?raw=true) · [中文原音（WAV）](solutions/classroom/sample-zh.wav?raw=true) · [英文译文](solutions/classroom/translation-en.txt) · [实测验收（13.81 s → 15.03 s）](solutions/classroom/validation.md)
+**3 分 24 秒非模拟五节全场景实机同传与多模型横向实测：** ① `00:00` 快速同传·稳定首字快（`英→日 1.28 s`、`中→英 1.93 s`，首字不闪烁不回改）· ② `00:35` `韩→中` 财报语义准确度对比 · ③ `00:55` 双语免按键自由对话（`中↔日` 点单、`日↔韩` 聚餐）· ④ `01:53` `中·日·韩` 三方跨国通话与 `英→中` 会议投屏实时字幕 · ⑤ `02:45` 专业术语热词 API 实测（核聚变讲座 `英→中` 多模型同屏对比）（[另附 29 秒 iPhone 实机短片 MP4](docs/assets/official-ios-live-demo.mp4?raw=true)）。  
+**Luna v3 真实译音样例：** [英文译音（WAV）](solutions/classroom/translation-en.wav?raw=true) · [中文原音（WAV）](solutions/classroom/sample-zh.wav?raw=true) · [英文译文](solutions/classroom/translation-en.txt) · [实测验收（13.81 s → 15.03 s）](solutions/classroom/validation.md)  
+<sub>注：02:45–03:22 核聚变讲座音频节选自 Aleksander Dubas 在 <a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a> 的演讲 <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>，经节选并叠加实时同传字幕与对比画面）。</sub>
 
 ### 三大入口分流：C 端个人应用 · B 端企业 API 方案 · 公开评测
 

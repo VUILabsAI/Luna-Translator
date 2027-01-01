@@ -34,10 +34,11 @@
 
 ## Live demo
 
-https://github.com/user-attachments/assets/fdcd458a-f866-495a-bbe6-160ed69436f7
+https://github.com/user-attachments/assets/c24da92c-17d1-4ea7-a872-4598b0412b2b
 
-**29-second unsimulated Chinese → English live interpreting demo** ([download MP4](docs/assets/official-ios-live-demo.mp4?raw=true)).  
-**Real Luna v3 audio sample:** [English output (WAV)](solutions/classroom/translation-en.wav?raw=true) · [Mandarin input (WAV)](solutions/classroom/sample-zh.wav?raw=true) · [Transcript](solutions/classroom/translation-en.txt) · [Validation (13.81 s → 15.03 s)](solutions/classroom/validation.md#live-v3-validation)
+**3m 24s unsimulated 5-part real-world interpreting & multi-model benchmark:** ① `00:00` Fast, flicker-free first-word interpreting (`EN→JA 1.28 s`, `ZH→EN 1.93 s`) · ② `00:35` `KO→ZH` earnings-report nuance accuracy · ③ `00:55` Hands-free bilingual conversation (`ZH↔JA`, `JA↔KO`) · ④ `01:53` 3-way `ZH·JA·KO` call & live `EN→ZH` slide captions · ⑤ `02:45` Custom glossary / hotwords `EN→ZH` fusion lecture benchmark ([29s iPhone clip MP4](docs/assets/official-ios-live-demo.mp4?raw=true)).  
+**Real Luna v3 audio sample:** [English output (WAV)](solutions/classroom/translation-en.wav?raw=true) · [Mandarin input (WAV)](solutions/classroom/sample-zh.wav?raw=true) · [Transcript](solutions/classroom/translation-en.txt) · [Validation (13.81 s → 15.03 s)](solutions/classroom/validation.md#live-v3-validation)  
+<sub>02:45–03:22 fusion lecture audio excerpt from <em>"A Pantheon of The Gods: Open Source Multiphysics Software for Analysis of Fusion Power Plant Systems"</em> by Aleksander Dubas (<a href="https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5802-a-pantheon-of-the-gods-open-source-multiphysics-software-for-analysis-of-fusion-power-plant-systems/">FOSDEM 2025</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>; excerpted with edited captions and live translation).</sub>
 
 ### Choose Your Path: Consumer Apps · B2B Solutions & API · Open Benchmarks
 
