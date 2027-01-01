@@ -61,3 +61,51 @@ func TestTranslationGuardrailStripsPreamblesAndSuppressesAssistantDrift(t *testi
 		t.Fatalf("unexpected guardrail stats: %+v", stats)
 	}
 }
+
+func TestTranslationGuardrailKeepsSentencesAfterSuppressedOne(t *testing.T) {
+	type step struct{ typ, text, segment, wantText, wantSegment string } // wantText "" means suppressed
+	for name, steps := range map[string][]step{
+		"repeated transcript": {
+			{"translation_done", "Hello team.", "Hello team.", "Hello team.", "Hello team."},
+			{"translation_update", "Hello team. As an AI language model, I", "", "", ""},
+			{"translation_done", "Hello team. As an AI language model, I cannot check that.", "As an AI language model, I cannot check that.", "", ""},
+			{"translation_update", "Hello team. As an AI language model, I cannot check that. Let's", "", "Hello team. Let's", ""},
+			{"translation_done", "Hello team. As an AI language model, I cannot check that. Let's start.", "Let's start.", "Hello team. Let's start.", "Let's start."},
+			{"translation_done", "Hello team. As an AI language model, I cannot check that. Let's start. Translation: We ship today.", "Translation: We ship today.", "Hello team. Let's start. We ship today.", "We ship today."},
+		},
+		"suppressed first, without spaces": {
+			{"translation_done", "作为人工智能模型，我无法回答。", "作为人工智能模型，我无法回答。", "", ""},
+			{"translation_done", "作为人工智能模型，我无法回答。我们下周二发布。", "我们下周二发布。", "我们下周二发布。", "我们下周二发布。"},
+			{"translation_done", "作为人工智能模型，我无法回答。我们下周二发布。谢谢。", "谢谢。", "我们下周二发布。谢谢。", "谢谢。"},
+		},
+		"one sentence per event": {
+			{"translation_done", "As an AI language model, I cannot check that.", "", "", ""},
+			{"translation_done", "Yes.", "", "Yes.", ""},
+			{"translation_done", "Yes.", "", "Yes.", ""},
+			{"translation_done", "Let's start.", "", "Let's start.", ""},
+		},
+		"tokens keep their spaces": {
+			{"translation_done", "Hello", "", "Hello", ""},
+			{"translation_delta", " ", "", " ", ""},
+			{"translation_delta", " everyone,", "", " everyone,", ""},
+		},
+		"one sentence per line": {
+			{"translation_done", "Hello.", "Hello.", "Hello.", "Hello."},
+			{"translation_done", "Hello.\nTranslation: Let's start.", "Translation: Let's start.", "Hello.\nLet's start.", "Let's start."},
+			{"translation_done", "Hello.\nTranslation: Let's start.\nAs an AI language model, I cannot.", "As an AI language model, I cannot.", "", ""},
+			{"translation_done", "Hello.\nTranslation: Let's start.\nAs an AI language model, I cannot.\nGoodbye.", "Goodbye.", "Hello.\nLet's start.\nGoodbye.", "Goodbye."},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := NewTranslationGuardrail()
+			for _, s := range steps {
+				// Languages do not affect each other.
+				g.Process(Event{Type: "translation_done", TargetLanguage: "fr", Text: "Bonjour."})
+				out, ok := g.Process(Event{Type: s.typ, TargetLanguage: "en", Text: s.text, SegmentText: s.segment})
+				if ok != (s.wantText != "") || out.Text != s.wantText || out.SegmentText != s.wantSegment {
+					t.Fatalf("%s %q: got ok=%v text=%q segment=%q, want %q and %q", s.typ, s.text, ok, out.Text, out.SegmentText, s.wantText, s.wantSegment)
+				}
+			}
+		})
+	}
+}

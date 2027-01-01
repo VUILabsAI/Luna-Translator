@@ -58,11 +58,18 @@ var (
 // use inside a session's event loop.
 type TranslationGuardrail struct {
 	stats TranslationGuardrailStats
+	done  map[string]guardedTranscript // by target language
+}
+
+// guardedTranscript is the text of the last translation_done event, as it came
+// from the provider and as it was forwarded.
+type guardedTranscript struct {
+	raw, clean string
 }
 
 // NewTranslationGuardrail returns a provider-agnostic translation output guardrail.
 func NewTranslationGuardrail() *TranslationGuardrail {
-	return &TranslationGuardrail{}
+	return &TranslationGuardrail{done: make(map[string]guardedTranscript)}
 }
 
 // Stats returns a snapshot of guardrail counters.
@@ -73,6 +80,9 @@ func (g *TranslationGuardrail) Stats() TranslationGuardrailStats {
 // Process inspects a translation_* event. It strips conversational preambles
 // when present and suppresses high-confidence assistant refusal/chat drift.
 // Non-translation events and authoritative outputs pass through untouched.
+//
+// Some providers repeat all finished sentences in Text. Only the part after
+// them is new, so a suppressed sentence does not take later ones with it.
 func (g *TranslationGuardrail) Process(e Event) (Event, bool) {
 	switch e.Type {
 	case "translation_delta", "translation_update", "translation_done":
@@ -80,27 +90,48 @@ func (g *TranslationGuardrail) Process(e Event) (Event, bool) {
 		return e, true
 	}
 
+	done := g.done[e.TargetLanguage]
+	finish := func(clean string) {
+		if e.Type == "translation_done" && e.Text != "" {
+			g.done[e.TargetLanguage] = guardedTranscript{raw: e.Text, clean: clean}
+		}
+	}
+
 	if e.ModelOutputAuthoritative || len(e.ReplaceSegmentIDs) > 0 {
+		finish(e.Text)
 		return e, true
 	}
 
 	g.stats.EventsChecked++
 
-	cleanedText, strippedText, driftedText := g.filterField(e.Text)
-	cleanedSeg, strippedSeg, driftedSeg := g.filterField(e.SegmentText)
-	if driftedText || driftedSeg {
+	if e.Type == "translation_delta" || !strings.HasPrefix(e.Text, done.raw) {
+		done = guardedTranscript{}
+	}
+	added := e.Text[len(done.raw):]
+	text, strippedText, driftedText := g.filterField(added)
+	segment, strippedSegment, driftedSegment := g.filterField(e.SegmentText)
+	if driftedText || driftedSegment {
 		g.stats.DriftsSuppressed++
+		finish(done.clean)
 		return Event{}, false
 	}
-	if strippedText || strippedSeg {
+	if strippedText || strippedSegment {
 		g.stats.PreamblesStripped++
-		e.Text = cleanedText
-		e.SegmentText = cleanedSeg
-		// If stripping left both fields empty, suppress the empty frame.
-		if strings.TrimSpace(e.Text) == "" && strings.TrimSpace(e.SegmentText) == "" {
-			return Event{}, false
-		}
 	}
+	switch {
+	case done.clean == done.raw && !strippedText:
+		text = done.clean + text
+	case done.clean != "" && strings.HasPrefix(added, "\n"):
+		text = done.clean + "\n" + strings.TrimSpace(text)
+	default:
+		text = JoinTranscript(done.clean, text)
+	}
+	finish(text)
+	if (text != e.Text || segment != e.SegmentText) && strings.TrimSpace(text+segment) == "" {
+		// Nothing is left of this event.
+		return Event{}, false
+	}
+	e.Text, e.SegmentText = text, segment
 	return e, true
 }
 
