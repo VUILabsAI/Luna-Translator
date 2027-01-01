@@ -551,7 +551,7 @@ async fn run_session(
         None
     };
 
-    let (helper_tx, mut helper_audio_rx, mut helper_err_rx, mut helper_guard) = if let Some(bin) = helper_bin {
+    let (mut helper_tx, mut helper_audio_rx, mut helper_err_rx, mut helper_guard) = if let Some(bin) = helper_bin {
         let (stream, child, sock_path) = spawn_helper_pair(bin, fake_audio, input_wav.clone())
             .await
             .map_err(SessionEnd::Failed)?;
@@ -653,6 +653,8 @@ async fn run_session(
     let (mut ws_write, mut ws_read) = ws.split();
     let mut captions = CaptionState::default();
     let mut last_rate: Option<u32> = None;
+    let mut playback_ends_at = tokio::time::Instant::now();
+    let mut finished = false;
     let mut sent_stop = false;
     let mut stopping_helper = false;
     let stop_drain_deadline = tokio::time::sleep(Duration::from_secs(3600));
@@ -679,6 +681,9 @@ async fn run_session(
                 helper_err_rx = None;
             }
             Some(muted) = mute_rx.recv() => {
+                if finished && muted {
+                    break Ok(());
+                }
                 if let Some(ref htx) = helper_tx {
                     if let Ok(f) = IPCCodec::encode_control(&json!({ "cmd": "setVolume", "volume": if muted { 0.0 } else { 1.0 } })) {
                         let _ = htx.send(f);
@@ -751,7 +756,15 @@ async fn run_session(
                     }
                 }
             }
-            msg = ws_read.next() => {
+            _ = async {
+                // The helper exits once it has played all speech. Its length is the limit, in case the helper hangs.
+                if let Some((child, _)) = helper_guard.as_mut() {
+                    let _ = tokio::time::timeout_at(playback_ends_at, child.wait()).await;
+                }
+            }, if finished => {
+                break Ok(());
+            }
+            msg = ws_read.next(), if !finished => {
                 let raw_text = match msg {
                     Some(Ok(Message::Text(t))) => t.to_string(),
                     Some(Ok(Message::Binary(b))) => String::from_utf8_lossy(&b).into_owned(),
@@ -789,11 +802,24 @@ async fn run_session(
                             if let Ok(f) = IPCCodec::encode_typed(IPCMessageType::Playback, &pcm) {
                                 let _ = htx.send(f);
                             }
+                            let length = Duration::from_secs_f64(pcm.len() as f64 / 2.0 / f64::from(sample_rate.max(1)));
+                            playback_ends_at = playback_ends_at.max(tokio::time::Instant::now()) + length;
                         }
                     }
                     CaptionStateEffect::Finished => {
                         let _ = ws_write.close().await;
-                        break Ok(());
+                        sent_stop = true;
+                        // All speech was sent, but not heard yet. Once disconnected, the helper plays it and exits.
+                        finished = true;
+                        helper_tx = None;
+                        let mut g = state.inner.lock().await;
+                        if g.snapshot.phase == "streaming" {
+                            g.snapshot.phase = "finishing".into();
+                            g.emit();
+                        }
+                        if g.snapshot.muted {
+                            break Ok(());
+                        }
                     }
                     CaptionStateEffect::Error(err) => {
                         break Err(SessionEnd::Failed(err));
@@ -950,6 +976,115 @@ async fn handle_client(stream: UnixStream, state: DaemonState) {
         let out = serde_json::to_string(&reply).unwrap_or_else(|_| "{\"ok\":false}".into());
         if writer.write_all(format!("{out}\n").as_bytes()).await.is_err() {
             return;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use std::os::unix::fs::PermissionsExt;
+    use tokio::net::TcpListener;
+
+    /// Stands in for luna-audio-helper: once the socket closes, it plays the rest in real time and exits.
+    const HELPER: &str = r#"#!/usr/bin/env python3
+import socket, sys, time
+daemon = socket.socket(socket.AF_UNIX)
+daemon.connect(sys.argv[2])
+ends_at = 0
+while data := daemon.recv(65536):
+    ends_at = max(ends_at, time.time()) + len(data) / 32000
+daemon.sendall(b"\0\0\x19\x01\x02" + bytes(6401))  # the last audio from the microphone
+if sys.argv[0].endswith("no-output-device"):
+    sys.exit()
+if sys.argv[0].endswith("helper-hangs"):
+    time.sleep(60)
+time.sleep(max(0, ends_at - time.time()))
+open(sys.argv[0] + ".played", "w").close()
+"#;
+
+    /// Serves one session: 3 seconds of silence, then `seconds` of speech sent at once, and `end`.
+    async fn serve_session(listener: TcpListener, seconds: usize, end: Value) {
+        let (mut http, _) = listener.accept().await.unwrap();
+        let _ = http.read(&mut [0u8; 4096]).await.unwrap();
+        let ticket = r#"{"sessionId":"s","provider":"demo","ticket":"t","eventSchemaVersion":1}"#;
+        let head = format!("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", ticket.len());
+        http.write_all((head + ticket).as_bytes()).await.unwrap();
+        let _ = http.read_to_end(&mut Vec::new()).await;
+
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        let started = json!({ "type": "session_started" });
+        ws.send(Message::Text(started.to_string().into())).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        let mut events = vec![json!({ "type": "audio_config", "sampleRate": 16000 })];
+        events.extend(vec![json!({ "type": "audio", "audio": STANDARD.encode([0u8; 32_000]) }); seconds]);
+        events.push(end);
+        for event in events {
+            ws.send(Message::Text(event.to_string().into())).await.unwrap();
+        }
+        while let Some(Ok(_)) = ws.next().await {}
+    }
+
+    /// Runs one session, sending `command` once it is finishing. Returns whether all speech was played.
+    async fn speech_is_played(helper: PathBuf, seconds: usize, end: Value, muted: bool, mut command: Option<Value>) -> bool {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(serve_session(listener, seconds, end));
+
+        let state = DaemonState::new(true, Some(helper.clone()));
+        {
+            let mut g = state.inner.lock().await;
+            g.api = Some(CommunityApi::new(&address).unwrap());
+            g.token = Some(Zeroizing::new("token".into()));
+            g.snapshot.provider = "demo".into();
+            g.snapshot.phase = "ready".into();
+            g.snapshot.muted = muted;
+        }
+        let (_, mut events) = state.subscribe().await;
+        state.handle_command(&json!({ "cmd": "start" })).await;
+        loop {
+            match events.recv().await.unwrap().phase.as_str() {
+                "finishing" => {
+                    if let Some(command) = command.take() {
+                        state.handle_command(&command).await;
+                    }
+                }
+                "ready" => return helper.with_extension("played").exists(),
+                _ => {}
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn queued_speech_is_played_after_the_session_finishes() {
+        let dir = std::env::temp_dir().join(format!("luna-daemon-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let finished = json!({ "type": "state", "state": "finished" });
+        let failed = json!({ "type": "error", "error": "failed" });
+        // Only the first session waits for its speech. The others must end long before 30 seconds.
+        let cases = [
+            ("finished", 4, &finished, false, None),
+            ("failed", 30, &failed, false, None),
+            ("muted", 30, &finished, true, None),
+            ("muted-while-finishing", 30, &finished, false, Some(json!({ "cmd": "mute", "muted": true }))),
+            ("cancelled-while-finishing", 30, &finished, false, Some(json!({ "cmd": "cancel" }))),
+            ("no-output-device", 30, &finished, false, None),
+            ("helper-hangs", 1, &finished, false, None),
+        ];
+        for (name, ..) in &cases {
+            std::fs::write(dir.join(name), HELPER).unwrap();
+            std::fs::set_permissions(dir.join(name), std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let sessions = cases.map(|(name, seconds, end, muted, command)| {
+            let session = speech_is_played(dir.join(name), seconds, end.clone(), muted, command);
+            async move { (name, tokio::time::timeout(Duration::from_secs(20), session).await) }
+        });
+        let results = futures_util::future::join_all(sessions).await;
+        std::fs::remove_dir_all(&dir).unwrap();
+        for (name, played) in results {
+            assert_eq!(played, Ok(name == "finished"), "session: {name}");
         }
     }
 }

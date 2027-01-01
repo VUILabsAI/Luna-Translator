@@ -632,7 +632,7 @@ async fn run_session(
     };
 
     #[cfg(windows)]
-    let (helper_tx, mut helper_evt_rx, mut helper_guard) = if let Some(bin) = helper_bin {
+    let (mut helper_tx, mut helper_evt_rx, mut helper_guard) = if let Some(bin) = helper_bin {
         let (stream, child) = tokio::select! {
             _ = &mut cancel_rx => return Err(SessionEnd::Cancelled),
             r = spawn_helper_pair(bin, fake_audio, input_wav.clone(), job) => r.map_err(SessionEnd::Failed)?,
@@ -759,7 +759,7 @@ async fn run_session(
     };
 
     #[cfg(not(windows))]
-    let (helper_tx, mut helper_evt_rx, mut helper_guard): (
+    let (mut helper_tx, mut helper_evt_rx, mut helper_guard): (
         Option<mpsc::UnboundedSender<Vec<u8>>>,
         Option<mpsc::Receiver<HelperEvent>>,
         Option<tokio::process::Child>,
@@ -777,6 +777,8 @@ async fn run_session(
     let (mut ws_write, mut ws_read) = ws.split();
     let mut captions = CaptionState::default();
     let mut last_rate: Option<u32> = None;
+    let mut playback_ends_at = tokio::time::Instant::now();
+    let mut finished = false;
     let mut sent_stop = false;
     let mut stopping_helper = false;
     let stop_drain_deadline = tokio::time::sleep(Duration::from_secs(3600));
@@ -792,6 +794,9 @@ async fn run_session(
                 break Err(SessionEnd::Cancelled);
             }
             Some(muted) = mute_rx.recv() => {
+                if finished && muted {
+                    break Ok(());
+                }
                 if let Some(ref htx) = helper_tx {
                     if let Ok(f) = IPCCodec::encode_control(&json!({ "cmd": "setVolume", "volume": if muted { 0.0 } else { 1.0 } })) {
                         let _ = htx.send(f);
@@ -875,7 +880,15 @@ async fn run_session(
                     }
                 }
             }
-            msg = ws_read.next() => {
+            _ = async {
+                // The helper exits once it has played all speech. Its length is the limit, in case the helper hangs.
+                if let Some(child) = helper_guard.as_mut() {
+                    let _ = tokio::time::timeout_at(playback_ends_at, child.wait()).await;
+                }
+            }, if finished => {
+                break Ok(());
+            }
+            msg = ws_read.next(), if !finished => {
                 let raw_text = match msg {
                     Some(Ok(Message::Text(t))) => t.to_string(),
                     Some(Ok(Message::Binary(b))) => String::from_utf8_lossy(&b).into_owned(),
@@ -913,11 +926,28 @@ async fn run_session(
                             if let Ok(f) = IPCCodec::encode_typed(IPCMessageType::Playback, &pcm) {
                                 let _ = htx.send(f);
                             }
+                            let length = Duration::from_secs_f64(pcm.len() as f64 / 2.0 / f64::from(sample_rate.max(1)));
+                            playback_ends_at = playback_ends_at.max(tokio::time::Instant::now()) + length;
                         }
                     }
                     CaptionStateEffect::Finished => {
                         let _ = ws_write.close().await;
-                        break Ok(());
+                        sent_stop = true;
+                        // All speech was sent, but not heard yet. Once disconnected, the helper plays it and exits.
+                        finished = true;
+                        if let (Some(htx), Ok(f)) = (&helper_tx, IPCCodec::encode_control(&json!({ "cmd": "stop" }))) {
+                            // If it still captures, the pipe only closes after its `stopped`.
+                            let _ = htx.send(f);
+                        }
+                        helper_tx = None;
+                        let mut g = state.inner.lock().await;
+                        if g.snapshot.phase == "streaming" {
+                            g.snapshot.phase = "finishing".into();
+                            g.emit();
+                        }
+                        if g.snapshot.muted {
+                            break Ok(());
+                        }
                     }
                     CaptionStateEffect::Error(err) => {
                         break Err(SessionEnd::Failed(err));
