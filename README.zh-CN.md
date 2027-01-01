@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/luna-logo-rounded.svg" alt="小月翻译" width="88" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/lunalingo-logo-rounded-dark.svg" /><img src="docs/assets/lunalingo-logo-rounded.svg" alt="LunaLingo（小月翻译）" width="88" height="88" /></picture>&nbsp;&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/luna-logo-rounded.svg" /><img src="docs/assets/luna-logo-rounded.svg" alt="Luna 同传（Luna Translator）" width="88" height="88" /></picture>
 </p>
 
 <h1 align="center">LunaLingo: Live Translation（小月翻译）</h1>

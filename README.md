@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/luna-logo-rounded.svg" alt="LunaLingo: Live Translation" width="88" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/lunalingo-logo-rounded-dark.svg" /><img src="docs/assets/lunalingo-logo-rounded.svg" alt="LunaLingo: Live Translation" width="88" height="88" /></picture>&nbsp;&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/luna-logo-rounded.svg" /><img src="docs/assets/luna-logo-rounded.svg" alt="Luna Translator" width="88" height="88" /></picture>
 </p>
 
 <h1 align="center">LunaLingo: Live Translation</h1>
