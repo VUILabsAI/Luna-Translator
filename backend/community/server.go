@@ -47,7 +47,7 @@ func FromEnv() Config {
 		Local:   local.FromEnv(),
 		DataDir: env("DATA_DIR", "/data"), Password: os.Getenv("ADMIN_PASSWORD"),
 		LunaKey: os.Getenv("LUNA_API_KEY"), LunaURL: env("LUNA_WS_URL", "wss://simultrans.lunalabs.cn/v1/realtime/translate"),
-		LunaBilingualURL: env("LUNA_BILINGUAL_WS_URL", lunapublic.DefaultBilingualEndpoint),
+		LunaBilingualURL: os.Getenv("LUNA_BILINGUAL_WS_URL"),
 		LunaBilingualMod: env("LUNA_BILINGUAL_MOD", "fast"),
 		LunaHotwords:     os.Getenv("LUNA_HOTWORDS"), LunaEnableVAD: os.Getenv("LUNA_ENABLE_VAD") == "true",
 		OpenAIKey: os.Getenv("OPENAI_API_KEY"), OpenAIURL: env("OPENAI_REALTIME_URL", openai.DefaultEndpoint),
@@ -187,10 +187,7 @@ func New(cfg Config) (*App, error) {
 		app.providers["luna"] = lunapublic.Adapter{
 			APIKey: cfg.LunaKey, Endpoint: cfg.LunaURL, Hotwords: hotwords, EnableVAD: cfg.LunaEnableVAD,
 		}
-		bilingualEndpoint := strings.TrimSpace(cfg.LunaBilingualURL)
-		if bilingualEndpoint == "" {
-			bilingualEndpoint = lunapublic.DefaultBilingualEndpoint
-		}
+		bilingualEndpoint := resolveBilingualEndpoint(cfg.LunaURL, cfg.LunaBilingualURL)
 		app.lunaBilingual = lunapublic.BilingualAdapter{
 			APIKey: cfg.LunaKey, Endpoint: bilingualEndpoint, Mod: bilingualMod, Hotwords: bilingualHotwords,
 		}
@@ -216,6 +213,24 @@ func New(cfg Config) (*App, error) {
 	app.routes()
 	return app, nil
 }
+func resolveBilingualEndpoint(lunaURL, bilingualURL string) string {
+	raw := strings.TrimSpace(bilingualURL)
+	if strings.EqualFold(raw, "off") || strings.EqualFold(raw, "false") || strings.EqualFold(raw, "disabled") {
+		return ""
+	}
+	if raw != "" {
+		return raw
+	}
+	base := strings.TrimRight(strings.TrimSpace(lunaURL), "/")
+	if base == "" || base == "wss://simultrans.lunalabs.cn/v1/realtime/translate" {
+		return lunapublic.DefaultBilingualEndpoint
+	}
+	if strings.HasSuffix(base, "/v1/realtime/translate") {
+		return base + "/bilingual"
+	}
+	return ""
+}
+
 func persistentSecret(path string) ([]byte, error) {
 	b, err := os.ReadFile(path)
 	if err == nil {

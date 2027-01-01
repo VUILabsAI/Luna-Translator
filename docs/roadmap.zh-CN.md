@@ -12,7 +12,7 @@
 
 ---
 
-## 已交付底座（`v0.3.0–v0.3.4`）
+## 已交付底座（`v0.3.0–v0.4.0`）
 
 | 模块 | 已开源能力 |
 | --- | --- |
@@ -26,7 +26,7 @@
 | 优先级 | 场景 / 模块 | 核心能力与开源交付物 | 需求来源 | 关联 Issue | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
 | **P0** | **多模型 BYOK 适配器** | ☑️ 已合入 **Google Gemini Live API** 实时同传适配器（`backend/providers/gemini/`，[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)）；持续完善统一 `ModelProvider` 接口与自定义 API Base 配置。 | 社区 BYOK 呼声及开发者对“不锁定单一厂商、支持自定义实时网关”的高频诉求。 | [#41](https://github.com/VUILabsAI/Luna-Translator/issues/41) | ☑️ **已交付**（[#64](https://github.com/VUILabsAI/Luna-Translator/pull/64)） |
-| **P0** | **全本地开源同传管线** | ☑️ 已提供独立 **Docker Compose CPU/NVIDIA 参考方案与 Track A 四模型稳定性评测**（`solutions/local/`、`docs/local-offline-stacks.md`，[#237](https://github.com/VUILabsAI/Luna-Translator/pull/237)、[#246](https://github.com/VUILabsAI/Luna-Translator/pull/246)）。规划中：原生 Go `ModelProvider` 插件化离线管线（**Whisper / SenseVoice → Ollama / vLLM → Kokoro / Piper**）。 | 开源同传与实时字幕社区最高频诉求之一（零 API 费用与内网离线部署）。 | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#144](https://github.com/VUILabsAI/Luna-Translator/issues/144), [#145](https://github.com/VUILabsAI/Luna-Translator/issues/145) | 推进中（参考方案 ☑️） |
+| **P0** | **全本地开源同传管线** | ☑️ 独立 **Docker Compose CPU/NVIDIA 参考方案与 Track A 四模型稳定性评测**（`solutions/local/`、`docs/local-offline-stacks.md`，[#237](https://github.com/VUILabsAI/Luna-Translator/pull/237)、[#246](https://github.com/VUILabsAI/Luna-Translator/pull/246)），以及 ☑️ **原生 Go 本地语音同传适配器**（`backend/providers/local/`，对接 OpenAI 兼容 ASR/LLM 与可选 TTS，[#273](https://github.com/VUILabsAI/Luna-Translator/pull/273)）。规划中：一键本地模型预设与硬件加速调优。 | 开源同传与实时字幕社区最高频诉求之一（零 API 费用与内网离线部署）。 | [#46](https://github.com/VUILabsAI/Luna-Translator/issues/46), [#144](https://github.com/VUILabsAI/Luna-Translator/issues/144), [#145](https://github.com/VUILabsAI/Luna-Translator/issues/145) | ☑️ **已交付**（[#237](https://github.com/VUILabsAI/Luna-Translator/pull/237)、[#273](https://github.com/VUILabsAI/Luna-Translator/pull/273)） |
 | **P0** | **流式同传稳定性、VAD 与延迟观测** | ☑️ **字幕防闪烁稳定器与会话级延迟埋点**（[#180](https://github.com/VUILabsAI/Luna-Translator/pull/180)）、☑️ **可选严格纯翻译护栏**（[#211](https://github.com/VUILabsAI/Luna-Translator/pull/211)）与 ☑️ **草稿/定稿字幕区分及 `Jump to live` 暂停跟随**（[#166](https://github.com/VUILabsAI/Luna-Translator/pull/166)、[#218](https://github.com/VUILabsAI/Luna-Translator/pull/218)、[#233](https://github.com/VUILabsAI/Luna-Translator/pull/233)–[#236](https://github.com/VUILabsAI/Luna-Translator/pull/236)）。规划中：可插拔 **TEN VAD / Silero VAD** 与 OpenTelemetry 导出。 | 实时同传高频工程痛点：短句截断、字幕频繁跳动/重复、LLM 偏航回复与链路排障。 | [#55](https://github.com/VUILabsAI/Luna-Translator/issues/55) | 推进中（核心护栏 ☑️） |
 | **P1** | **语种扩展与自动语种检测（Auto-LID）** | 扩展粤语、东南亚语种与更多欧洲语种支持；双语场景支持免手动切换的自动语种识别。 | 社区语种需求（`#3`、`#25`）及双向会议交互易用性反馈。 | [#3](https://github.com/VUILabsAI/Luna-Translator/issues/3), [#25](https://github.com/VUILabsAI/Luna-Translator/issues/25), [#58](https://github.com/VUILabsAI/Luna-Translator/issues/58) | 规划中 |
 | **P1** | **原声保留与零样本声音克隆适配** | 对接支持音色保留的云端 API（含 Luna API），并定义可插拔流式 TTS 接口以接入开源声音克隆运行时（CosyVoice / F5-TTS / Chatterbox）。 | 语音同传用户对“用自己的声音说外语（One voice, every language）”的核心体验诉求。 | [#60](https://github.com/VUILabsAI/Luna-Translator/issues/60) | 规划中（开放 PR） |

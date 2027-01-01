@@ -28,7 +28,7 @@
 
 <p align="center">
   <a href="https://simultrans.vuilabs.ai/welcome/en/?utm_source=github">Global (vuilabs.ai)</a> · <a href="https://simultrans.lunalabs.cn/welcome/?lang=zh-CN&amp;utm_source=github">Çin (lunalabs.cn)</a> · <strong>iOS</strong> (<a href="https://apps.apple.com/us/app/lunalingo-live-translation/id6851758132">ABD</a> · <a href="https://apps.apple.com/hk/app/lunalingo-live-translation/id6851758132">Hong Kong</a> · <a href="https://apps.apple.com/cn/app/id6806330215">Çin anakarası</a>)<br />
-  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Sürümler (v0.3.4)</a> · <a href="benchmarks/README.md">Benchmarklar</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Tartışmalar</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Ses örneği</a> · <a href="examples/quickstart/README.en.md">Go API</a><br />
+  <a href="https://github.com/VUILabsAI/Luna-Translator/releases/latest">Sürümler (v0.4.0)</a> · <a href="benchmarks/README.md">Benchmarklar</a> · <a href="https://github.com/VUILabsAI/Luna-Translator/discussions/95">Tartışmalar</a> · <a href="solutions/classroom/translation-en.wav?raw=true">Ses örneği</a> · <a href="examples/quickstart/README.en.md">Go API</a><br />
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.id.md">Bahasa Indonesia</a> · Türkçe · <a href="README.ar.md">العربية</a>
 </p>
 

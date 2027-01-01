@@ -52,12 +52,15 @@ func loginAndPreflight(t *testing.T, srv *httptest.Server, provider string) (ses
 
 func TestConfigConversationAutoCapability(t *testing.T) {
 	cases := []struct {
-		name string
-		cfg  Config
-		want bool
+		name         string
+		cfg          Config
+		want         bool
+		wantEndpoint string
 	}{
 		{name: "demo enabled", cfg: Config{DataDir: t.TempDir(), Password: "test-password-1234", Demo: true}, want: true},
-		{name: "luna enabled", cfg: Config{DataDir: t.TempDir(), Password: "test-password-1234", LunaKey: "k", LunaURL: "wss://example.com/v1/realtime/translate"}, want: true},
+		{name: "luna enabled", cfg: Config{DataDir: t.TempDir(), Password: "test-password-1234", LunaKey: "k", LunaURL: "wss://example.com/v1/realtime/translate"}, want: true, wantEndpoint: "wss://example.com/v1/realtime/translate/bilingual"},
+		{name: "luna bilingual disabled via off", cfg: Config{DataDir: t.TempDir(), Password: "test-password-1234", LunaKey: "k", LunaURL: "wss://simultrans.lunalabs.cn/v1/realtime/translate", LunaBilingualURL: "off"}, want: false, wantEndpoint: ""},
+		{name: "custom non-standard luna url requires explicit bilingual url", cfg: Config{DataDir: t.TempDir(), Password: "test-password-1234", LunaKey: "k", LunaURL: "wss://gateway.internal/ws"}, want: false, wantEndpoint: ""},
 		{name: "openai only disabled", cfg: Config{DataDir: t.TempDir(), Password: "test-password-1234", OpenAIKey: "sk-test"}, want: false},
 	}
 	for _, tc := range cases {
@@ -65,6 +68,14 @@ func TestConfigConversationAutoCapability(t *testing.T) {
 			app, err := New(tc.cfg)
 			if err != nil {
 				t.Fatalf("New: %v", err)
+			}
+			if tc.wantEndpoint != "" && app.lunaBilingual.Endpoint != tc.wantEndpoint {
+				t.Fatalf("bilingual endpoint got %q, want %q", app.lunaBilingual.Endpoint, tc.wantEndpoint)
+			}
+			if tc.name == "luna bilingual disabled via off" || tc.name == "custom non-standard luna url requires explicit bilingual url" {
+				if app.lunaBilingual.Endpoint != "" {
+					t.Fatalf("expected empty bilingual endpoint, got %q", app.lunaBilingual.Endpoint)
+				}
 			}
 			rec := httptest.NewRecorder()
 			app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/config", nil))
