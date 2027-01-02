@@ -1469,6 +1469,7 @@ export function ShowcaseFrame({
   const { translate } = useAppLanguage()
   const canaryUi = canaryDesignEnabled()
   const communityLayout = mode === 'solo' && !guest
+  const { fileName } = useContext(CommunityAudioContext)
   const canaryDrawer = communityLayout && (!scene || scene === 'conversation')
   const settingsId = scene === 'conversation' ? 'conversation-mode-settings' : 'quick-mode-settings'
   // Keep language rows in the dock's flow so wrapped chips grow its background.
@@ -1707,6 +1708,9 @@ export function ShowcaseFrame({
         </div>
 
         <header className={`realtime-showcase-header${settingsOpen ? ' is-settings-open' : ''}${finished ? ' is-finished' : ''}${finished && backHidden ? ' is-readonly' : ''}`}>
+          {communityLayout && status === 'recording' && (
+            <bdi className="community-live-source" title={fileName}>{fileName ?? translate('麦克风')}</bdi>
+          )}
           {communityLayout && welcome && !backHidden && window.location.pathname === '/' ? <HomeProfileButton /> : inProgress && onLeave && !backHidden ? (
             <ShowcaseBackButton ariaLabel="返回主页" onClick={() => setLeaveDialogOpen(true)} />
           ) : guest && !backHidden ? (
