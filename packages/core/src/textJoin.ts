@@ -17,6 +17,20 @@ export function joinTranscriptFragment(current: string, next: string) {
   return `${current} ${next}`
 }
 
+/**
+ * Whether the period at `index` stands inside a name: "openai.com",
+ * "bob@acme.co.uk", "Node.js", "config.yaml", ".NET". A small letter follows it
+ * without a space, or it starts the word. "didn't.Then" is two sentences that
+ * lost their space. Looks no further than the next character, so that text
+ * still being received never joins two sentences that were split before.
+ */
+export function periodInsideName(value: string, index: number) {
+  if (value[index] !== '.') return false
+  const previous = value[index - 1] || ' '
+  const next = value[index + 1] || ''
+  return /[\p{L}\p{N}_-]/u.test(previous) ? /[a-z]/.test(next) : /\s/.test(previous) && /[A-Za-z]/.test(next)
+}
+
 export function splitCompletedSentences(value: string) {
   const completed: string[] = []
   let sentenceStart = 0
@@ -30,7 +44,7 @@ export function splitCompletedSentences(value: string) {
     // 阿拉伯 / 乌尔都语的问号 ؟(U+061F)、句号 ۔(U+06D4)、分号 ؛(U+061B) 与
     // ？。； 同样算句末；作后引号的 » 和 ” 一样跟着句末收进这一句（法文 » 前
     // 的不换行空格也一起收）。
-    if (!/[。！？!?；;\.\u061F\u06D4\u061B]/u.test(character) || isDecimalPoint) continue
+    if (!/[。！？!?；;\.\u061F\u06D4\u061B]/u.test(character) || isDecimalPoint || periodInsideName(value, index)) continue
 
     let sentenceEnd = index + 1
     while (

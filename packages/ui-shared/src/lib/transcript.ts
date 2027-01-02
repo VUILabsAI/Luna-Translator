@@ -3,6 +3,7 @@
 import { isFixedCloneProvider } from '../languageCapabilities'
 import {
   joinTranscriptFragment,
+  periodInsideName as isPeriodInsideName,
   splitCompletedSentences,
   translationUnitSeparator,
 } from '@simultrans/core/textJoin'
@@ -36,10 +37,12 @@ const abbreviationPeriod = [
   // "See No. 5", but not "No. 5 people left."
   ['(?<=[\\p{L},]\\s)No|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec', '\\s*\\d'],
 ].map(([word, next]) => `(?<=(?<![\\p{L}\\p{M}\\p{N}'’])(?:${word}))\\.(?=${next})`).join('|')
+// The period in "openai.com", "Node.js" and ".NET": periodInsideName in core's textJoin.
+const periodInsideName = '(?<=[\\p{L}\\p{N}_-])\\.(?=[a-z])|(?<=^|\\s)\\.(?=[A-Za-z])'
 // A period between two digits is a decimal point, not a sentence boundary.
 // A run of end marks ("?!", "...") belongs to one sentence.
 const transcriptLinePattern = new RegExp(
-  `(?:[^${sentenceEndMarks}]|(?<=\\d)\\.(?=\\d)|${abbreviationPeriod})*(?:[${sentenceEndMarks}]+|$)${sentenceClosers}`,
+  `(?:[^${sentenceEndMarks}]|(?<=\\d)\\.(?=\\d)|${periodInsideName}|${abbreviationPeriod})*(?:[${sentenceEndMarks}]+|$)${sentenceClosers}`,
   'gu',
 )
 
@@ -407,7 +410,9 @@ export function reconcileCumulativeTranscript(
     (value, unit) => joinTranscriptFragment(value, unit.segment.text),
     '',
   )
+  // "Visit openai." was a finished sentence until "com" arrived.
   const keepsStablePrefix = Boolean(stablePrefix) && snapshot.startsWith(stablePrefix)
+    && !isPeriodInsideName(snapshot, stablePrefix.length - 1)
   const prefixUnits = keepsStablePrefix ? stablePrefixUnits : []
   const remainderSnapshot = keepsStablePrefix
     ? snapshot.slice(stablePrefix.length).trimStart()
