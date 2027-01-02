@@ -169,24 +169,43 @@ final class HelperSession: @unchecked Sendable {
         let id = request.id
         switch request.command {
         case let .play(sampleRate, volume):
-            player.setSampleRate(sampleRate)
-            if let volume { player.setVolume(volume) }
+            if echoCancellationActive {
+                aecMic.playback.setInputRate(sampleRate)
+                if let volume { aecMic.playback.setVolume(volume) }
+            } else {
+                player.setSampleRate(sampleRate)
+                if let volume { player.setVolume(volume) }
+            }
             reply(id, ["sampleRate": sampleRate])
         case .clearPlayback:
-            player.clear()
+            if echoCancellationActive {
+                aecMic.playback.clear()
+            } else {
+                player.clear()
+            }
             reply(id, [:])
         case let .setVolume(volume):
-            player.setVolume(volume)
+            if echoCancellationActive {
+                aecMic.playback.setVolume(volume)
+            } else {
+                player.setVolume(volume)
+            }
             reply(id, ["volume": volume])
         case let .setOutput(device):
-            do {
-                let bound = try player.setOutputDevice(uid: device)
-                reply(id, ["device": bound ?? NSNull()])
-            } catch {
-                fail(id, error)
+            if echoCancellationActive {
+                reply(id, ["device": NSNull()])
+            } else {
+                do {
+                    let bound = try player.setOutputDevice(uid: device)
+                    reply(id, ["device": bound ?? NSNull()])
+                } catch {
+                    fail(id, error)
+                }
             }
         case .ping:
-            reply(id, ["pong": true, "queuedMs": player.queuedMs, "outputLost": player.lostOutputDevice ?? NSNull(),
+            let qMs = echoCancellationActive ? aecMic.playback.queuedMs : player.queuedMs
+            let outLost = echoCancellationActive ? nil : player.lostOutputDevice
+            reply(id, ["pong": true, "queuedMs": qMs, "outputLost": outLost ?? NSNull(),
                        "echoCancellation": echoCancellationActive])
         case let .islandUpdate(snapshot):
             island.update(snapshot)

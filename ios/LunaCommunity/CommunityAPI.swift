@@ -175,8 +175,13 @@ struct CommunityAPI {
         }
         parts.scheme = parts.scheme == "https" ? "wss" : "ws"
         guard let url = parts.url else { throw CommunityError.invalidAddress }
-        let socket = network.webSocketTask(with: url)
-        socket.maximumMessageSize = 1 << 20
+        let wsConfig = URLSessionConfiguration.ephemeral
+        wsConfig.httpShouldSetCookies = false
+        wsConfig.timeoutIntervalForRequest = 60
+        wsConfig.timeoutIntervalForResource = 3600
+        let wsSession = URLSession(configuration: wsConfig, delegate: WorkspaceRedirectPolicy(), delegateQueue: nil)
+        let socket = wsSession.webSocketTask(with: url)
+        socket.maximumMessageSize = 8 << 20
         socket.resume()
         return socket
     }
@@ -185,7 +190,7 @@ struct CommunityAPI {
         _ path: String, fields: [String: String]? = nil, token: String? = nil
     ) async throws -> T {
         var request = URLRequest(url: base.appending(path: path))
-        request.timeoutInterval = 12
+        request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let fields {

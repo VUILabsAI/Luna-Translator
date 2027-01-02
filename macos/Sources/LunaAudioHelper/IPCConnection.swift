@@ -16,7 +16,10 @@ final class IPCConnection: @unchecked Sendable {
     private init(fd: Int32) { self.fd = fd }
 
     /// The reader thread and queued writes keep `self` alive, so nothing can use `fd` any more here.
-    deinit { Darwin.close(fd) }
+    deinit {
+        shutdown(fd, SHUT_RDWR)
+        Darwin.close(fd)
+    }
 
     static func connect(path: String) throws -> IPCConnection {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
