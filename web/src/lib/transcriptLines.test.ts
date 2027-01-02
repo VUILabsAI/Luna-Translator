@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cumulativeTranscriptSegments,
+  emptyCumulativeTranscriptState,
+  reconcileCumulativeTranscript,
   reconcileStreamingTranslationSegments,
+  splitCompletedSentences,
   splitTranscriptLines,
   translationUnitSeparator,
 } from '@simultrans/ui-shared/src/lib/transcript'
@@ -69,6 +73,47 @@ describe('splitTranscriptLines', () => {
   // The next character cannot tell these from "St. Louis" and "U.S. Army".
   it.each(['I live on Main St. He left.', 'He moved to the U.S. He left.'])('keeps %s in one row', (text) => {
     expect(splitTranscriptLines(text)).toEqual([text])
+  })
+})
+
+describe('a period inside a name', () => {
+  const sentences = (text: string) => {
+    const { completed, remainder } = splitCompletedSentences(text)
+    return remainder ? [...completed, remainder] : completed
+  }
+
+  it.each([
+    ['Visit openai.com for details. Thanks.', ['Visit openai.com for details.', 'Thanks.']],
+    ['Email bob@acme.co.uk today. Thanks.', ['Email bob@acme.co.uk today.', 'Thanks.']],
+    ['We use Node.js and Next.js. It works.', ['We use Node.js and Next.js.', 'It works.']],
+    ['Edit .env and config.yaml first. Then run it.', ['Edit .env and config.yaml first.', 'Then run it.']],
+    ['The .NET team is here. Good.', ['The .NET team is here.', 'Good.']],
+    ['请访问 openai.com 查看。谢谢。', ['请访问 openai.com 查看。', '谢谢。']],
+  ])('does not end a sentence: %s', (text, lines) => {
+    expect(splitTranscriptLines(text)).toEqual(lines)
+    expect(sentences(text)).toEqual(lines)
+  })
+
+  it.each([
+    ['It ended.Then we left.', ['It ended.', 'Then we left.']],
+    ['We met at openai.com. then we left', ['We met at openai.com.', 'then we left']],
+    ['Wait...what? No.', ['Wait...', 'what?', 'No.']],
+  ])('is not one that only lacks a space, or a run of periods: %s', (text, lines) => {
+    expect(splitTranscriptLines(text)).toEqual(lines)
+    expect(sentences(text)).toEqual(lines)
+  })
+
+  it('keeps one row while the text arrives letter by letter', () => {
+    const text = 'Hi. Visit openai.com now. Bye.'
+    let rows: ReturnType<typeof reconcileStreamingTranslationSegments> = []
+    let source = emptyCumulativeTranscriptState()
+    for (let end = 1; end <= text.length; end += 1) {
+      rows = reconcileStreamingTranslationSegments(rows, text.slice(0, end), end, 'row')
+      source = reconcileCumulativeTranscript(source, { text: text.slice(0, end), receivedAtMs: end }, 'source')
+    }
+    const expected = ['Hi.', 'Visit openai.com now.', 'Bye.']
+    expect(rows.map((row) => row.text)).toEqual(expected)
+    expect(cumulativeTranscriptSegments(source).map((segment) => segment.text)).toEqual(expected)
   })
 })
 
