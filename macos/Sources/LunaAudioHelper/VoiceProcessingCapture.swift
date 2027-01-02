@@ -27,6 +27,51 @@ import LunaAudioCore
 import os
 
 final class VoiceProcessingCapture: @unchecked Sendable {
+    private let stateLock = NSLock()
+>>>>>>> File structure / helper lock
+<<<<<<< SEARCH
+    func start(deviceUID requestedUID: String?, handler: @escaping Handler) throws -> StartInfo {
+        stop()
+        var desc = AudioComponentDescription(
+=======
+    func start(deviceUID requestedUID: String?, handler: @escaping Handler) throws -> StartInfo {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        stopLocked()
+        var desc = AudioComponentDescription(
+>>>>>>> File structure / helper lock
+<<<<<<< SEARCH
+    func stop() {
+        running = false
+        if let unit {
+            AudioOutputUnitStop(unit)
+            AudioUnitUninitialize(unit)
+            AudioComponentInstanceDispose(unit)
+        }
+        unit = nil
+        processingQueue.sync {}
+        handler = nil
+        converter = nil
+    }
+=======
+    func stop() {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        stopLocked()
+    }
+
+    private func stopLocked() {
+        running = false
+        if let unit {
+            AudioOutputUnitStop(unit)
+            AudioUnitUninitialize(unit)
+            AudioComponentInstanceDispose(unit)
+        }
+        unit = nil
+        processingQueue.sync {}
+        handler = nil
+        converter = nil
+    }
     typealias Handler = (Data) -> Void
 
     struct StartInfo {

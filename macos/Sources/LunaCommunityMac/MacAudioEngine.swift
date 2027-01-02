@@ -144,9 +144,9 @@ final class MacAudioEngine: NSObject, @unchecked Sendable {
 
         inBuffer.frameLength = AVAudioFrameCount(frames)
         pcm16Data.withUnsafeBytes { raw in
-            let samples = raw.bindMemory(to: Int16.self)
             for i in 0..<frames {
-                floatChannel[i] = Float(samples[i]) / 32768.0
+                let val = raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)
+                floatChannel[i] = Float(val) / 32768.0
             }
         }
 

@@ -266,9 +266,13 @@ final class MacWorkspace: ObservableObject {
         let activeCapture = capture
         socket?.cancel(with: .goingAway, reason: nil)
         task?.cancel()
+        self.phase = .ready
+        self.runningSample = false
+        self.syncFloatingOverlay()
         Task {
             await activeAudio?.stopCapture()
             activeCapture?.finish()
+            await activeAudio?.close()
         }
     }
 

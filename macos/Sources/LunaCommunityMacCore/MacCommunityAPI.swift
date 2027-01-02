@@ -112,8 +112,13 @@ public struct MacCommunityAPI: Sendable {
 
     public func stream() throws -> URLSessionWebSocketTask {
         let url = try MacEndpointValidator.webSocketURL(for: base)
-        let socket = network.webSocketTask(with: url)
-        socket.maximumMessageSize = 1 << 20
+        let wsConfig = URLSessionConfiguration.ephemeral
+        wsConfig.httpShouldSetCookies = false
+        wsConfig.timeoutIntervalForRequest = 60
+        wsConfig.timeoutIntervalForResource = 3600
+        let wsSession = URLSession(configuration: wsConfig, delegate: MacWorkspaceRedirectPolicy(), delegateQueue: nil)
+        let socket = wsSession.webSocketTask(with: url)
+        socket.maximumMessageSize = 8 << 20
         socket.resume()
         return socket
     }
