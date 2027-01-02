@@ -1171,6 +1171,15 @@ export function LocalAudioMonitorSettings({ options, choice, deviceId, volume, d
   </>
 }
 
+/** Volume of the translated speech on this device. It can be changed during a session. */
+export function PlaybackVolumeRow({ volume, onChange }: { volume: number; onChange: (volume: number) => void }) {
+  const { translate } = useAppLanguage()
+  return <PanelRow label="播放音量"><label className="showcase-monitor-volume">
+    <input aria-label={translate('播放音量')} type="range" min="0" max="100" step="1" value={volume} onChange={event => onChange(Number(event.target.value))} />
+    <span>{volume}%</span>
+  </label></PanelRow>
+}
+
 function useMutedMotion() {
   const motionRef = useRef<HTMLVideoElement>(null)
   useEffect(() => {
@@ -2258,7 +2267,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     webRTCEchoCancellation,
     outputDeviceId,
     monitorVolume,
-    playbackVolume: quickAudioEnabled ? quickAudio.volume / 100 : undefined,
+    playbackVolume: quickAudio.volume / 100,
     playbackRate: ttsPlaybackRate,
     mutedLanguages,
     refreshAudioDevices: () => { void audioDevices.refresh().catch(() => undefined) },
@@ -2867,6 +2876,12 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
     else localMonitor.reconcile()
   }
 
+  const changePlaybackVolume = (volume: number) => {
+    const next = { ...quickAudio, volume }
+    setQuickAudio(next)
+    try { saveQuickAudio(next) } catch { /* The volume already applies; only saving it failed. */ }
+  }
+
   const settings = (
     <>
       {/* 快速开始：输入 → 输出 → 原译显示 → 降噪 → 音量；页脚为额度与历史。 */}
@@ -2900,6 +2915,7 @@ function SoloShowcase({ mode, sessionMode, audioDevices, fontSize, onModeChange,
             onVolumeChange={setMonitorVolume}
           />}
         </>}
+        {!quickAudioEnabled && <PlaybackVolumeRow volume={quickAudio.volume} onChange={changePlaybackVolume} />}
         {quickAudioEnabled && <>
           <PanelRow label={translate('原译显示')}><DeviceCombobox ariaLabel={translate('选择原译显示')} options={TRANSCRIPT_DISPLAY_OPTIONS} value={quickTranscriptDisplay} disabled={false} onChange={value => {
             const next = value as TranscriptDisplayMode
