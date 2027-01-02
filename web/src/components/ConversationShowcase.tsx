@@ -503,7 +503,7 @@ function OwnedConversationShowcase({ audioDevices, fontSize, sessionMode, meetin
   const ready = Boolean(provider?.ready && health.available === true)
   const remaining = startedAt.current ? SESSION_TIME_LIMIT_MS - (now - startedAt.current) : SESSION_TIME_LIMIT_MS
   const autoSwitchChecked = autoSessionActive ? autoTurnMode === 'auto' : (autoEligible && autoRecognize)
-  const autoSwitchDisabled = changing || (!autoEligible && !autoSwitchChecked)
+  const autoSwitchDisabled = changing || (autoSessionActive && paused) || (!autoEligible && !autoSwitchChecked)
   const autoSwitchNote = !autoPairSupported
     ? '当前模型或语言组合暂不支持自动识别'
     : autoSeparateMics
